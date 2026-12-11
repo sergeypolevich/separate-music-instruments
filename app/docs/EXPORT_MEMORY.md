@@ -21,7 +21,7 @@ Practice's `exportTake` calls the host's `exportMix` twice: first for the mix (`
 2. The mix plays the stems' decoded buffers. Practice already holds them for its exact engine (`exactLoading`), so nothing is decoded again; otherwise they are fetched and decoded here.
 3. The take's runs are copied into new `AudioBuffer`s (`createBuffer` + `copyToChannel`).
 4. `startRendering()` returns a stereo Float32 `AudioBuffer`, the whole song long.
-5. `exportGain` scans it for the peak, and `wavFile` writes a 16-bit WAV `ArrayBuffer`. Both run on the main thread.
+5. `exportGain` scans it for the peak, and `wavFile` writes a 16-bit WAV `ArrayBuffer`. Both run on the main thread. (Since version 28 they run in a Worker, `web/wav-worker.mjs`; see «Found on the way» 2.)
 6. `fetch` POSTs the `ArrayBuffer`. Chrome copies the body into the browser process and the network process.
 
 **On the server:**
@@ -144,7 +144,15 @@ They are not worth doing without a user who hits the limit.
 ## Found on the way (separate tasks if long songs matter)
 
 1. **Practice holds the decoded stems all the time:** 4 stereo Float32 tracks, about 85 MB per song minute at 44.1 kHz (1.7 GB at 20 minutes, before any export; the browser as a whole measured 2.2 GB). That memory, not the export, sets how long a song Practice can handle.
-2. **The page freezes 1.2–4.6 s twice per save**, while the WAV is written on the main thread. Encoding in a Worker would remove it.
+2. **The page froze 1.2–4.6 s twice per save**, while the WAV was written on the main thread. **Fixed in version 28:** the rendered channels are handed over (not copied) to a Worker that writes the WAV, and `wavFile` writes the samples through an `Int16Array` instead of `DataView.setInt16`, 3 times faster with the same bytes. Re-measured on 20 minutes, 3 runs each after a warm-up, old and new code alternated on the same machine:
+
+   | 20 minutes | Longest stall | WAV encoding (mix) | Whole save | Browser rise |
+   |---|---|---|---|---|
+   | Before (main thread) | 4.1 s [3.9–4.7] | 3.5–4 s | 36 s [34–46] | +1947 MB |
+   | Worker, `DataView` | 0.5 s [0.4–0.7] | 6–10 s | 45 s [40–51] | +1930 MB |
+   | Worker, `Int16Array` (version 28) | 0.5 s [0.4–0.7] | 2.5–3 s | 41 s [39–43] | +1932 MB |
+
+   The 0.5 s left is the page taking the rendered buffer's channels. Memory is unchanged. The machine was noisy that day: the same WAV took 3.7–6.4 s in node.
 3. **A take over about 18 minutes at 48 kHz is not kept.** The plugin's space is 100 MB a project, and the take is saved as 16-bit mono WAV.
 4. **The upload limit is 500 MB:** a WAV of about 47 minutes at 44.1 kHz, or 43 minutes at 48 kHz. A longer export answers 413.
 

@@ -1012,6 +1012,19 @@ async function drawWaveform(svg, assetId, points = 1024) {
   }
 }
 
+// Version 28: an export's WAV, written in a worker so the page does not freeze (seconds for a long song). The
+// channels' buffers are handed over, not copied: the rendered AudioBuffer is empty afterwards.
+function encodeWav(channels, rate) {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker("wav-worker.mjs", { type: "module" });
+    const fail = (message) => { worker.terminate(); reject(new Error(message || "The WAV could not be written")); };
+    worker.onmessage = ({ data }) => { worker.terminate(); resolve(data); };
+    worker.onerror = (event) => fail(event.message);
+    worker.onmessageerror = () => fail();
+    worker.postMessage({ channels, rate }, channels.map((channel) => channel.buffer));
+  });
+}
+
 function cleanupPlayback() {
   stopPlugins();
   playbackSetupId += 1;
@@ -1162,7 +1175,7 @@ async function setupProjectPlayback(assets, setupId, startOffset = 0, project = 
   }
 
   try {
-    const { BufferEngine, MixerSession, SynchronizedTransport, Metronome, PlayheadClock, StretchEngine, countInPlan, snapLoop, formatBpm, metronomeGain, rhythmFound, snapFaderPercent, tempoAt, exportGain, wavFile } = await import("./playback.mjs");
+    const { BufferEngine, MixerSession, SynchronizedTransport, Metronome, PlayheadClock, StretchEngine, countInPlan, snapLoop, formatBpm, metronomeGain, rhythmFound, snapFaderPercent, tempoAt } = await import("./playback.mjs");
     const projectId = selectedProjectId;
     if (setupId !== playbackSetupId) return;
     const tracks = stems.map((asset) => {
@@ -2027,11 +2040,11 @@ async function setupProjectPlayback(assets, setupId, startOffset = 0, project = 
         }
       }
       const rendered = await offline.startRendering();
-      const channels = [rendered.getChannelData(0), rendered.getChannelData(1)];
+      const body = await encodeWav([rendered.getChannelData(0), rendered.getChannelData(1)], rate);
       const query = new URLSearchParams({ kind: raw ? "raw" : "mix", show: String(show) });
       if (number) query.set("number", number);
       return requestJson(`/api/v1/projects/${encodeURIComponent(projectId)}/exports?${query}`, {
-        method: "POST", body: wavFile(channels, rate, exportGain(channels)), headers: { "Content-Type": "audio/wav" } });
+        method: "POST", body, headers: { "Content-Type": "audio/wav" } });
     };
     const trackListeners = new Set();
     // A plugin's track (version 24): a mixer row under stem `after` with the stems' controls; its sound goes into

@@ -631,7 +631,11 @@ Plan from the user: measure the memory of «Save as FLAC» on long songs before 
 - **Decision:** leave the export as it is; no streaming export.
 - **Found, not done:**
   - Practice holds the decoded stems all the time (about 85 MB a song minute).
-  - The page freezes 1.2–4.6 s twice per save (the WAV written on the main thread).
+  - The page freezes 1.2–4.6 s twice per save (the WAV written on the main thread); fixed in version 28.
   - A take over ~18 minutes at 48 kHz is not kept (the plugin's 100 MB).
   - The 500 MB upload limit is a ~47-minute export.
 - **Not checked:** a 48 kHz output device, Edge, Safari and macOS, little RAM, six-stem projects. A first run with Playwright is not counted: its network interception copies request bodies (+1.5 GB at 5 minutes) and its driver crashed on a 10-minute WAV.
+
+## Version 28 — the export's WAV written off the page
+
+- **«Save as FLAC» no longer freezes the page:** the 16-bit WAV is written in a Worker (`web/wav-worker.mjs`), which gets the rendered channels handed over, not copied. `wavFile` writes through an `Int16Array` (3 times faster than `DataView`, the same bytes; every Windows and Mac computer is little-endian). On 20 minutes the longest stall fell from 4.1 s to 0.5 s; the whole save took 41 s against 36 s before (within that day's noise, 34–46 s); memory is unchanged. Numbers: [`docs/EXPORT_MEMORY.md`](docs/EXPORT_MEMORY.md), «Found on the way» 2.
