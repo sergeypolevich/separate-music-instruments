@@ -615,3 +615,23 @@ Agreed with the user on 2026-11-26/27 (plan `~/.claude/plans/version-26.md`).
 ## Version 27 — a smooth take waveform
 
 - **Take waveform:** a smooth peak outline (one filled shape, quadratic curves through a point every 2 screen pixels, broken where nothing was heard) instead of 1-pixel bars; bars 4 and then 2 pixels wide looked coarse to the user. Compared with an RMS outline and peak + RMS on the user's take: every mode drew a frame in 0.1–1.3 ms (median) at 60 fps. Released as 27, not 26.1: the report receiver accepts whole version numbers only.
+
+## Export memory study (2026-12-11)
+
+Plan from the user: measure the memory of «Save as FLAC» on long songs before changing anything. Report: [`docs/EXPORT_MEMORY.md`](docs/EXPORT_MEMORY.md); the measuring scripts and how to repeat them: [`tools/export_memory/`](tools/export_memory/README.md) (outside the app: the real API on a temporary folder, a headless Chrome driven by bare DevTools calls, no app code changed).
+
+- **Measured:** 5, 10 and 20 minutes, a warm-up and three exports each (mix + take), on the first minutes of a 31.7-minute live recording (stems made by ffmpeg filters, a 48 kHz take), Chrome 133 headless at 44.1 kHz. All 12 exports ok.
+- **Result:**
+  - The browser rises by 540, 974 and 1930 MB (median), about 96 MB per song minute.
+  - It is all freed: back to the exact start after a forced GC, the same start before every run.
+  - The server stays flat at +25 MB.
+  - Time: 13.5, 18.2 and 36.0 s.
+  - The peak is the rendered buffer, the take's copy and the WAV in the tab, plus the request body copied by Chrome into the browser and network processes.
+  - Version 26's note «~50 MB a 5-minute song» was an estimate and wrong.
+- **Decision:** leave the export as it is; no streaming export.
+- **Found, not done:**
+  - Practice holds the decoded stems all the time (about 85 MB a song minute).
+  - The page freezes 1.2–4.6 s twice per save (the WAV written on the main thread).
+  - A take over ~18 minutes at 48 kHz is not kept (the plugin's 100 MB).
+  - The 500 MB upload limit is a ~47-minute export.
+- **Not checked:** a 48 kHz output device, Edge, Safari and macOS, little RAM, six-stem projects. A first run with Playwright is not counted: its network interception copies request bodies (+1.5 GB at 5 minutes) and its driver crashed on a 10-minute WAV.
