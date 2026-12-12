@@ -645,3 +645,15 @@ Plan from the user: measure the memory of «Save as FLAC» on long songs before 
 From the measured runs of 2026-12-12 (a 31-minute song: the separator took up to 10.3 GB of RAM and 14.8 GB of commit on a 16 GB laptop, and the beats analysis, 1.8 GB, ran beside «Improve quality»).
 
 - **Analysis first:** a queued «Improve quality» waits in the queue while a beats or chords analysis is queued or running (any project), so the two never share the memory; it starts once the analysis is done. The first separation of a new project does not wait.
+- **Long songs in parts:** a song longer than 2 minutes 10 seconds is separated in 2-minute parts that overlap by 10 s (`StemSeparator(part_seconds=...)`, `PART_SECONDS`); each part runs the model's command line as before, and every stem is joined with a linear crossfade over the overlap and written as it comes. Shorter songs run in one piece as before.
+  - Measured with BS-RoFormer («Improve quality») on the 31.7-minute live recording, CPU, 15 minutes each (scripts in the session scratchpad, not in the repository):
+
+    | Parts | Song done in 15 min | Peak memory of the model (private) | System RAM used, peak |
+    |---|---|---|---|
+    | whole song (before) | 2.0 min (6.3 %) | 12.6 GB | 16.8 of 16.8 GB, swap 4.4 GB |
+    | 5 minutes | 2.1 min (6.7 %) | 4.7 GB | 9.5 GB |
+    | 2 minutes (chosen) | 2.6 min (8.1 %) | 3.8 GB | 8.9 GB |
+    | 1 minute | 2.5 min (7.9 %) | 3.5 GB | 9.6 GB |
+
+  - Checked: a unit test with a fake model (parts, overlap, a model that changes the sample rate, progress, the joined stems equal to the input exactly).
+  - **Not checked yet:** whether a seam can be heard (needs a comparison with a whole-song separation and the user's listening); the full suite, the live E2Es and macOS.

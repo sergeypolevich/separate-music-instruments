@@ -189,6 +189,36 @@ def _decode_only(command, **_kwargs):
         soundfile.write(command[-1], np.full((32, 2), 0.25, np.float32), 48000, subtype="FLOAT")
 
 
+def test_a_long_song_is_separated_in_overlapping_parts_and_joined_seamlessly(monkeypatch, tmp_path):
+    song = np.stack([np.linspace(-0.4, 0.4, 28000), np.linspace(0.4, -0.4, 28000)], axis=1).astype(np.float32)
+    monkeypatch.setattr("audio_stems.separator._PART_OVERLAP_SECONDS", 0.25)
+    monkeypatch.setattr("audio_stems.separator.subprocess.run",
+                        lambda command, **_: soundfile.write(command[-1], song, 8000, subtype="FLOAT"))
+    lengths = []
+
+    def model(command, _passes, progress):  # each stem: its input at twice the rate (as a model resampling to 44.1 kHz)
+        piece, _ = soundfile.read(command[-1], dtype="float32", always_2d=True)
+        lengths.append(len(piece))
+        folder = Path(command[command.index("-o") + 1]) / "hdemucs_mmi" / Path(command[-1]).stem
+        folder.mkdir(parents=True)
+        for name in ("vocals", "drums", "bass", "other"):
+            soundfile.write(folder / f"{name}.wav", np.repeat(piece, 2, axis=0), 16000, subtype="FLOAT")
+        progress(1.0)
+
+    monkeypatch.setattr("audio_stems.separator.run_with_progress", model)
+    reported = []
+
+    result = StemSeparator(part_seconds=1.0).separate(tmp_path / "song.webm", tmp_path / "out",
+                                                      SeparationOptions("hdemucs_mmi", "cpu"), progress=reported.append)
+
+    assert lengths == [8000, 10000, 10000, 6000]  # 1 s parts, each but the first starting 0.25 s early
+    assert reported == [0.25, 0.5, 0.75, 1.0]
+    for stem in result.stems:
+        joined, rate = soundfile.read(stem.path, dtype="float32", always_2d=True)
+        assert rate == 16000 and np.allclose(joined, np.repeat(song * result.level, 2, axis=0), atol=1e-6)
+    assert not (tmp_path / "out" / "part").exists() and not (tmp_path / "out" / "song.wav").exists()
+
+
 def test_separator_reports_missing_demucs_outputs_as_permanent(monkeypatch, tmp_path):
     monkeypatch.setattr("audio_stems.separator.subprocess.run", _decode_only)
     monkeypatch.setattr("audio_stems.separator.run_with_progress", lambda command, _passes, _progress: _decode_only(command, check=True))

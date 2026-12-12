@@ -14,6 +14,7 @@ import sys
 from typing import Callable
 
 import imageio_ffmpeg
+import numpy as np
 import soundfile
 
 from audio_stems.models import (
@@ -122,6 +123,11 @@ logger = logging.getLogger("audio_stems.separator")
 _TQDM = re.compile(rb"(\d+(?:\.\d+)?)/(\d+(?:\.\d+)?) \[")
 _INPUT_PEAK = 0.5
 _BLOCK_FRAMES = 1 << 20
+# A longer song is separated in parts of this length. BS-RoFormer on a 31.7-minute song (2026-12-12, 15 minutes each):
+# whole 12.6 GB private memory and 2.0 song minutes done, 5-minute parts 4.7 GB / 2.1, 2-minute 3.8 GB / 2.6, 1-minute
+# 3.5 GB / 2.5 (more seams for no gain).
+PART_SECONDS = 120.0
+_PART_OVERLAP_SECONDS = 10.0
 
 
 def run_with_progress(command: list[str], passes: int, progress: Callable[[float], None] | None) -> None:
@@ -196,9 +202,10 @@ def decode_to_wav(source: Path, target: Path) -> float:
 class StemSeparator:
     """Run the chosen model and return its float WAV stems."""
 
-    def __init__(self, model_dir: Path | None = None) -> None:
+    def __init__(self, model_dir: Path | None = None, part_seconds: float = PART_SECONDS) -> None:
         # Weights that audio-separator downloads; Demucs keeps its own in the torch hub cache.
         self.model_dir = model_dir or Path.home() / "Audio Stems" / "models"
+        self.part_seconds = part_seconds
 
     def available_models(self) -> tuple[SeparatorModel, ...]:
         # The capability endpoint is intentionally independent of loading weights.
@@ -254,20 +261,11 @@ class StemSeparator:
         if free < needed:
             decoded.unlink(missing_ok=True)
             raise disk_full_error(needed, free)
-        # Float output without per-stem rescaling, which would shift the balance; storage scales
-        # all stems by one gain instead.
-        if model.engine == "demucs":
-            command = [
-                sys.executable, "-m", "demucs", "-n", options.model_name,
-                "-d", options.device, "-o", str(output_dir), "--float32", "--clip-mode", "none",
-                *(["--shifts", str(model.shifts)] if model.shifts else []), str(decoded),
-            ]
-        else:
-            arguments = {"out": str(output_dir / options.model_name), "models": str(self.model_dir),
-                         "checkpoint": model.checkpoint, "overlap": model.overlap, "input": str(decoded)}
-            command = [sys.executable, "-c", _AUDIO_SEPARATOR, json.dumps(arguments)]
         try:
-            run_with_progress(command, model.passes, progress)
+            if soundfile.info(str(decoded)).duration <= self.part_seconds + _PART_OVERLAP_SECONDS:
+                files = self._run(model, options, decoded, output_dir, progress)
+            else:
+                files = self._run_in_parts(model, options, decoded, output_dir, progress)
         except subprocess.CalledProcessError as exc:
             if shutil.disk_usage(output_dir).free < needed // 2:
                 raise disk_full_error(needed, shutil.disk_usage(output_dir).free) from exc
@@ -284,19 +282,81 @@ class StemSeparator:
 
         if model.engine != "demucs":
             self.verify_weights(options.model_name)  # weights audio-separator downloaded during this run
-        model_output = output_dir / options.model_name
-        if model.engine == "demucs":
-            # Demucs writes <model>/<track>/<stem>.wav
-            candidates = sorted((path for path in model_output.iterdir() if path.is_dir()), key=lambda p: p.name) if model_output.is_dir() else []
-            track_dir = next((path for path in candidates if path.name == audio_path.stem), candidates[0] if candidates else None)
-            files = {path.stem: path for path in track_dir.glob("*.wav")} if track_dir else {}
-        else:
-            # audio-separator writes <track>_(Vocals)_<checkpoint>.wav
-            files = {path.stem.split("_(", 1)[1].split(")", 1)[0].lower(): path for path in model_output.glob("*_(*)*.wav")}
         artifacts = tuple(StemArtifact(name, files[name]) for name in model.stems if name in files and files[name].is_file())
         if len(artifacts) != len(model.stems):
             raise AdapterError("Separator did not produce all expected stems", FailureCategory.PERMANENT)
         return SeparationResult(artifacts, level)
+
+    def _run(self, model: _Model, options: SeparationOptions, audio: Path, output_dir: Path,
+             progress: Callable[[float], None] | None) -> dict[str, Path]:
+        """Run the model's command line on one float WAV; return the stem files it wrote by stem name."""
+        # Float output without per-stem rescaling, which would shift the balance; storage scales
+        # all stems by one gain instead.
+        if model.engine == "demucs":
+            command = [
+                sys.executable, "-m", "demucs", "-n", options.model_name,
+                "-d", options.device, "-o", str(output_dir), "--float32", "--clip-mode", "none",
+                *(["--shifts", str(model.shifts)] if model.shifts else []), str(audio),
+            ]
+        else:
+            arguments = {"out": str(output_dir / options.model_name), "models": str(self.model_dir),
+                         "checkpoint": model.checkpoint, "overlap": model.overlap, "input": str(audio)}
+            command = [sys.executable, "-c", _AUDIO_SEPARATOR, json.dumps(arguments)]
+        run_with_progress(command, model.passes, progress)
+        model_output = output_dir / options.model_name
+        if model.engine == "demucs":
+            # Demucs writes <model>/<track>/<stem>.wav
+            candidates = sorted((path for path in model_output.iterdir() if path.is_dir()), key=lambda p: p.name) if model_output.is_dir() else []
+            track_dir = next((path for path in candidates if path.name == audio.stem), candidates[0] if candidates else None)
+            return {path.stem: path for path in track_dir.glob("*.wav")} if track_dir else {}
+        # audio-separator writes <track>_(Vocals)_<checkpoint>.wav
+        return {path.stem.split("_(", 1)[1].split(")", 1)[0].lower(): path for path in model_output.glob("*_(*)*.wav")}
+
+    def _run_in_parts(self, model: _Model, options: SeparationOptions, decoded: Path, output_dir: Path,
+                      progress: Callable[[float], None] | None) -> dict[str, Path]:
+        """A long song in parts of part_seconds that overlap by _PART_OVERLAP_SECONDS, so the model holds a short
+        song in memory, not the whole one. Each stem is joined with a linear crossfade over the overlap (the parts'
+        stems estimate the same signal there) and written as it comes, by position in the song."""
+        info = soundfile.info(str(decoded))
+        rate, frames = info.samplerate, info.frames
+        part, overlap = round(self.part_seconds * rate), round(_PART_OVERLAP_SECONDS * rate)
+        starts = [max(0, k * part - overlap) for k in range(-(-frames // part))]
+        ends = [min(frames, (k + 1) * part) for k in range(len(starts))]
+        joined, part_dir = output_dir / "joined", output_dir / "part"
+        joined.mkdir(exist_ok=True)
+        writers: dict[str, soundfile.SoundFile] = {}
+        tails: dict[str, np.ndarray] = {}  # the end of the last part, from the next part's start on
+        try:
+            for k, (begin, end) in enumerate(zip(starts, ends)):
+                shutil.rmtree(part_dir, ignore_errors=True)
+                part_dir.mkdir()
+                piece_input = part_dir / decoded.name
+                with soundfile.SoundFile(decoded) as source:
+                    source.seek(begin)
+                    soundfile.write(piece_input, source.read(end - begin, dtype="float32", always_2d=True), rate, "FLOAT")
+                files = self._run(model, options, piece_input, part_dir,
+                                  None if progress is None else lambda value, k=k: progress((k + value) / len(starts)))
+                if set(files) != set(model.stems):
+                    return {}  # reported as missing stems by the caller
+                for name, path in files.items():
+                    piece, out_rate = soundfile.read(path, dtype="float32", always_2d=True)
+                    if name not in writers:
+                        writers[name] = soundfile.SoundFile(joined / f"{name}.wav", "w", out_rate, piece.shape[1], "FLOAT")
+                    tail = tails.get(name, piece[:0])
+                    n = min(len(tail), len(piece))
+                    fade = np.linspace(0.0, 1.0, n, dtype=np.float32)[:, None]
+                    writers[name].write(tail[:n] * (1 - fade) + piece[:n] * fade)
+                    if k + 1 < len(starts):
+                        keep = round(starts[k + 1] * out_rate / rate) - round(begin * out_rate / rate)
+                        writers[name].write(piece[n:keep])
+                        tails[name] = piece[keep:]
+                    else:
+                        writers[name].write(piece[n:])
+        finally:
+            for writer in writers.values():
+                writer.close()
+            shutil.rmtree(part_dir, ignore_errors=True)
+        return {name: joined / f"{name}.wav" for name in writers}
 
     def validate_options(self, options: SeparationOptions) -> None:
         if options.model_name not in _MODELS:
