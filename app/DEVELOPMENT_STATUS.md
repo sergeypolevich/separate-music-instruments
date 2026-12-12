@@ -639,3 +639,9 @@ Plan from the user: measure the memory of «Save as FLAC» on long songs before 
 ## Version 28 — the export's WAV written off the page
 
 - **«Save as FLAC» no longer freezes the page:** the 16-bit WAV is written in a Worker (`web/wav-worker.mjs`), which gets the rendered channels handed over, not copied. `wavFile` writes through an `Int16Array` (3 times faster than `DataView`, the same bytes; every Windows and Mac computer is little-endian). On 20 minutes the longest stall fell from 4.1 s to 0.5 s; the whole save took 41 s against 36 s before (within that day's noise, 34–46 s); memory is unchanged. Numbers: [`docs/EXPORT_MEMORY.md`](docs/EXPORT_MEMORY.md), «Found on the way» 2.
+
+## Version 29 — long songs separated in parts, analysis before «Improve quality»
+
+From the measured runs of 2026-12-12 (a 31-minute song: the separator took up to 10.3 GB of RAM and 14.8 GB of commit on a 16 GB laptop, and the beats analysis, 1.8 GB, ran beside «Improve quality»).
+
+- **Analysis first:** a queued «Improve quality» waits in the queue while a beats or chords analysis is queued or running (any project), so the two never share the memory; it starts once the analysis is done. The first separation of a new project does not wait.

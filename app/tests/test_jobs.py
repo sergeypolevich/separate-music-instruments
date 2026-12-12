@@ -483,6 +483,24 @@ def test_queued_batches_go_before_upgrades(tmp_path):
     assert store.get_analysis(project.project_id, "upgrade")["status"] == "done"
 
 
+@pytest.mark.parametrize("kind", ["beats", "chords"])
+def test_an_upgrade_waits_while_an_analysis_is_queued_or_running(tmp_path, kind):
+    orchestrator, store, _, _, _, _ = build_orchestrator(tmp_path)
+    project, _ = _finished_project(orchestrator, store, "song")
+    other, _ = _finished_project(orchestrator, store, "other")
+    store.queue_analysis(project.project_id, "upgrade", {"owner_id": "local"})
+    store.queue_analysis(other.project_id, kind, {})
+    worker = DatabaseWorker(store, orchestrator)
+
+    assert worker.run_once() is False  # queued analysis: the upgrade stays in the queue
+    store.claim_analysis(kind)
+    assert worker.run_once() is False  # running analysis: still waits
+    assert store.get_analysis(project.project_id, "upgrade")["status"] == "queued"
+    store.finish_analysis(str(other.project_id), kind, {})
+    assert worker.run_once() is True
+    assert store.get_analysis(project.project_id, "upgrade")["status"] == "done"
+
+
 
 def _uploaded(storage, data=b"fLaC" + b"\x01" * 60, name="My Song.flac"):
     partial = storage.new_upload_path()
