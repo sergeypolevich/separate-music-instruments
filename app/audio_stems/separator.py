@@ -40,14 +40,15 @@ class _Model:
     engine: str  # "demucs" or "audio-separator"
     passes: int = 1  # tqdm bars per run: a bag of models draws one per model
     checkpoint: str | None = None
-    overlap: int | None = None
+    overlap: float | None = None  # audio-separator: windows per window length (1.1: 10 % overlap)
     shifts: int | None = None  # Demucs: passes over randomly shifted input, averaged
     seconds_per_audio_second: float = 1.0  # CPU time per second of music on the test laptop
     offered: bool = True  # False: kept only so earlier projects can be separated again
 
 
 # Chosen in the listening studies (repository separate-music-instruments-research): the best of the fast
-# models and the best model at an acceptable speed (overlap 1 sounds like overlap 2, 1.6-2.5x faster).
+# models and the best model at an acceptable speed (overlap 1 sounds like overlap 2, 1.6-2.5x faster; 1.1 with the
+# Tukey join of _SMOOTH_WINDOWS removes the clicks at the window joins).
 _MODELS = {
     "hdemucs_mmi": _Model(
         "Demucs, fast",
@@ -57,7 +58,7 @@ _MODELS = {
     "bs_roformer_sw": _Model(
         "BS-RoFormer SW",
         "Sounds clearly better, six stems with separate guitar and piano, but many times slower.",
-        _SIX, "audio-separator", checkpoint="BS-Roformer-SW.ckpt", overlap=1, seconds_per_audio_second=7.1,
+        _SIX, "audio-separator", checkpoint="BS-Roformer-SW.ckpt", overlap=1.1, seconds_per_audio_second=7.1,
     ),
     "htdemucs_6s": _Model("Demucs htdemucs_6s", "The earlier fast six-stem model.", _SIX, "demucs",
                           seconds_per_audio_second=0.9, offered=False),
@@ -83,6 +84,17 @@ _WEIGHTS = {
 def sha256_file(path: Path) -> str:
     with path.open("rb") as file:
         return hashlib.file_digest(file, "sha256").hexdigest()
+# BS-RoFormer runs 9.3-second windows and joins them weighted by a Hamming window, which stays at 0.08 at its ends:
+# with overlap 1 every join clicked (bass most), and with a narrow overlap the next window cuts in at a third of the
+# sound. A Tukey window, flat and falling to 0 exactly over the overlap, crossfades the windows instead (2026-12-12,
+# no click heard at overlap 1.1, ~10 % more work). The chunk step is made whole: a fractional overlap gives a float.
+_SMOOTH_WINDOWS = (
+    "from audio_separator.separator.architectures import mdxc_separator as m\n"
+    "from scipy.signal import windows\n"
+    "_starts = m.MDXCSeparator._roformer_chunk_starts\n"
+    "m.MDXCSeparator._roformer_chunk_starts = staticmethod(lambda n, c, s: _starts(n, c, int(s)))\n"
+    "m.signal.windows.hamming = lambda n: windows.tukey(n, 2 * (n - int(n // a['overlap'])) / (n - 1))\n"
+)
 # Runs audio-separator in its own process so its memory is freed after every song. It writes the stems with soundfile
 # (float, like its float WAV input) and reads only that WAV, so it needs no system ffmpeg: its check for one is skipped.
 _AUDIO_SEPARATOR = (
@@ -90,6 +102,7 @@ _AUDIO_SEPARATOR = (
     "from audio_separator.separator import Separator\n"
     "Separator.check_ffmpeg_installed = lambda self: None\n"
     "a = json.loads(sys.argv[1])\n"
+    + _SMOOTH_WINDOWS +
     "s = Separator(output_dir=a['out'], model_file_dir=a['models'], output_format='WAV', normalization_threshold=1.0,\n"
     "              use_soundfile=True,\n"
     "              mdxc_params={'segment_size': 256, 'override_model_segment_size': False, 'batch_size': 1,\n"

@@ -231,7 +231,7 @@ Releasing: when a version is pushed to main (with the user's consent), `app/VERS
 Release `vNN` (or `vNN.N` for a point version) is published with the version's notes.
 
 The separator offers two local models: `hdemucs_mmi` with shifts 2 (default, fast,
-four stems) and `bs_roformer_sw` (through audio-separator, overlap 1, six stems,
+four stems) and `bs_roformer_sw` (through audio-separator, overlap 1.1 with a Tukey crossfade between its windows, six stems,
 much slower but clearly better; Improve quality uses it). `htdemucs_6s`, the
 fast model before version 13, is no longer offered but stays registered so earlier
 projects can be separated again. The listening studies behind the choice are in

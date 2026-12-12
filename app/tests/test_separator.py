@@ -332,7 +332,7 @@ def test_roformer_runs_audio_separator_in_its_own_process_and_maps_its_file_name
     arguments = json.loads(command[-1])
     assert command[:2] == [sys.executable, "-c"] and "audio_separator.separator" in command[2]
     assert arguments["checkpoint"] == "BS-Roformer-SW.ckpt" and arguments["models"] == str(tmp_path / "models")
-    assert arguments["overlap"] == 1  # sounds like overlap 2 in the listening study, 1.6-2.5x faster
+    assert arguments["overlap"] == 1.1  # windows joined by a Tukey crossfade, ~10 % more work than overlap 1
     assert arguments["input"] == str(tmp_path / "out" / "source.wav") and passes == 1
     assert [stem.name for stem in result.stems] == ["vocals", "drums", "bass", "guitar", "piano", "other"]
     assert result.stems[0].path.name == "source_(Vocals)_BS-Roformer-SW.wav"
@@ -365,6 +365,10 @@ def test_audio_separator_runs_without_a_system_ffmpeg(monkeypatch, tmp_path):
     package.mkdir(parents=True)
     (package.parent / "__init__.py").write_text("")
     (package / "__init__.py").write_text(_FAKE_AUDIO_SEPARATOR)
+    (package / "architectures").mkdir()
+    (package / "architectures" / "__init__.py").write_text("")
+    (package / "architectures" / "mdxc_separator.py").write_text(
+        "from scipy import signal\nclass MDXCSeparator:\n    _roformer_chunk_starts = staticmethod(lambda n, c, s: [])\n")
     monkeypatch.setenv("PYTHONPATH", str(tmp_path / "fake"))
     monkeypatch.setenv("PATH", str(tmp_path))  # no ffmpeg anywhere
     arguments = {"out": str(tmp_path / "out"), "models": str(tmp_path), "checkpoint": "x.ckpt", "overlap": 1, "input": "in.wav"}
@@ -382,6 +386,34 @@ def test_the_pinned_audio_separator_still_has_what_the_ffmpeg_bypass_relies_on()
 
     assert "use_soundfile" in inspect.signature(Separator).parameters
     assert "self.check_ffmpeg_installed()" in inspect.getsource(Separator.setup_accelerated_inferencing_device)
+
+
+def test_roformer_windows_are_joined_by_a_smooth_crossfade_in_the_pinned_audio_separator():
+    # In a child process: the patch replaces scipy's Hamming window for the whole process.
+    check = (
+        "import json, sys\n"
+        "import numpy as np\n"
+        "a = {'overlap': 1.1}\n"
+        + separator_module._SMOOTH_WINDOWS +
+        "n = 409600\n"
+        "step = int(n // 1.1)\n"
+        "w = m.signal.windows.hamming(n)\n"
+        "joined = w[step:] + w[:n - step]\n"
+        "starts = m.MDXCSeparator._roformer_chunk_starts(3 * n, n, n / 1.1)\n"
+        "import inspect\n"
+        "source = inspect.getsource(m.MDXCSeparator)\n"
+        "print(json.dumps({'ends': [float(w[0]), float(w[-1])], 'flat': float(w[n - step:step].min()),\n"
+        "                  'joined': [float(joined.min()), float(joined.max())], 'jump': float(np.abs(np.diff(w)).max()),\n"
+        "                  'starts': starts, 'hamming_used': 'signal.windows.hamming(chunk_size)' in source,\n"
+        "                  'step': 'step = chunk_size // self.overlap' in source}))\n"
+    )
+    result = json.loads(subprocess.run([sys.executable, "-c", check], capture_output=True, text=True, check=True).stdout)
+
+    assert result["hamming_used"] and result["step"]  # what the patch replaces is still there
+    assert result["ends"] == [0.0, 0.0] and result["flat"] == 1.0
+    assert 0.9999 < result["joined"][0] and result["joined"][1] <= 1.0  # the two windows always add up to one
+    assert result["jump"] < 1e-4  # no step anywhere, unlike Hamming's 0.08 edges
+    assert result["starts"][:3] == [0, 372363, 744726]  # a whole step for a fractional overlap
 
 
 def test_a_failed_separator_names_its_last_error_line_in_the_log(monkeypatch, tmp_path):
