@@ -668,3 +668,10 @@ From the measured runs of 2026-12-12 (a 31-minute song: the separator took up to
 
 - **The search dialog's button reads «Add songs»** with a list-and-plus icon (the task goes to the queue; «Start separation» before), translated into the 24 languages; the tuner's «Start» got its missing translations (lt, mk, nb, nl, sk, sl, sq, sr, zh) on the way. The user picked the icon from five drawn variants (▶, magnifier, wave splitting into stems, list with a plus, ⏎). Not a 29.1: the report receiver accepts whole version numbers only, so a point release would lose its reports.
 - **Parts only for songs longer than 5 minutes** (`PARTS_FROM_SECONDS`, `StemSeparator(parts_from_seconds=...)`): a song up to 5 minutes is separated whole again, with no part seams; a longer one still runs in 2-minute parts that overlap by 10 s (version 29 split everything longer than 2 minutes 10 seconds). Memory of a whole 5-minute song is not measured; the whole 4.4-minute Dreams peaked at 4.4 GB.
+
+## Android — stage 0 in progress
+
+Agreed with the user on 2026-12-14 (after version 30): an Android app as a separate product with its own releases, in this repository under `app/android/`, reusing `app/web` unchanged; requirements, architecture and plan in [`docs/ANDROID.md`](docs/ANDROID.md). Test phone: the user's POCO C81 Pro (Unisoc T7250, 4 GB RAM, Android 15). Tooling here: Android Studio with its JDK 21, SDK platforms 34/36, NDK 28/29, adb; Gradle comes with the wrapper.
+
+- **Stage 0 — model test:** export Demucs to ONNX with tools kept out of the app's `.venv`, verify against PyTorch on the desktop, then run it on the phone in a small test app (time, peak memory, heat).
+

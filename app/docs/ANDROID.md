@@ -1,0 +1,74 @@
+# Audio Stems for Android — requirements and plan
+
+A separate app with its own releases (`android-vN`), in this repository. It runs entirely on the phone: no server, no
+account, no internet after the model download. Agreed with the user on 2026-12-14; iOS follows the same design later.
+
+## Functional requirements
+
+Version 1:
+
+1. **Own files only.** Open audio or video (the sound is taken) from the file picker or through «Share» from another
+   app; the desktop formats, up to 500 MB. No YouTube or search: Google Play does not accept YouTube downloaders.
+2. **Separation on the phone** into 4 stems (vocals, drums, bass, other), offline; the model is downloaded once, with
+   its SHA-256 checked.
+3. **Queue** of several songs with progress, a time estimate and cancel; it keeps running with the app in the
+   background (a foreground service with a notification).
+4. Low memory or disk space stops a job with a clear message; finished work is never lost.
+5. **Projects** as on the desktop: tabs, list, rename, order, delete, size on disk.
+6. **Player** as on the desktop: synchronised stems, volume, S/M, master volume, seek, waveforms, loop, speed without
+   a pitch change (the app's page is a secure context, so AudioWorklet works, unlike Safari over Wi-Fi).
+7. **Metronome, count-in and beat grid** when beat analysis fits on the phone (stage 3), else in version 2.
+8. Playback goes on with the screen locked; headset and lock-screen controls.
+9. **Share** the stems (FLAC) and «Save as FLAC» for the mix.
+10. The 24 languages, both themes, no accounts, no ads.
+
+Later: the other plugins (chords, EQ, trim, zoom, tuner) in version 2; Practice with recording in version 3;
+BS-RoFormer only if a test shows it fits in a phone's memory. Not planned: YouTube, cloud, accounts, sync.
+
+## Technical requirements
+
+| | Target |
+|---|---|
+| Android | 10 (API 29) or later; 4 GB RAM or more (less: a warning) |
+| Test phones | the user's POCO C81 Pro (Unisoc T7250, 4 GB, the floor); a Pixel 10a class phone is the target |
+| Peak memory while separating | ≤ 1.5 GB on the floor phone |
+| Separation time | ≤ 2× the song's length on the target phone; measured and shown on the floor phone |
+| App size with the model | ≤ 300 MB |
+| A 4-minute song on disk | ≤ 50 MB (4 FLAC stems, 16 bit, as on the desktop) |
+| Playback memory | ≤ 0.6 GB for a 4-minute song |
+| Heat | a job pauses when the phone reports severe thermal status, it does not crash |
+
+## Architecture: what is shared with the desktop
+
+```
+app/web (the same page, plugins and translations)
+        │ fetch('/api/v1/...')
+        ▼
+app/android — Kotlin
+  WebView + WebViewAssetLoader (https://appassets.androidplatform.net, a secure context)
+  a local API: shouldInterceptRequest answers the subset of /api/v1 the page uses
+        ├── projects, queue: SQLite
+        ├── storage: the app's files folder, FLAC stems
+        ├── separation: ONNX Runtime, chunks of ~8 s, stems written as they come
+        └── a foreground service for the queue
+app/tools/android_models — Python scripts that export and verify the models (run on the desktop)
+```
+
+- **Shared as is:** the page, its plugins and the 24 translations (`app/web`); the API contract the page uses (about
+  20 routes); the page's tests. The Gradle project reads `app/web` as its assets, nothing is copied.
+- **Rewritten in Kotlin:** what the Python server does for the page: the page in the user's language (`i18n.page`),
+  projects, queue, storage, peaks, separation. Not ported: YouTube, updates, reports, the launcher.
+- **Ported to JS later:** chord detection (`chords.py`), so phones and the desktop share one implementation.
+- **No framework:** a plain WebView with the AndroidX asset loader does what Capacitor would, without Node tooling.
+- **Licenses:** Demucs code is MIT; the hdemucs_mmi weights have no published license (`THIRD_PARTY.md`), so the
+  model for the store is chosen in stage 0 with that in mind. GPL code (Stemo, demucs-android) is not copied.
+
+## Plan
+
+| Stage | Work | Done when |
+|---|---|---|
+| 0. Model test | Export Demucs (hdemucs_mmi and htdemucs/htdemucs_ft) to ONNX, check it against PyTorch on the desktop, run it in a test app on the POCO | time, peak memory and heat on the phone are known, and the stems match PyTorch |
+| 1. Shell and player | The WebView app with the page; the local API for projects and stems; stems copied from the desktop | a project opens and plays on the phone, speed works |
+| 2. Separation | Import, queue, progress, cancel, foreground service, memory and disk errors | a song is separated on the phone from start to end |
+| 3. Beats and plugins | beat_this on the phone, metronome, grid, chords in JS, the other plugins | all desktop features but Practice |
+| 4. Release | Store texts in 24 languages, PRIVACY and THIRD_PARTY, signed APK on GitHub, then Google Play | a public version |
