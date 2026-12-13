@@ -132,8 +132,10 @@ def test_batch_reads_are_owner_scoped_to_server_side_local_identity(tmp_path):
 
 
 
-def test_batch_records_the_best_detected_device_and_has_no_device_selection(tmp_path, monkeypatch):
-    monkeypatch.setattr("audio_stems.separator.detect_compute_devices", lambda: ("cuda", "cpu"))
+def test_a_batch_is_queued_without_detecting_the_device_and_has_no_device_selection(tmp_path, monkeypatch):
+    def slow_import():  # detecting imports PyTorch: seconds that held the first search after a start
+        raise AssertionError("the API must not detect the device")
+    monkeypatch.setattr("audio_stems.separator.detect_compute_devices", slow_import)
     client, repository = build_client(tmp_path)
 
     created = client.post("/api/v1/batches", json={"inputs": ["Track"]})
@@ -141,7 +143,7 @@ def test_batch_records_the_best_detected_device_and_has_no_device_selection(tmp_
 
     assert created.status_code == 202
     job = repository.get_job(UUID(created.json()["job_ids"][0]), "local")
-    assert job.separation_options.device == "cuda"
+    assert job.separation_options.device == "auto"  # the worker uses the device it detected
     assert client.get("/api/v1/devices").status_code == 404
     assert with_device.status_code == 422 and with_device.json()["error"]["code"] == "invalid_request"
 

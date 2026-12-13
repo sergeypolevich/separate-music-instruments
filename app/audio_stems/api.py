@@ -817,7 +817,8 @@ def create_app(
         return queue_batch(sources, body.model_name)
 
     def separation_options(model_name: str | None) -> SeparationOptions:
-        options = SeparationOptions(model_name or settings.model_name, separator.resolve_device(settings.model_device))
+        # The worker picks the device: detecting it here imports PyTorch and held the first search after a start 5–38 s.
+        options = SeparationOptions(model_name or settings.model_name, settings.model_device)
         try:
             separator.validate_options(options)
         except AdapterError as exc:

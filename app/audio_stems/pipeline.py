@@ -200,7 +200,9 @@ class BatchOrchestrator:
             try:
                 self._stop_if_cancelled(job_id)
                 job = self.repository.get_job(job_id, owner_id)
-                options = (job.separation_options if job else None) or receipt.separation_options or self.options
+                chosen = (job.separation_options if job else None) or receipt.separation_options or self.options
+                # The job names the model; the device is the one this worker detected (the API leaves it "auto").
+                options = SeparationOptions(chosen.model_name, self.options.device)
                 self._separate(job_id, audio, owner_id, receipt.batch_id, options)
             except OperationCancelled:
                 self._cancel(job_id, "separation", owner_id, receipt.batch_id, request)

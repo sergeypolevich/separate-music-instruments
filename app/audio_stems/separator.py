@@ -374,5 +374,5 @@ class StemSeparator:
     def validate_options(self, options: SeparationOptions) -> None:
         if options.model_name not in _MODELS:
             raise AdapterError("Unsupported separation model", FailureCategory.INVALID_INPUT)
-        if options.device not in detect_compute_devices():
+        if options.device != "auto" and options.device not in detect_compute_devices():
             raise AdapterError("Unsupported compute device", FailureCategory.INVALID_INPUT)

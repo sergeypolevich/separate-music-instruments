@@ -232,16 +232,16 @@ def test_existing_audio_for_same_source_skips_downloader(tmp_path):
     assert not any(kind == "download" for kind, _value in events)
 
 
-def test_batch_specific_model_options_are_persisted_and_passed_to_separator(tmp_path):
+def test_the_batch_names_the_model_and_the_worker_its_own_detected_device(tmp_path):
     orchestrator, store, _, _, _, separator = build_orchestrator(tmp_path)
-    selected = SeparationOptions("htdemucs", "cpu")
     requests = [SourceRequest(SourceKind.SEARCH_QUERY, "Track")]
-    receipt = store.create_batch("owner-1", requests, separation_options=selected)  # as the API does
+    # as the API does: it leaves the device to the worker, whose own is "cpu" here
+    receipt = store.create_batch("owner-1", requests, separation_options=SeparationOptions("htdemucs", "auto"))
 
     orchestrator.process_batch(receipt, requests)
 
-    assert store.get_job(receipt.job_ids[0], "owner-1").separation_options == selected
-    assert separator.options == [selected]
+    assert separator.options == [SeparationOptions("htdemucs", "cpu")]
+    assert store.get_job(receipt.job_ids[0], "owner-1").separation_options.model_name == "htdemucs"
 
 
 def test_direct_url_uses_the_exact_video_without_search(tmp_path):
