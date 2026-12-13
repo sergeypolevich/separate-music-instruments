@@ -343,5 +343,6 @@
 "The export is not a WAV file": "导出的不是 WAV 文件",
 "Save as FLAC": "保存为 FLAC",
 "Save the song with your take, and your take alone as recorded, as FLAC files": "将歌曲连同你的录音、以及单独的原始录音保存为 FLAC 文件",
-"Start": "开始"
+"Start": "开始",
+"Add songs": "添加歌曲"
 }

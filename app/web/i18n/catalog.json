@@ -202,8 +202,8 @@
     },
     {
      "id": "e9",
-     "widget": "button",
-     "text": "Start",
+     "widget": "span",
+     "text": "Add songs",
      "index": 9
     }
    ]

@@ -375,6 +375,7 @@ h1, h2, h3, p { margin-top: 0; }
 .primary-button, #submit-button, .danger-action { min-height: 40px; padding: 0 15px; border: 0; border-radius: 9px; font-size: 12px; font-weight: 700; }
 .primary-button, #submit-button { background: var(--accent); color: var(--accent-ink); }
 #submit-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+#submit-button .icon { font-size: 18px; }
 .primary-button:hover, #submit-button:hover { background: var(--accent-hover); }
 .danger-action { background: var(--danger); color: var(--danger-ink); }
 .danger-action:hover { background: color-mix(in srgb, var(--danger) 80%, var(--text)); }

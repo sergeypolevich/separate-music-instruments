@@ -1380,7 +1380,8 @@ def test_v3_layout_search_navigation_and_mixer_in_browser(viewport):
             overlay = page.locator("#search-overlay")
             assert overlay.is_visible()
             _assert_icon_centred(page, "#close-search .icon", "#close-search")
-            assert page.locator("#submit-button").inner_text() == "Start"  # a word, no arrow
+            assert page.locator("#submit-button").inner_text() == "Add songs"
+            _assert_icon_centred(page, "#submit-button .icon", "#submit-button span", horizontal=False, tolerance=1)
             bounds = overlay.bounding_box()
             assert bounds["width"] == viewport[0] and bounds["height"] == viewport[1]
             # Few words: no YouTube anywhere in the dialog, one hint about several songs, none about Enter.
