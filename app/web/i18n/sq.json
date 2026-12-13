@@ -21,7 +21,6 @@
 "Song title or link": "Titulli i këngës ose lidhja",
 "Artist — Song": "Artist — Këngë",
 "Several songs: one per line.": "Disa këngë: një në rresht.",
-"Start separation": "Fillo ndarjen",
 "Drop to separate": "Lëvizi për të ndarë",
 "Close settings": "Mbyll cilësimet",
 "Appearance": "Pamja",
@@ -288,5 +287,6 @@
 "The export could not be saved": "Eksporti nuk mund të ruhej",
 "The export is not a WAV file": "Eksporti nuk është skedar WAV",
 "Save as FLAC": "Ruaj si FLAC",
-"Save the song with your take, and your take alone as recorded, as FLAC files": "Ruaj këngën me regjistrimin tënd dhe veçmas vetëm regjistrimin siç u regjistrua, si skedarë FLAC"
+"Save the song with your take, and your take alone as recorded, as FLAC files": "Ruaj këngën me regjistrimin tënd dhe veçmas vetëm regjistrimin siç u regjistrua, si skedarë FLAC",
+"Start": "Fillo"
 }

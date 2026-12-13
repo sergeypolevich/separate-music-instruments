@@ -21,7 +21,6 @@
 "Song title or link": "Dainos pavadinimas arba nuoroda",
 "Artist — Song": "Atlikėjas — Daina",
 "Several songs: one per line.": "Kelios dainos: po vieną eilutėje.",
-"Start separation": "Pradėti atskyrimą",
 "Drop to separate": "Nuvilkite, kad atskirtumėte",
 "Close settings": "Uždaryti nustatymus",
 "Appearance": "Išvaizda",
@@ -292,5 +291,6 @@
 "The export could not be saved": "Eksporto nepavyko išsaugoti",
 "The export is not a WAV file": "Eksportas nėra WAV failas",
 "Save as FLAC": "Išsaugoti kaip FLAC",
-"Save the song with your take, and your take alone as recorded, as FLAC files": "Išsaugoti dainą su jūsų įrašu ir atskirai tik įrašą, kaip jis įrašytas, FLAC failais"
+"Save the song with your take, and your take alone as recorded, as FLAC files": "Išsaugoti dainą su jūsų įrašu ir atskirai tik įrašą, kaip jis įrašytas, FLAC failais",
+"Start": "Pradėti"
 }

@@ -21,7 +21,6 @@
 "Song title or link": "Naslov pesmi ali povezava",
 "Artist — Song": "Izvajalec — Pesem",
 "Several songs: one per line.": "Več pesmi: ena v vrstici.",
-"Start separation": "Začni ločevanje",
 "Drop to separate": "Spustite za ločevanje",
 "Close settings": "Zapri nastavitve",
 "Appearance": "Videz",
@@ -292,5 +291,6 @@
 "The export could not be saved": "Izvoza ni bilo mogoče shraniti",
 "The export is not a WAV file": "Izvoz ni datoteka WAV",
 "Save as FLAC": "Shrani kot FLAC",
-"Save the song with your take, and your take alone as recorded, as FLAC files": "Shrani pesem z vašim posnetkom in posebej samo posnetek, kot je bil posnet, kot datoteke FLAC"
+"Save the song with your take, and your take alone as recorded, as FLAC files": "Shrani pesem z vašim posnetkom in posebej samo posnetek, kot je bil posnet, kot datoteke FLAC",
+"Start": "Začni"
 }

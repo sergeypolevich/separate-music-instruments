@@ -21,7 +21,6 @@
 "Song title or link": "Наслов на песна или линк",
 "Artist — Song": "Изведувач — Песна",
 "Several songs: one per line.": "Неколку песни: по една во ред.",
-"Start separation": "Започни разделување",
 "Drop to separate": "Пушти за раздвојување",
 "Close settings": "Затвори поставки",
 "Appearance": "Изглед",
@@ -288,5 +287,6 @@
 "The export could not be saved": "Извозот не можеше да се зачува",
 "The export is not a WAV file": "Извозот не е WAV датотека",
 "Save as FLAC": "Зачувај како FLAC",
-"Save the song with your take, and your take alone as recorded, as FLAC files": "Зачувај ја песната со вашиот снимок и посебно само снимокот како што е снимен, како FLAC датотеки"
+"Save the song with your take, and your take alone as recorded, as FLAC files": "Зачувај ја песната со вашиот снимок и посебно само снимокот како што е снимен, како FLAC датотеки",
+"Start": "Започни"
 }

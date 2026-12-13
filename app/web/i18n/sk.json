@@ -21,7 +21,6 @@
 "Song title or link": "Názov skladby alebo odkaz",
 "Artist — Song": "Umelec — Skladba",
 "Several songs: one per line.": "Viac skladieb: jedna na riadok.",
-"Start separation": "Spustiť rozdelenie",
 "Drop to separate": "Pustite sem na rozdelenie",
 "Close settings": "Zavrieť nastavenia",
 "Appearance": "Vzhľad",
@@ -292,5 +291,6 @@
 "The export could not be saved": "Export sa nepodarilo uložiť",
 "The export is not a WAV file": "Export nie je súbor WAV",
 "Save as FLAC": "Uložiť ako FLAC",
-"Save the song with your take, and your take alone as recorded, as FLAC files": "Uložiť skladbu s vaším záznamom a zvlášť len záznam, ako bol nahraný, ako súbory FLAC"
+"Save the song with your take, and your take alone as recorded, as FLAC files": "Uložiť skladbu s vaším záznamom a zvlášť len záznam, ako bol nahraný, ako súbory FLAC",
+"Start": "Štart"
 }

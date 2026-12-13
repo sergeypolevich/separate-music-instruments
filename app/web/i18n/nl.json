@@ -21,7 +21,6 @@
 "Song title or link": "Songtitel of link",
 "Artist — Song": "Artiest — Nummer",
 "Several songs: one per line.": "Meerdere nummers: één per regel.",
-"Start separation": "Start scheiding",
 "Drop to separate": "Sleep om te scheiden",
 "Close settings": "Instellingen sluiten",
 "Appearance": "Uiterlijk",
@@ -288,5 +287,6 @@
 "The export could not be saved": "De export kon niet worden opgeslagen",
 "The export is not a WAV file": "De export is geen WAV-bestand",
 "Save as FLAC": "Opslaan als FLAC",
-"Save the song with your take, and your take alone as recorded, as FLAC files": "Het nummer met je opname, en alleen je opname zoals opgenomen, opslaan als FLAC-bestanden"
+"Save the song with your take, and your take alone as recorded, as FLAC files": "Het nummer met je opname, en alleen je opname zoals opgenomen, opslaan als FLAC-bestanden",
+"Start": "Start"
 }

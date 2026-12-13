@@ -24,7 +24,6 @@
 "Song title or link": "歌曲标题或链接",
 "Artist — Song": "艺术家 — 歌曲",
 "Several songs: one per line.": "多首歌曲：每行一首。",
-"Start separation": "开始分离",
 "Drop to separate": "拖放以分离",
 "Close settings": "关闭设置",
 "Appearance": "外观",
@@ -343,5 +342,6 @@
 "The export could not be saved": "无法保存导出",
 "The export is not a WAV file": "导出的不是 WAV 文件",
 "Save as FLAC": "保存为 FLAC",
-"Save the song with your take, and your take alone as recorded, as FLAC files": "将歌曲连同你的录音、以及单独的原始录音保存为 FLAC 文件"
+"Save the song with your take, and your take alone as recorded, as FLAC files": "将歌曲连同你的录音、以及单独的原始录音保存为 FLAC 文件",
+"Start": "开始"
 }

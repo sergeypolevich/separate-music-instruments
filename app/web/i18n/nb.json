@@ -21,7 +21,6 @@
 "Song title or link": "Sangtittel eller lenke",
 "Artist — Song": "Artist — Sang",
 "Several songs: one per line.": "Flere sanger: én per linje.",
-"Start separation": "Start separasjon",
 "Drop to separate": "Slipp for å separere",
 "Close settings": "Lukk innstillinger",
 "Appearance": "Utseende",
@@ -288,5 +287,6 @@
 "The export could not be saved": "Eksporten kunne ikke lagres",
 "The export is not a WAV file": "Eksporten er ikke en WAV-fil",
 "Save as FLAC": "Lagre som FLAC",
-"Save the song with your take, and your take alone as recorded, as FLAC files": "Lagre sangen med opptaket ditt og opptaket alene slik det ble tatt opp, som FLAC-filer"
+"Save the song with your take, and your take alone as recorded, as FLAC files": "Lagre sangen med opptaket ditt og opptaket alene slik det ble tatt opp, som FLAC-filer",
+"Start": "Start"
 }
