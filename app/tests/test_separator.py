@@ -189,7 +189,12 @@ def _decode_only(command, **_kwargs):
         soundfile.write(command[-1], np.full((32, 2), 0.25, np.float32), 48000, subtype="FLOAT")
 
 
-def test_a_long_song_is_separated_in_overlapping_parts_and_joined_seamlessly(monkeypatch, tmp_path):
+@pytest.mark.parametrize("parts_from, lengths_expected, reported_expected", [
+    (3.0, [8000, 10000, 10000, 6000], [0.25, 0.5, 0.75, 1.0]),  # 1 s parts, each but the first starting 0.25 s early
+    (3.5, [28000], [1.0]),  # a song no longer than the threshold runs whole
+])
+def test_a_long_song_is_separated_in_overlapping_parts_and_joined_seamlessly(
+        monkeypatch, tmp_path, parts_from, lengths_expected, reported_expected):
     song = np.stack([np.linspace(-0.4, 0.4, 28000), np.linspace(0.4, -0.4, 28000)], axis=1).astype(np.float32)
     monkeypatch.setattr("audio_stems.separator._PART_OVERLAP_SECONDS", 0.25)
     monkeypatch.setattr("audio_stems.separator.subprocess.run",
@@ -208,11 +213,11 @@ def test_a_long_song_is_separated_in_overlapping_parts_and_joined_seamlessly(mon
     monkeypatch.setattr("audio_stems.separator.run_with_progress", model)
     reported = []
 
-    result = StemSeparator(part_seconds=1.0).separate(tmp_path / "song.webm", tmp_path / "out",
-                                                      SeparationOptions("hdemucs_mmi", "cpu"), progress=reported.append)
+    result = StemSeparator(part_seconds=1.0, parts_from_seconds=parts_from).separate(tmp_path / "song.webm", tmp_path / "out",
+        SeparationOptions("hdemucs_mmi", "cpu"), progress=reported.append)
 
-    assert lengths == [8000, 10000, 10000, 6000]  # 1 s parts, each but the first starting 0.25 s early
-    assert reported == [0.25, 0.5, 0.75, 1.0]
+    assert lengths == lengths_expected
+    assert reported == reported_expected
     for stem in result.stems:
         joined, rate = soundfile.read(stem.path, dtype="float32", always_2d=True)
         assert rate == 16000 and np.allclose(joined, np.repeat(song * result.level, 2, axis=0), atol=1e-6)

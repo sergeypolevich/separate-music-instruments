@@ -140,6 +140,7 @@ _BLOCK_FRAMES = 1 << 20
 # whole 12.6 GB private memory and 2.0 song minutes done, 5-minute parts 4.7 GB / 2.1, 2-minute 3.8 GB / 2.6, 1-minute
 # 3.5 GB / 2.5 (more seams for no gain).
 PART_SECONDS = 120.0
+PARTS_FROM_SECONDS = 300.0  # a song up to 5 minutes runs whole: no seams where the memory is not short
 _PART_OVERLAP_SECONDS = 10.0
 
 
@@ -215,10 +216,12 @@ def decode_to_wav(source: Path, target: Path) -> float:
 class StemSeparator:
     """Run the chosen model and return its float WAV stems."""
 
-    def __init__(self, model_dir: Path | None = None, part_seconds: float = PART_SECONDS) -> None:
+    def __init__(self, model_dir: Path | None = None, part_seconds: float = PART_SECONDS,
+                 parts_from_seconds: float = PARTS_FROM_SECONDS) -> None:
         # Weights that audio-separator downloads; Demucs keeps its own in the torch hub cache.
         self.model_dir = model_dir or Path.home() / "Audio Stems" / "models"
         self.part_seconds = part_seconds
+        self.parts_from_seconds = parts_from_seconds
 
     def available_models(self) -> tuple[SeparatorModel, ...]:
         # The capability endpoint is intentionally independent of loading weights.
@@ -275,7 +278,7 @@ class StemSeparator:
             decoded.unlink(missing_ok=True)
             raise disk_full_error(needed, free)
         try:
-            if soundfile.info(str(decoded)).duration <= self.part_seconds + _PART_OVERLAP_SECONDS:
+            if soundfile.info(str(decoded)).duration <= max(self.parts_from_seconds, self.part_seconds + _PART_OVERLAP_SECONDS):
                 files = self._run(model, options, decoded, output_dir, progress)
             else:
                 files = self._run_in_parts(model, options, decoded, output_dir, progress)
