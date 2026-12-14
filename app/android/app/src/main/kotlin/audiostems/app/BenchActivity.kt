@@ -1,6 +1,5 @@
 package audiostems.app
 
-import ai.onnxruntime.OrtSession
 import android.app.Activity
 import android.os.Bundle
 import android.os.Debug
@@ -86,10 +85,7 @@ class BenchActivity : Activity() {
         val power = getSystemService(PowerManager::class.java)
         say("--- ${input.ifEmpty { "test signal 60 s" }}, $ep, threads ${if (threads > 0) threads else "default"}; " +
             "thermal ${power.currentThermalStatus}, PSS ${Debug.getPss() / 1024} MB")
-        val options = OrtSession.SessionOptions().apply {
-            setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
-            // the arena and the planned buffers keep every layer's activations: 3 GB, killed on a 4 GB phone
-            if (!intent.getBooleanExtra("arena", false)) { setCPUArenaAllocator(false); setMemoryPatternOptimization(false) }
+        val options = OrtCore.options().apply {
             if (threads > 0) setIntraOpNumThreads(threads)
             when (ep) {
                 "xnnpack" -> addXnnpack(mapOf("intra_op_num_threads" to (if (threads > 0) threads else 4).toString()))

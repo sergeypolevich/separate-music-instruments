@@ -10,7 +10,7 @@ import java.io.File
 import java.nio.FloatBuffer
 
 /** The exported network (tools/android_models/export_htdemucs.py) in ONNX Runtime; [nanos] sums its run times. */
-class OrtCore(model: File, options: OrtSession.SessionOptions = OrtSession.SessionOptions()) : Core, AutoCloseable {
+class OrtCore(model: File, options: OrtSession.SessionOptions = options()) : Core, AutoCloseable {
     private val environment = OrtEnvironment.getEnvironment()
     private val session = environment.createSession(model.path, options)
     var nanos = 0L
@@ -29,4 +29,14 @@ class OrtCore(model: File, options: OrtSession.SessionOptions = OrtSession.Sessi
     }
 
     override fun close() = session.close()
+
+    companion object {
+        /** Options that keep one chunk under 0.9 GB instead of 2.6: ONNX Runtime's arena and planned buffers hold
+         * every layer's activations, and its constant folding makes it hold buffers longer (measured, not understood). */
+        fun options() = OrtSession.SessionOptions().apply {
+            setCPUArenaAllocator(false)
+            setMemoryPatternOptimization(false)
+            addConfigEntry("optimization.disable_specified_optimizers", "ConstantFolding")
+        }
+    }
 }

@@ -107,10 +107,33 @@ def test_signal(seconds: float) -> np.ndarray:
 
 # ---- export and checks: torch, demucs, onnx ----
 
+def _attention_by_head(self, query, key, value, *args, **kwargs):
+    """nn.MultiheadAttention.forward without the fused kernel ONNX lacks, one head at a time: all eight heads'
+    2688x2688 weights at once take 220 MB per tensor, and a 4 GB phone kills the app."""
+    import torch
+    import torch.nn.functional as F
+
+    assert self._qkv_same_embed_dim and self.in_proj_bias is not None
+    if self.batch_first:
+        query, key, value = (x.transpose(0, 1) for x in (query, key, value))
+    width = self.embed_dim // self.num_heads
+    w_q, w_k, w_v = self.in_proj_weight.chunk(3)
+    b_q, b_k, b_v = self.in_proj_bias.chunk(3)
+    q = (F.linear(query, w_q, b_q) * width ** -0.5).transpose(0, 1)  # (batch, time, embed)
+    k = F.linear(key, w_k, b_k).transpose(0, 1)
+    v = F.linear(value, w_v, b_v).transpose(0, 1)
+    heads = []
+    for h in range(self.num_heads):
+        part = slice(h * width, (h + 1) * width)
+        weights = torch.softmax(q[..., part] @ k[..., part].transpose(1, 2), dim=-1)
+        heads.append(weights @ v[..., part])
+    out = self.out_proj(torch.cat(heads, dim=-1))
+    return (out if self.batch_first else out.transpose(0, 1)), None
+
+
 def _load_model():
     import torch
     from demucs.pretrained import get_model
-    from demucs_onnx.export.mha import onnx_friendly_mha_forward
     from demucs_onnx.export.pos_embed import disable_random_pos_shift
     from demucs_onnx.export.segment import coerce_segment_to_float
 
@@ -120,7 +143,7 @@ def _load_model():
     disable_random_pos_shift(model)
     for module in model.modules():
         if isinstance(module, torch.nn.MultiheadAttention):
-            module.forward = types.MethodType(onnx_friendly_mha_forward, module)
+            module.forward = types.MethodType(_attention_by_head, module)
     return bag, model
 
 
