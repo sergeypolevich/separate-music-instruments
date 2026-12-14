@@ -92,12 +92,12 @@ class WorkerTest {
     fun `the stems are stored as FLAC, and one the encoder fails on stays WAV`() {
         val id = queued()
         val errors = mutableListOf<Throwable>()
-        var calls = 0
-        val encode = { wav: File, flac: File -> if (++calls == 2) throw IOException("no encoder"); wav.copyTo(flac); Unit }
+        val calls = java.util.concurrent.atomic.AtomicInteger() // the stems are encoded at once, in any order
+        val encode = { wav: File, flac: File -> if (calls.incrementAndGet() == 2) throw IOException("no encoder"); wav.copyTo(flac); Unit }
         Worker(store, decode, core, errors::add, EventLog(logFile), encode).runNext()
         val project = store.read(id)!!
         val stems = (1 until 5).map { project.getJSONArray("assets").getJSONObject(it) }
-        assertEquals(listOf("flac", "wav", "flac", "flac"), stems.map { it.getString("media_format") })
+        assertEquals(listOf("flac", "flac", "flac", "wav"), stems.map { it.getString("media_format") }.sorted())
         for (stem in stems) {
             val file = store.asset(stem.getString("asset_id"))!!.second
             assertEquals(stem.getLong("byte_size"), file.length())
@@ -125,6 +125,18 @@ class WorkerTest {
                 assertEquals(expected.toDouble(), levels.getDouble(b), 1e-7, "points $points bucket $b")
             }
         }
+    }
+
+    @Test
+    fun `a model that cannot be fetched or does not match fails the project with the desktop's messages`() {
+        val model = { open: (String) -> java.io.InputStream -> ModelFile(File(root.parentFile, "m-${System.nanoTime()}.onnx"), "u", "0".repeat(64), 3, open) }
+        val offline = queued()
+        Worker(store, decode, core, log = EventLog(logFile), model = model { throw IOException("offline") }).runNext()
+        assertEquals("Model weights could not be downloaded", store.read(offline)!!.getJSONObject("job").getString("error_summary"))
+        val wrong = queued()
+        Worker(store, decode, core, model = model { "abc".byteInputStream() }).runNext()
+        assertEquals("Model weights failed the integrity check", store.read(wrong)!!.getJSONObject("job").getString("error_summary"))
+        assertEquals("java.io.IOException", events().last().getString("error_type"))
     }
 
     @Test

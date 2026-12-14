@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Only to fetch the separation model once (docs/ANDROID.md); the songs never leave the phone. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:label="Audio Stems"

@@ -13,6 +13,7 @@ import android.os.IBinder
 import android.os.PowerManager
 import android.util.Log
 import audiostems.api.EventLog
+import audiostems.api.ModelFile
 import audiostems.api.ProjectStore
 import audiostems.api.Worker
 import audiostems.engine.OrtCore
@@ -31,6 +32,14 @@ object Projects {
     /** The app's log, files/logs/app.jsonl: adb pull reads it from Android/data/<package>/files/logs. */
     fun log(context: Context): EventLog = log ?: synchronized(this) {
         log ?: EventLog(java.io.File(context.getExternalFilesDir("logs"), "app.jsonl")).also { log = it }
+    }
+
+    @Volatile private var model: ModelFile? = null
+
+    /** The htdemucs network exported by tools/android_models/export_htdemucs.py, fetched on the first separation. */
+    fun model(context: Context): ModelFile = model ?: synchronized(this) {
+        model ?: ModelFile(java.io.File(context.getExternalFilesDir(null), "htdemucs_core.onnx"), BuildConfig.MODEL_URL,
+            "be799ae60bddca7fd3362cdf266618b8885b7fbd135665e592cdc6e44479f3b5", 174_489_866).also { model = it }
     }
 
     /** Starts the service when a project waits or was cut off mid-run. */
@@ -73,12 +82,22 @@ class SeparationService : Service() {
 
     private fun work() {
         val store = Projects.store(this)
-        val worker = Worker(store, ::decode, ::core, { Log.e("AudioStems", "separation failed", it) }, Projects.log(this), { wav, flac -> encodeFlac(wav, flac) })
+        val worker = Worker(store, ::decode, ::core, { Log.e("AudioStems", "separation failed", it) }, Projects.log(this), { wav, flac -> encodeFlac(wav, flac) }, Projects.model(this))
+        var title = ""
+        var shown = 0L
+        Projects.model(this).progress = { share ->
+            // Android drops a notification's updates beyond about ten a second, the last one too: two a second
+            if (share >= 1.0 || System.nanoTime() - shown > 500_000_000) {
+                shown = System.nanoTime()
+                getSystemService(NotificationManager::class.java).notify(NOTIFICATION,
+                    notification(if (share < 1.0) "Downloading the separation model: ${(share * 100).toInt()}%" else "Separating: $title"))
+            }
+        }
         wake.acquire(12 * 60 * 60 * 1000L) // released below; the limit only guards against a hang
         try {
             while (true) {
                 store.nextQueued()?.let { project ->
-                    val title = if (project.isNull("name")) project.getString("title") else project.getString("name")
+                    title = if (project.isNull("name")) project.getString("title") else project.getString("name")
                     getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification("Separating: $title"))
                 }
                 if (worker.runNext()) continue
@@ -95,7 +114,7 @@ class SeparationService : Service() {
         }
     }
 
-    private fun core() = OrtCore(File(getExternalFilesDir(null), "htdemucs_core.onnx"))
+    private fun core() = OrtCore(Projects.model(this).file)
 
     private fun notification(text: String): Notification {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)

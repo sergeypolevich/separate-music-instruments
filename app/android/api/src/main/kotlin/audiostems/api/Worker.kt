@@ -21,7 +21,8 @@ import kotlin.math.pow
  * [core], the stems stored with one shared gain so nothing clips, then where the music starts and the waveform peaks.
  * The project's status goes queued → separating → completed, cancelled (when the user asked; the source stays) or
  * failed (with the desktop's message, which the page translates). Temporary files go with the run. [encode] turns a
- * stored 16-bit WAV stem into FLAC (the second file); without it, or should it fail, the stem stays WAV.
+ * stored 16-bit WAV stem into FLAC (the second file); without it, or should it fail, the stem stays WAV. [model] is
+ * fetched before the first separation needs it.
  */
 class Worker(
     private val store: ProjectStore,
@@ -30,6 +31,7 @@ class Worker(
     private val onError: (Throwable) -> Unit = {},
     private val log: EventLog? = null,
     private val encode: ((File, File) -> Unit)? = null,
+    private val model: ModelFile? = null,
 ) {
     private class Cancelled : Exception()
     private class Failed(message: String) : Exception(message)
@@ -100,6 +102,21 @@ class Worker(
             stats["decode_seconds"] = seconds(decoding)
             stats["sample_rate"] = rate
             stats["audio_seconds"] = frames.toDouble() / RATE
+            // shortcut: the model's download (once, a few minutes) cannot be cancelled; check cancel_requested in it if users ask
+            val fetching = System.nanoTime()
+            try {
+                model?.ensure()
+            } catch (e: java.io.IOException) {
+                onError(e)
+                stats["error_type"] = e.javaClass.name
+                stats["exception"] = e.stackTraceToString().take(4000)
+                throw Failed(when (e) {
+                    is ModelFile.Corrupt -> "Model weights failed the integrity check"
+                    is ModelFile.NoSpace -> DISK_FULL
+                    else -> if (store.root.usableSpace < MIN_FREE_BYTES) DISK_FULL else "Model weights could not be downloaded"
+                })
+            }
+            stats["model_seconds"] = seconds(fetching)
             val separating = System.nanoTime()
             val network = core()
             try {
