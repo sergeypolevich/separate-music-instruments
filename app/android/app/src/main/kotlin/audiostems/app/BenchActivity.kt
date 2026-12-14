@@ -10,7 +10,9 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import audiostems.engine.Resampled
 import audiostems.engine.Source
+import audiostems.engine.WavWriter
 import audiostems.engine.OrtCore
 import audiostems.engine.Separator
 import audiostems.engine.WavSource
@@ -28,6 +30,7 @@ import kotlin.concurrent.thread
  * Run from the buttons or by adb, e.g. with XNNPACK on 4 threads:
  *   adb shell am start -n io.github.sergeypolevich.audiostems/audiostems.app.BenchActivity --es input song.wav --es ep xnnpack --ei threads 4
  * The stems go to `stems/`, the report to `bench.txt` and to logcat (tag AudioStems).
+ * `--es decode <file>` decodes a file of the files folder to `decoded.wav` at 44.1 kHz instead.
  */
 class BenchActivity : Activity() {
     private lateinit var log: TextView
@@ -45,6 +48,7 @@ class BenchActivity : Activity() {
         column.addView(log)
         setContentView(ScrollView(this).apply { addView(column) })
         say("Files: $files")
+        intent.getStringExtra("decode")?.let { name -> thread(name = "decode") { try { decodeOnly(name) } catch (e: Throwable) { say("FAILED: $e") } } }
         intent.getStringExtra("ep")?.let { ep ->
             start(intent.getStringExtra("input") ?: "", ep, intent.getIntExtra("threads", 0))
         }
@@ -58,6 +62,27 @@ class BenchActivity : Activity() {
             left[into + i] = v
             right[into + i] = 0.8f * v
         }
+    }
+
+    private fun decodeOnly(name: String) {
+        val started = System.nanoTime()
+        val raw = File(files, "decoded.raw.wav")
+        val rate = decode(File(files, name), raw)
+        say("decoding took %.1f s".format((System.nanoTime() - started) / 1e9))
+        WavSource(raw).use { wav ->
+            val source = if (rate == 44100) wav else Resampled(wav, wav.frames, rate)
+            val frames = if (source is Resampled) source.length else wav.frames
+            WavWriter(File(files, "decoded.wav")).use { out ->
+                val left = FloatArray(44100); val right = FloatArray(44100)
+                for (start in 0 until frames step 44100) {
+                    val count = minOf(44100, frames - start)
+                    source.read(start, count, left, right, 0)
+                    out.write(left, right, count)
+                }
+            }
+            say("decoded $name: $rate Hz, ${wav.frames} frames -> $frames at 44.1 kHz in %.1f s".format((System.nanoTime() - started) / 1e9))
+        }
+        raw.delete()
     }
 
     private fun say(line: String) {

@@ -65,13 +65,16 @@ class WavSource(file: File) : Source, AutoCloseable {
 }
 
 /** Writes a stereo 32-bit float WAV as it comes; [close] fills in the sizes. */
-class WavWriter(file: File, private val rate: Int = 44100) : AutoCloseable {
-    private val output = RandomAccessFile(file, "rw").apply { setLength(0); write(ByteArray(44)) }
+class WavWriter(private val file: File, private val rate: Int = 44100) : AutoCloseable {
+    // Buffered: small writes are slow on Android's shared storage.
+    private val output = file.outputStream().buffered(1 shl 20).apply { write(ByteArray(44)) }
     private var frames = 0L
 
     fun write(left: FloatArray, right: FloatArray, count: Int) {
+        val samples = FloatArray(count * 2)
+        for (i in 0 until count) { samples[2 * i] = left[i]; samples[2 * i + 1] = right[i] }
         val buffer = ByteBuffer.allocate(count * 8).order(ByteOrder.LITTLE_ENDIAN)
-        for (i in 0 until count) buffer.putFloat(left[i]).putFloat(right[i])
+        buffer.asFloatBuffer().put(samples)
         output.write(buffer.array())
         frames += count
     }
@@ -82,9 +85,8 @@ class WavWriter(file: File, private val rate: Int = 44100) : AutoCloseable {
             .put("RIFF".toByteArray()).putInt((36 + data).toInt()).put("WAVE".toByteArray())
             .put("fmt ".toByteArray()).putInt(16).putShort(3).putShort(2).putInt(rate).putInt(rate * 8)
             .putShort(8).putShort(32).put("data".toByteArray()).putInt(data.toInt())
-        output.seek(0)
-        output.write(header.array())
         output.close()
+        RandomAccessFile(file, "rw").use { it.write(header.array()) }
     }
 }
 
