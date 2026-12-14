@@ -1,0 +1,208 @@
+package audiostems.api
+
+import audiostems.engine.Core
+import audiostems.engine.Resampled
+import audiostems.engine.Separator
+import audiostems.engine.WavSource
+import audiostems.engine.WavStemSink
+import audiostems.engine.WavWriter
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.time.Instant
+import java.util.UUID
+import kotlin.math.abs
+import kotlin.math.pow
+
+/**
+ * Separates the queue one project at a time, as the desktop's worker does for a local file: the source decoded
+ * ([decode] writes a stereo float WAV at the file's rate and returns the rate), read at 44.1 kHz, separated by
+ * [core], the stems stored with one shared gain so nothing clips, then where the music starts and the waveform peaks.
+ * The project's status goes queued → separating → completed, cancelled (when the user asked; the source stays) or
+ * failed (with the desktop's message, which the page translates). Temporary files go with the run.
+ */
+class Worker(
+    private val store: ProjectStore,
+    private val decode: (File, File) -> Int,
+    private val core: () -> Core,
+    private val onError: (Throwable) -> Unit = {},
+) {
+    private class Cancelled : Exception()
+    private class Failed(message: String) : Exception(message)
+
+    /** After the app was stopped mid-run: a separation that was going on starts again, or ends cancelled when asked. */
+    fun recover() {
+        for (project in store.all().filter { it.getJSONObject("job").getString("status") == "separating" }) {
+            val id = project.getString("project_id")
+            if (project.optBoolean("cancel_requested")) finish(id, "cancelled", null)
+            else store.update(id) { it.getJSONObject("job").put("status", "queued").put("current_stage", JSONObject.NULL); it.put("progress", 0.0) }
+        }
+    }
+
+    /** Separates the next queued project; false when none waits. */
+    fun runNext(): Boolean {
+        val project = store.nextQueued() ?: return false
+        val id = project.getString("project_id")
+        val dir = store.dir(id)!!
+        val work = File(dir, "work").apply { deleteRecursively(); mkdirs() }
+        store.update(id) {
+            it.getJSONObject("job").put("status", "separating").put("current_stage", "separation").put("error_summary", JSONObject.NULL)
+            it.put("progress", 0.0).put("separation_started_at", Instant.now().toString()).remove("cancel_requested")
+        }
+        try {
+            val stems = separate(id, File(dir, project.getString("source")), work)
+            store(id, dir, stems)
+        } catch (_: Cancelled) {
+            finish(id, "cancelled", null)
+        } catch (e: Failed) {
+            finish(id, "failed", e.message)
+        } catch (e: Throwable) { // out of memory too: the queue goes on
+            onError(e)
+            finish(id, "failed", if (store.root.usableSpace < MIN_FREE_BYTES) DISK_FULL else "The separation failed.")
+        } finally {
+            work.deleteRecursively()
+        }
+        return true
+    }
+
+    private fun separate(id: String, source: File, work: File): Map<String, File> {
+        val raw = File(work, "decoded.wav")
+        val rate = try {
+            decode(source, raw)
+        } catch (e: Exception) {
+            onError(e)
+            throw if (store.root.usableSpace < MIN_FREE_BYTES) Failed(DISK_FULL) else Failed("Audio could not be decoded for separation")
+        }
+        WavSource(raw).use { wav ->
+            val input = if (rate == RATE) wav else Resampled(wav, wav.frames, rate, RATE)
+            val frames = if (input is Resampled) input.length else wav.frames
+            store.update(id) { it.put("audio_seconds", frames.toDouble() / RATE) }
+            val network = core()
+            try {
+                WavStemSink(work, NETWORK_ORDER).use { sink ->
+                    Separator(network).separate(frames, input, sink) { done ->
+                        val project = store.read(id)
+                        if (project == null || project.optBoolean("cancel_requested")) throw Cancelled()
+                        store.update(id) { it.put("progress", done) }
+                    }
+                }
+            } finally {
+                (network as? AutoCloseable)?.close() // the model's memory goes back between songs
+            }
+        }
+        raw.delete()
+        return NETWORK_ORDER.associateWith { File(work, "$it.wav") }
+    }
+
+    /** As the desktop's save_stems, music_start and waveform_data, with 16-bit WAV for now. */
+    private fun store(id: String, dir: File, floats: Map<String, File>) {
+        val peak = floats.values.maxOf { peak(it) }
+        val gain = if (peak > 0) minOf(1f, 0.999f / peak) else 1f
+        val assets = PAGE_ORDER.map { name ->
+            val asset = UUID.randomUUID().toString()
+            val target = File(dir, "$asset.wav")
+            val partial = File(dir, "$asset.wav.part")
+            WavSource(floats.getValue(name)).use { source ->
+                WavWriter(partial, RATE, pcm16 = true).use { out ->
+                    blocks(source) { left, right, count ->
+                        for (i in 0 until count) { left[i] *= gain; right[i] *= gain }
+                        out.write(left, right, count)
+                    }
+                }
+            }
+            check(partial.renameTo(target))
+            floats.getValue(name).delete()
+            name to target
+        }
+        val start = musicStart(assets.map { it.second })
+        val stems = JSONArray()
+        for ((name, file) in assets) {
+            val asset = file.nameWithoutExtension
+            for (points in listOf(1024, 8192)) File(dir, "$asset.$points.json").writeText(waveform(file, asset, points, start).toString())
+            stems.put(JSONObject().put("asset_id", asset).put("asset_type", "stem").put("stem_name", name)
+                .put("media_format", "wav").put("byte_size", file.length()).put("available", true))
+        }
+        store.update(id) {
+            val all = it.getJSONArray("assets")
+            for (i in 0 until stems.length()) all.put(stems.get(i))
+            it.put("start_seconds", start).put("disk_bytes", it.optLong("disk_bytes") + assets.sumOf { a -> a.second.length() })
+            it.getJSONObject("job").put("status", "completed").put("current_stage", "separation")
+            it.put("progress", 1.0).remove("cancel_requested")
+        }
+    }
+
+    private fun finish(id: String, status: String, error: String?) {
+        store.update(id) {
+            it.getJSONObject("job").put("status", status).put("error_summary", error ?: JSONObject.NULL)
+            it.put("progress", 0.0).remove("cancel_requested")
+        }
+    }
+
+    private fun blocks(source: WavSource, each: (FloatArray, FloatArray, Int) -> Unit) {
+        val left = FloatArray(BLOCK)
+        val right = FloatArray(BLOCK)
+        for (start in 0 until source.frames step BLOCK) {
+            val count = minOf(BLOCK, source.frames - start)
+            source.read(start, count, left, right, 0)
+            each(left, right, count)
+        }
+    }
+
+    private fun peak(file: File): Float = WavSource(file).use { source ->
+        var peak = 0f
+        blocks(source) { left, right, count -> for (i in 0 until count) peak = maxOf(peak, abs(left[i]), abs(right[i])) }
+        peak
+    }
+
+    companion object {
+        const val RATE = 44100
+        private const val BLOCK = 65536
+        private const val MIN_FREE_BYTES = 200L * 1024 * 1024
+        private const val DISK_FULL = "Not enough disk space. Free some space and start the separation again."
+        private val NETWORK_ORDER = listOf("drums", "bass", "other", "vocals") // htdemucs's sources
+        private val PAGE_ORDER = listOf("vocals", "drums", "bass", "other") // as the desktop lists them
+
+        /** storage.music_start: the first sample above -50 dB in any stem (within 120 s), less 20 ms. */
+        fun musicStart(files: List<File>): Double {
+            val threshold = 10.0.pow(-50.0 / 20).toFloat()
+            var first = Int.MAX_VALUE
+            for (file in files) WavSource(file).use { source ->
+                val left = FloatArray(BLOCK)
+                val right = FloatArray(BLOCK)
+                var at = 0
+                val stop = minOf(source.frames, 120 * RATE, first)
+                while (at < stop) {
+                    val count = minOf(BLOCK, stop - at)
+                    source.read(at, count, left, right, 0)
+                    val loud = (0 until count).firstOrNull { abs(left[it]) > threshold || abs(right[it]) > threshold }
+                    if (loud != null) { first = minOf(first, at + loud); break }
+                    at += count
+                }
+            }
+            return if (first == Int.MAX_VALUE) 0.0 else maxOf(0.0, first.toDouble() / RATE - 0.02)
+        }
+
+        /** api.waveform_data: the peak of each of [points] equal parts from [start] seconds on. */
+        fun waveform(file: File, asset: String, points: Int, start: Double): JSONObject = WavSource(file).use { source ->
+            val from = minOf(source.frames, (start * source.rate).toInt())
+            val frames = source.frames - from
+            val buckets = minOf(points, frames)
+            val peaks = DoubleArray(buckets)
+            val left = FloatArray(BLOCK)
+            val right = FloatArray(BLOCK)
+            var at = 0
+            while (at < frames) {
+                val count = minOf(BLOCK, frames - at)
+                source.read(from + at, count, left, right, 0)
+                for (i in 0 until count) {
+                    // the bucket b whose range [b·frames/buckets, (b+1)·frames/buckets) holds this frame
+                    val b = (((at + i + 1).toLong() * buckets + frames - 1) / frames - 1).toInt()
+                    peaks[b] = maxOf(peaks[b], minOf(1.0, maxOf(abs(left[i]), abs(right[i])).toDouble()))
+                }
+                at += count
+            }
+            JSONObject().put("asset_id", asset).put("sample_rate", source.rate).put("channels", 2).put("frame_count", frames)
+                .put("duration_seconds", frames.toDouble() / source.rate).put("start_seconds", start).put("levels", JSONArray(peaks))
+        }
+    }
+}

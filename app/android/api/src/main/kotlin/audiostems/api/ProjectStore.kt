@@ -84,6 +84,7 @@ class ProjectStore(val root: File) {
         return null
     }
 
+    @Synchronized
     fun delete(id: String): Boolean {
         val dir = dir(id)?.takeIf { it.isDirectory } ?: return false
         return dir.deleteRecursively()

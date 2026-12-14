@@ -13,6 +13,7 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":engine"))
     compileOnly("org.json:json:20250517") // Android has org.json built in; the desktop tests bring their own
     testImplementation("org.json:json:20250517")
     testImplementation(kotlin("test"))

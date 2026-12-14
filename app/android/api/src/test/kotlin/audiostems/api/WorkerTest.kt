@@ -1,0 +1,128 @@
+package audiostems.api
+
+import audiostems.engine.Core
+import audiostems.engine.Spectrogram.BINS
+import audiostems.engine.Spectrogram.FRAMES
+import audiostems.engine.Spectrogram.SEGMENT
+import audiostems.engine.WavSource
+import audiostems.engine.WavWriter
+import org.json.JSONObject
+import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.sin
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class WorkerTest {
+    private val root = Files.createTempDirectory("projects").toFile()
+    private val store = ProjectStore(root)
+
+    /** 0.5 s of silence, then 1.5 s of a 440 Hz tone at half scale, at 48 kHz as an Opus file decodes. */
+    private val decode = { _: File, out: File ->
+        WavWriter(out, 48000).use { w ->
+            val left = FloatArray(96000) { i -> if (i < 24000) 0f else (0.5 * sin(2 * PI * 440 * i / 48000)).toFloat() }
+            w.write(left, left.copyOf(), left.size)
+        }
+        48000
+    }
+
+    /** Stem s of htdemucs's order (drums, bass, other, vocals) is the song times s + 1. */
+    private val core = {
+        Core { _, mix ->
+            FloatArray(4 * 4 * BINS * FRAMES) to FloatArray(4 * 2 * SEGMENT) { i ->
+                val s = i / (2 * SEGMENT); val c = i / SEGMENT % 2
+                (s + 1) * mix[c * SEGMENT + i % SEGMENT]
+            }
+        }
+    }
+
+    private fun queued() = store.create("Song.opus", "opus".byteInputStream()).getString("project_id")
+
+    private fun peak(file: File) = WavSource(file).use { s ->
+        val l = FloatArray(s.frames); val r = FloatArray(s.frames)
+        s.read(0, s.frames, l, r, 0)
+        l.indices.maxOf { maxOf(abs(l[it]), abs(r[it])) }
+    }
+
+    @Test
+    fun `a queued project is separated into stems with one gain, its start and its peaks`() {
+        val id = queued()
+        assertTrue(Worker(store, decode, core).runNext())
+        assertFalse(Worker(store, decode, core).runNext())
+        val project = store.read(id)!!
+        assertEquals("completed", project.getJSONObject("job").getString("status"))
+        assertEquals(1.0, project.getDouble("progress"))
+        assertEquals(2.0, project.getDouble("audio_seconds"), 1e-4)
+        val stems = (1 until 5).map { project.getJSONArray("assets").getJSONObject(it) }
+        assertEquals(listOf("vocals", "drums", "bass", "other"), stems.map { it.getString("stem_name") })
+        val files = stems.associate { it.getString("stem_name") to File(store.dir(id), "${it.getString("asset_id")}.wav") }
+        // vocals, the loudest (4x), just below full scale; the others keep their balance to it
+        assertEquals(0.999f, peak(files.getValue("vocals")), 2e-4f)
+        assertEquals(0.999f / 4, peak(files.getValue("drums")), 2e-4f)
+        assertEquals(0.999f * 3 / 4, peak(files.getValue("other")), 2e-4f)
+        val start = project.getDouble("start_seconds")
+        assertTrue(start in 0.45..0.49, "start $start")
+        assertEquals(store.dir(id)!!.listFiles()!!.filter { it.extension != "json" }.sumOf { it.length() }, project.getLong("disk_bytes"))
+        val vocals = stems[0].getString("asset_id")
+        val peaks = JSONObject(File(store.dir(id), "$vocals.1024.json").readText())
+        assertEquals(1024, peaks.getJSONArray("levels").length())
+        assertEquals(88200 - (start * 44100).toInt(), peaks.getInt("frame_count"))
+        assertEquals(8192, JSONObject(File(store.dir(id), "$vocals.8192.json").readText()).getJSONArray("levels").length())
+        assertFalse(File(store.dir(id), "work").exists())
+    }
+
+    @Test
+    fun `the peaks are those of the desktop's waveform_data`() {
+        val file = File(root, "w.wav")
+        val left = FloatArray(1000) { i -> (i % 37) / 40f * if (i % 2 == 0) 1 else -1 }
+        WavWriter(file, pcm16 = true).use { it.write(left, FloatArray(1000), 1000) }
+        val written = FloatArray(1000).also { WavSource(file).use { s -> s.read(0, 1000, it, FloatArray(1000), 0) } }
+        for (points in listOf(7, 1000, 4096)) {
+            val levels = Worker.waveform(file, "a", points, 0.01).getJSONArray("levels")
+            val frames = 1000 - 441
+            val buckets = minOf(points, frames)
+            assertEquals(buckets, levels.length())
+            for (b in 0 until buckets) {
+                val expected = (441 + b * frames / buckets until 441 + (b + 1) * frames / buckets).maxOf { abs(written[it]) }
+                assertEquals(expected.toDouble(), levels.getDouble(b), 1e-7, "points $points bucket $b")
+            }
+        }
+    }
+
+    @Test
+    fun `a cancelled run keeps the source, a file that cannot be decoded fails, a stopped run starts again`() {
+        val cancelled = queued()
+        val worker = Worker(store, decode, { store.update(cancelled) { it.put("cancel_requested", true) }; core() })
+        worker.runNext()
+        store.read(cancelled)!!.let {
+            assertEquals("cancelled", it.getJSONObject("job").getString("status"))
+            assertEquals(1, it.getJSONArray("assets").length())
+            assertFalse(it.has("cancel_requested"))
+        }
+        assertTrue(File(store.dir(cancelled), "source.opus").isFile)
+        assertFalse(File(store.dir(cancelled), "work").exists())
+        store.delete(cancelled)
+
+        val broken = queued()
+        val errors = mutableListOf<Throwable>()
+        Worker(store, { _, _ -> throw IOException("not audio") }, core, errors::add).runNext()
+        store.read(broken)!!.getJSONObject("job").let {
+            assertEquals("failed", it.getString("status"))
+            assertEquals("Audio could not be decoded for separation", it.getString("error_summary"))
+        }
+        assertEquals(1, errors.size)
+        store.delete(broken)
+
+        val stopped = queued()
+        store.update(stopped) { it.getJSONObject("job").put("status", "separating") }
+        Worker(store, decode, core).recover()
+        assertEquals("queued", store.read(stopped)!!.getJSONObject("job").getString("status"))
+        assertNull(store.read(stopped)!!.getJSONObject("job").opt("current_stage").takeIf { it != JSONObject.NULL })
+    }
+}

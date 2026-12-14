@@ -64,27 +64,39 @@ class WavSource(file: File) : Source, AutoCloseable {
     override fun close() = input.close()
 }
 
-/** Writes a stereo 32-bit float WAV as it comes; [close] fills in the sizes. */
-class WavWriter(private val file: File, private val rate: Int = 44100) : AutoCloseable {
+/** Writes a stereo WAV as it comes, 32-bit float or [pcm16] (rounded as libsndfile, clipped); [close] fills in the sizes. */
+class WavWriter(private val file: File, private val rate: Int = 44100, private val pcm16: Boolean = false) : AutoCloseable {
     // Buffered: small writes are slow on Android's shared storage.
     private val output = file.outputStream().buffered(1 shl 20).apply { write(ByteArray(44)) }
     private var frames = 0L
 
     fun write(left: FloatArray, right: FloatArray, count: Int) {
-        val samples = FloatArray(count * 2)
-        for (i in 0 until count) { samples[2 * i] = left[i]; samples[2 * i + 1] = right[i] }
-        val buffer = ByteBuffer.allocate(count * 8).order(ByteOrder.LITTLE_ENDIAN)
-        buffer.asFloatBuffer().put(samples)
-        output.write(buffer.array())
+        if (pcm16) {
+            val samples = ShortArray(count * 2)
+            for (i in 0 until count * 2) {
+                val v = if (i % 2 == 0) left[i / 2] else right[i / 2]
+                samples[i] = Math.round(v * 32767f).coerceIn(-32768, 32767).toShort()
+            }
+            val buffer = ByteBuffer.allocate(count * 4).order(ByteOrder.LITTLE_ENDIAN)
+            buffer.asShortBuffer().put(samples)
+            output.write(buffer.array())
+        } else {
+            val samples = FloatArray(count * 2)
+            for (i in 0 until count) { samples[2 * i] = left[i]; samples[2 * i + 1] = right[i] }
+            val buffer = ByteBuffer.allocate(count * 8).order(ByteOrder.LITTLE_ENDIAN)
+            buffer.asFloatBuffer().put(samples)
+            output.write(buffer.array())
+        }
         frames += count
     }
 
     override fun close() {
-        val data = frames * 8
+        val width = if (pcm16) 4 else 8
+        val data = frames * width
         val header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
             .put("RIFF".toByteArray()).putInt((36 + data).toInt()).put("WAVE".toByteArray())
-            .put("fmt ".toByteArray()).putInt(16).putShort(3).putShort(2).putInt(rate).putInt(rate * 8)
-            .putShort(8).putShort(32).put("data".toByteArray()).putInt(data.toInt())
+            .put("fmt ".toByteArray()).putInt(16).putShort(if (pcm16) 1 else 3).putShort(2).putInt(rate).putInt(rate * width)
+            .putShort(width.toShort()).putShort(if (pcm16) 16 else 32).put("data".toByteArray()).putInt(data.toInt())
         output.close()
         RandomAccessFile(file, "rw").use { it.write(header.array()) }
     }

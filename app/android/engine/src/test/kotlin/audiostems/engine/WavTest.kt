@@ -31,6 +31,21 @@ class WavTest {
     }
 
     @Test
+    fun `a 16-bit WAV is rounded and clipped as libsndfile writes it`() {
+        val file = File(dir, "pcm16.wav")
+        WavWriter(file, 48000, pcm16 = true).use { it.write(floatArrayOf(0.5f, 1.2f, -1f), floatArrayOf(-0.25f, 0f, 1f), 3) }
+        WavSource(file).use { source ->
+            assertEquals(3, source.frames)
+            assertEquals(48000, source.rate)
+            val l = FloatArray(3)
+            val r = FloatArray(3)
+            source.read(0, 3, l, r, 0)
+            assertContentEquals(floatArrayOf(16384 / 32768f, 32767 / 32768f, -32767 / 32768f), l)
+            assertContentEquals(floatArrayOf(-8192 / 32768f, 0f, 32767 / 32768f), r)
+        }
+    }
+
+    @Test
     fun `a 16-bit WAV with an extra chunk before its data is read`() {
         val samples = shortArrayOf(16384, -16384, 32767, -32768)
         val data = ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).apply { samples.forEach { putShort(it) } }.array()

@@ -21,7 +21,6 @@ import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import audiostems.api.LocalApi
 import audiostems.api.Page
-import audiostems.api.ProjectStore
 import java.io.ByteArrayInputStream
 import java.io.FileNotFoundException
 import java.util.concurrent.ConcurrentHashMap
@@ -34,8 +33,8 @@ import java.util.concurrent.ConcurrentHashMap
 class MainActivity : Activity() {
     private lateinit var web: WebView
     private val api by lazy {
-        LocalApi(ProjectStore(getExternalFilesDir("projects")!!), skipsToRangeStart = true,
-            picked = { name -> picks[name]?.let { contentResolver.openInputStream(it) } })
+        LocalApi(Projects.store(this), skipsToRangeStart = true,
+            picked = { name -> picks[name]?.let { contentResolver.openInputStream(it) } }, queued = { Projects.separate(this) })
     }
     // WebView does not hand request bodies to the app: an upload names the file, and the app reads the one picked
     private val picks = ConcurrentHashMap<String, Uri>()
@@ -45,6 +44,9 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) WebView.setWebContentsDebuggingEnabled(true)
+        // the separation's notification; the service runs without it too
+        if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 0)
+        Projects.separate(this)
         web = WebView(this)
         web.webChromeClient = object : WebChromeClient() {
             override fun onConsoleMessage(message: ConsoleMessage): Boolean {
