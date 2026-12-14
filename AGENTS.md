@@ -20,7 +20,8 @@ This file is the shared project specification. Read it before making changes. Im
 6. Unit tests must not require internet access, real YouTube downloads, GPU access, or execution of a real ML model. Use fakes/mocks for those dependencies. Optional live smoke tests must be explicitly marked and disabled by default.
 7. Never claim tests passed unless they were actually run. Do not hide failures or weaken tests merely to make a build green.
 8. Do not commit, push, delete user data, overwrite unrelated files, or change secrets/configuration unless explicitly asked. Preserve existing user changes.
-9. Respect YouTube's terms, copyright, and access restrictions. Support only content the user is authorized to download. Do not implement DRM, private-content, authentication, or other access-control bypasses.
+9. **English is the language of everything in the repository and on GitHub:** code, comments, commit messages, tags, release titles and notes, issues, pull requests and docs. Russian appears only in the chat with the user; everywhere else it is just one of the translation languages (the app's `app/web/i18n`, the user guides `README.ru.md`, the translated blocks of release notes), next to the others.
+10. Respect YouTube's terms, copyright, and access restrictions. Support only content the user is authorized to download. Do not implement DRM, private-content, authentication, or other access-control bypasses.
 
 ## 3. Current working baseline — preserve it
 
