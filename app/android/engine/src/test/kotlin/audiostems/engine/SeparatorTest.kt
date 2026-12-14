@@ -33,9 +33,11 @@ class SeparatorTest {
     }
 
     @Test
-    fun `the exported model separates like Demucs`() {
+    fun `the exported network with the author's weights separates like Demucs`() {
         val dir = System.getenv("AUDIO_STEMS_ANDROID_MODELS") ?: return println("skipped: AUDIO_STEMS_ANDROID_MODELS unset")
-        OrtCore(File(dir, "htdemucs_core.onnx")).use { core ->
+        // as the app runs it: the network without weights and the weights built from the author's file
+        val weights = Weights.build(File(dir, "htdemucs.safetensors"), org.json.JSONObject(File(dir, "htdemucs_weights.json").readText()).getJSONObject("constants"))
+        OrtCore.withWeights(File(dir, "htdemucs_graph.onnx").readBytes(), weights).use { core ->
             val (left, right) = testSignal(frames)
             val sink = ArraySink(frames)
             val started = System.nanoTime()

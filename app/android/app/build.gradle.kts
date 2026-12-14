@@ -14,10 +14,11 @@ android {
         versionCode = 1
         versionName = "0.1"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") } // phones and the emulator; 32-bit ones lack the memory
-        // Where the model is fetched from on the first separation; `-PmodelUrl=http://127.0.0.1:<port>/...` with adb
+        // The htdemucs weights from their author's Hugging Face repository at a pinned revision, fetched on the first
+        // separation (not redistributed: their license is unclear); `-PmodelUrl=http://127.0.0.1:<port>/...` with adb
         // reverse tries the download from the computer (debug builds allow plain http to 127.0.0.1 only).
         val modelUrl = (findProperty("modelUrl") as String?)
-            ?: "https://github.com/sergeypolevich/separate-music-instruments/releases/download/android-model-1/htdemucs_core.onnx"
+            ?: "https://huggingface.co/adefossez/HTDemucs/resolve/cbc8a9b1a87023b7fd74e7b3412e6321c0eab003/955717e8.safetensors"
         buildConfigField("String", "MODEL_URL", "\"$modelUrl\"")
     }
 

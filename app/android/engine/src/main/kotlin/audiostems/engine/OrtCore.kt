@@ -9,10 +9,16 @@ import audiostems.engine.Spectrogram.SEGMENT
 import java.io.File
 import java.nio.FloatBuffer
 
-/** The exported network (tools/android_models/export_htdemucs.py) in ONNX Runtime; [nanos] sums its run times. */
-class OrtCore(model: File, options: OrtSession.SessionOptions = options()) : Core, AutoCloseable {
+/**
+ * The exported network (tools/android_models/export_htdemucs.py) in ONNX Runtime; [nanos] sums its run times.
+ * Either the whole model file, or the network without its weights (split_weights.py) and its [weights] built from the
+ * author's file, which ONNX Runtime uses in place without copying.
+ */
+class OrtCore private constructor(open: (OrtEnvironment) -> OrtSession, private val tensors: List<OnnxTensor>) : Core, AutoCloseable {
+    constructor(model: File, options: OrtSession.SessionOptions = options()) : this({ it.createSession(model.path, options) }, emptyList())
+
     private val environment = OrtEnvironment.getEnvironment()
-    private val session = environment.createSession(model.path, options)
+    private val session = open(environment)
     var nanos = 0L
         private set
 
@@ -28,9 +34,19 @@ class OrtCore(model: File, options: OrtSession.SessionOptions = options()) : Cor
         }
     }
 
-    override fun close() = session.close()
+    override fun close() {
+        session.close()
+        tensors.forEach { it.close() }
+    }
 
     companion object {
+        fun withWeights(graph: ByteArray, weights: Map<String, Weights.Constant>, options: OrtSession.SessionOptions = options()): OrtCore {
+            val environment = OrtEnvironment.getEnvironment()
+            val tensors = weights.mapValues { (_, c) -> OnnxTensor.createTensor(environment, c.values, c.shape) }
+            options.addExternalInitializers(tensors)
+            return OrtCore({ it.createSession(graph, options) }, tensors.values.toList())
+        }
+
         /** Options that keep one chunk under 0.9 GB instead of 2.6: ONNX Runtime's arena and planned buffers hold
          * every layer's activations, and its constant folding makes it hold buffers longer (measured, not understood). */
         fun options() = OrtSession.SessionOptions().apply {

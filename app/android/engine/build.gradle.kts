@@ -18,6 +18,8 @@ val onnxRuntime = "1.32.0"
 dependencies {
     // The Android app brings onnxruntime-android: the same ai.onnxruntime API.
     compileOnly("com.microsoft.onnxruntime:onnxruntime:$onnxRuntime")
+    compileOnly("org.json:json:20250517") // Android has org.json built in; the desktop tests bring their own
+    testImplementation("org.json:json:20250517")
     // shortcut: an older desktop build, as 1.20+ crash in the old msvcp140.dll that Android Studio's JDK loads;
     // move to $onnxRuntime when that JDK ships a newer one.
     testImplementation("com.microsoft.onnxruntime:onnxruntime:1.18.0")

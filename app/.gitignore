@@ -64,3 +64,5 @@ soft-checks/
 /android/**/build/
 /android/local.properties
 *.onnx
+# the htdemucs network without its weights (tools/android_models/split_weights.py): the app's asset
+!android/app/src/main/assets/htdemucs_graph.onnx

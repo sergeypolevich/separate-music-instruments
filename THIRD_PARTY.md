@@ -19,12 +19,13 @@ time it is needed; none of it is redistributed here.
 |---|---|---|---|---|
 | Demucs `hdemucs_mmi` | fast separation, 4 stems | Alexandre Défossez (Meta AI) | [huggingface.co/adefossez/Demucs-hdemucs_mmi](https://huggingface.co/adefossez/Demucs-hdemucs_mmi) | Demucs code: MIT; the model card names no license for the weights |
 | Demucs `htdemucs_6s` | re-separating projects made before version 13 | Alexandre Défossez (Meta AI) | [huggingface.co/adefossez/HTDemucs-6s](https://huggingface.co/adefossez/HTDemucs-6s) | as above |
+| Demucs `htdemucs` (the Android app, which keeps only the network's structure, `app/android/app/src/main/assets/htdemucs_graph.onnx`, and builds it with these weights on the phone) | separation on the phone, 4 stems | Alexandre Défossez (Meta AI) | [huggingface.co/adefossez/HTDemucs](https://huggingface.co/adefossez/HTDemucs), `955717e8.safetensors` at a pinned revision | as above; the author writes that the weights' license is not clear |
 | BS-RoFormer SW | Improve quality, 6 stems | jarredou | GitHub releases used by [audio-separator](https://github.com/nomadkaraoke/python-audio-separator) | no license published |
 | beat_this `final0` | beats for the metronome | CPJKU, Johannes Kepler University Linz | [github.com/CPJKU/beat_this](https://github.com/CPJKU/beat_this), weights from cloud.cp.jku.at | MIT (code and published weights) |
 
 Some of these models were trained on MUSDB18 and other datasets whose terms allow research and non-commercial
 use. Every weights file is checked against a pinned SHA-256 before it runs (`app/audio_stems/separator.py`,
-`app/audio_stems/analysis.py`).
+`app/audio_stems/analysis.py`, `app/android/app/src/main/kotlin/audiostems/app/SeparationService.kt`).
 
 ## Python packages (installed from PyPI by the launcher)
 

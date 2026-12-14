@@ -17,6 +17,8 @@ import audiostems.api.ModelFile
 import audiostems.api.ProjectStore
 import audiostems.api.Worker
 import audiostems.engine.OrtCore
+import audiostems.engine.Weights
+import org.json.JSONObject
 import java.io.File
 import kotlin.concurrent.thread
 
@@ -36,10 +38,11 @@ object Projects {
 
     @Volatile private var model: ModelFile? = null
 
-    /** The htdemucs network exported by tools/android_models/export_htdemucs.py, fetched on the first separation. */
+    /** The htdemucs weights, the author's float16 file (adefossez/HTDemucs on Hugging Face), fetched on the first
+     *  separation; the network itself, without them, is in the app's assets (tools/android_models/split_weights.py). */
     fun model(context: Context): ModelFile = model ?: synchronized(this) {
-        model ?: ModelFile(java.io.File(context.getExternalFilesDir(null), "htdemucs_core.onnx"), BuildConfig.MODEL_URL,
-            "be799ae60bddca7fd3362cdf266618b8885b7fbd135665e592cdc6e44479f3b5", 174_489_866).also { model = it }
+        model ?: ModelFile(java.io.File(context.getExternalFilesDir(null), "htdemucs.safetensors"), BuildConfig.MODEL_URL,
+            "d9fa14133cfcc034a6758923bb3a8ca9f8dfd0b582134643bbf83f72c17576dd", 84_025_440).also { model = it }
     }
 
     /** Starts the service when a project waits or was cut off mid-run. */
@@ -114,7 +117,8 @@ class SeparationService : Service() {
         }
     }
 
-    private fun core() = OrtCore(Projects.model(this).file)
+    private fun core() = OrtCore.withWeights(assets.open("htdemucs_graph.onnx").use { it.readBytes() },
+        Weights.build(Projects.model(this).file, JSONObject(assets.open("htdemucs_weights.json").bufferedReader().use { it.readText() }).getJSONObject("constants")))
 
     private fun notification(text: String): Notification {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)

@@ -60,8 +60,12 @@ app/tools/android_models — Python scripts that export and verify the models (r
   projects, queue, storage, peaks, separation. Not ported: YouTube, updates, reports, the launcher.
 - **Ported to JS later:** chord detection (`chords.py`), so phones and the desktop share one implementation.
 - **No framework:** a plain WebView with the AndroidX asset loader does what Capacitor would, without Node tooling.
-- **Licenses:** Demucs code is MIT; the hdemucs_mmi weights have no published license (`THIRD_PARTY.md`), so the
-  model for the store is chosen in stage 0 with that in mind. GPL code (Stemo, demucs-android) is not copied.
+- **Licenses:** Demucs code is MIT; its author writes that the weights' license is not clear (MusDB holds
+  research-only data; `THIRD_PARTY.md`). So the project does not redistribute them: the APK carries only the
+  htdemucs network's structure (`htdemucs_graph.onnx`, 6.6 MB, made by `tools/android_models/split_weights.py`), and
+  the phone fetches the author's own `955717e8.safetensors` from Hugging Face (84 MB, pinned revision and SHA-256)
+  and builds the network's constants from it, as the desktop fetches its weights. A model whose weights carry a
+  clear license would remove the question for the store. GPL code (Stemo, demucs-android) is not copied.
 
 ## Plan
 

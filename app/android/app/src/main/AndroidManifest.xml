@@ -30,11 +30,6 @@
             android:name=".SeparationService"
             android:exported="false"
             android:foregroundServiceType="dataSync|mediaProcessing" />
-
-        <!-- Stage 0 (docs/ANDROID.md): measures the model on the phone; started by adb, no icon. -->
-        <activity
-            android:name=".BenchActivity"
-            android:exported="true" />
     </application>
 
 </manifest>
