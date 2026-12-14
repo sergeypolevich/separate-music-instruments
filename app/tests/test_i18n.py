@@ -53,12 +53,13 @@ def test_catalog_blocks_have_the_shape_the_translation_service_takes():
 
 
 def test_the_language_is_the_users_choice_then_the_browsers_first_offered_one_then_english():
-    offered = ["de", "en", "nb", "uk"]
-    assert i18n.choose("uk", "de-DE,de;q=0.9", offered) == "uk"  # the choice in Settings wins
+    offered = ["de", "en", "nb", "ua"]
+    assert i18n.choose("ua", "de-DE,de;q=0.9", offered) == "ua"  # the choice in Settings wins
     assert i18n.choose("fr", "de-DE,de;q=0.9", offered) == "de"  # a cookie for a language no longer shipped
     assert i18n.choose(None, "fr-FR;q=0.9, de;q=0.8, en;q=0.5", offered) == "de"
     assert i18n.choose(None, "en;q=0.2, de;q=0.8", offered) == "de"  # by quality, not by position
     assert i18n.choose(None, "no", offered) == "nb"  # Norwegian is offered as Bokmål
+    assert i18n.choose(None, "uk-UA,uk;q=0.9", offered) == "ua"  # Ukrainian is offered as ua
     assert i18n.choose(None, "fr-FR, ja;q=bad", offered) == "en"
     assert i18n.choose(None, "", offered) == "en"
 
@@ -80,6 +81,8 @@ def test_the_page_carries_its_language_and_dictionary_before_app_js(tmp_path):
     assert "x<\\/script><b>" in hebrew and "x</script>" not in hebrew  # a text never closes the script
     assert hebrew.index("AUDIO_STEMS_I18N") < hebrew.index('<link rel="stylesheet"') < hebrew.index('src="app.js"')
     assert 'classList.remove("i18n-pending"), 1500' in hebrew  # shown anyway should app.js not run
+    (tmp_path / "i18n" / "ua.json").write_text("{}", encoding="utf-8")
+    assert '<html lang="uk" class="i18n-pending">' in i18n.page("ua", tmp_path)  # the BCP 47 tag, for plurals and dates
 
 
 def test_the_api_serves_the_page_in_the_chosen_language(tmp_path):

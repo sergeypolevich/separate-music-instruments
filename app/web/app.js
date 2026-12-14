@@ -3207,16 +3207,17 @@ document.addEventListener("click", (event) => {
 const languageButton = document.querySelector("#language-button");
 const languageMenu = document.querySelector("#language-menu");
 const LANGUAGES = window.AUDIO_STEMS_LANGUAGES || [["en", "English", "English", false]];
+const languageTag = (code) => ({ ua: "uk" })[code] || code;  // i18n.TAGS: <html lang> carries the BCP 47 tag
 
 function renderLanguageMenu() {
   const current = document.documentElement.lang;
-  const language = LANGUAGES.find(([code]) => code === current) || LANGUAGES[0];
+  const language = LANGUAGES.find(([code]) => languageTag(code) === current) || LANGUAGES[0];
   document.querySelector("#language-current").textContent = language[1];
   languageMenu.replaceChildren(...LANGUAGES.map(([code, own, english]) => {
     const item = document.createElement("button");
     item.type = "button";
     item.setAttribute("role", "option");
-    item.setAttribute("aria-selected", String(code === current));
+    item.setAttribute("aria-selected", String(languageTag(code) === current));
     item.dataset.language = code;
     item.translate = false;
     item.innerHTML = '<span class="language-own"></span><span class="language-english"></span>';
@@ -3240,7 +3241,7 @@ async function setLanguage(code) {
     dictionary = await response.json();
   }
   window.AUDIO_STEMS_I18N = dictionary;
-  document.documentElement.lang = code;
+  document.documentElement.lang = languageTag(code);
   document.documentElement.toggleAttribute("data-rtl", Boolean(LANGUAGES.find(([c]) => c === code)?.[3]));
   document.cookie = `audio-stems-language=${code}; path=/; max-age=315360000; SameSite=Lax`;
   translatePage(previous);

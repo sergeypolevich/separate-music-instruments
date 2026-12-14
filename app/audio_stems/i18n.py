@@ -32,11 +32,12 @@ LANGUAGES = {
     "pl": ("Polish", "Polski"), "pt": ("Portuguese", "Português"), "ro": ("Romanian", "Română"),
     "ru": ("Russian", "Русский"), "sr": ("Serbian", "Српски"), "sk": ("Slovak", "Slovenčina"),
     "sl": ("Slovenian", "Slovenščina"), "es": ("Spanish", "Español"), "sv": ("Swedish", "Svenska"),
-    "tr": ("Turkish", "Türkçe"), "uk": ("Ukrainian", "Українська"),
+    "tr": ("Turkish", "Türkçe"), "ua": ("Ukrainian", "Українська"),  # ua by the user's wish; its BCP 47 tag is uk
 }
 # Written right to left: the text runs that way, the layout is not mirrored (the user's choice).
 RIGHT_TO_LEFT = {"ar", "he", "fa"}
-_ALIASES = {"no": "nb", "nn": "nb", "iw": "he"}  # browser tags that name an offered language differently
+TAGS = {"ua": "uk"}  # a code that is not the language's BCP 47 tag; <html lang> carries the tag (plurals, dates)
+_ALIASES = {"no": "nb", "nn": "nb", "iw": "he", "uk": "ua"}  # browser tags that name an offered language differently
 
 _LETTER = re.compile(r"[^\W\d_]")
 _STRING = r'"((?:[^"\\]|\\.)*)"'
@@ -184,7 +185,7 @@ def page(code: str, web: Path = WEB) -> str:
     languages = [[c, LANGUAGES[c][1], LANGUAGES[c][0], c in RIGHT_TO_LEFT] for c in offered(web)]
     script = (f"window.AUDIO_STEMS_I18N = {json.dumps(dictionary, ensure_ascii=False)};\n"
               f"window.AUDIO_STEMS_LANGUAGES = {json.dumps(languages, ensure_ascii=False)};")
-    attributes = f'lang="{code}"' + (" data-rtl" if code in RIGHT_TO_LEFT else "")
+    attributes = f'lang="{TAGS.get(code, code)}"' + (" data-rtl" if code in RIGHT_TO_LEFT else "")
     if code != "en":
         attributes += ' class="i18n-pending"'
         script += '\nsetTimeout(() => document.documentElement.classList.remove("i18n-pending"), 1500);'

@@ -21,10 +21,11 @@ object Page {
         "pl" to ("Polish" to "Polski"), "pt" to ("Portuguese" to "Português"), "ro" to ("Romanian" to "Română"),
         "ru" to ("Russian" to "Русский"), "sr" to ("Serbian" to "Српски"), "sk" to ("Slovak" to "Slovenčina"),
         "sl" to ("Slovenian" to "Slovenščina"), "es" to ("Spanish" to "Español"), "sv" to ("Swedish" to "Svenska"),
-        "tr" to ("Turkish" to "Türkçe"), "uk" to ("Ukrainian" to "Українська"),
+        "tr" to ("Turkish" to "Türkçe"), "ua" to ("Ukrainian" to "Українська"),
     )
     private val RIGHT_TO_LEFT = setOf("ar", "he", "fa")
-    private val ALIASES = mapOf("no" to "nb", "nn" to "nb", "iw" to "he")
+    private val ALIASES = mapOf("no" to "nb", "nn" to "nb", "iw" to "he", "uk" to "ua")
+    private val TAGS = mapOf("ua" to "uk") // i18n.TAGS: <html lang> carries the BCP 47 tag
 
     /** English and every language whose translation ships (`read` gives a web file's text, or null). */
     fun offered(read: (String) -> String?) = LANGUAGES.keys.filter { it == "en" || read("i18n/$it.json") != null }
@@ -50,7 +51,7 @@ object Page {
         val dictionary = if (code == "en") "{}" else JSONObject(read("i18n/$code.json")!!).toString()
         val languages = JSONArray(offered(read).map { JSONArray(listOf(it, LANGUAGES[it]!!.second, LANGUAGES[it]!!.first, it in RIGHT_TO_LEFT)) })
         var script = "window.AUDIO_STEMS_I18N = $dictionary;\nwindow.AUDIO_STEMS_LANGUAGES = $languages;"
-        var attributes = "lang=\"$code\"" + if (code in RIGHT_TO_LEFT) " data-rtl" else ""
+        var attributes = "lang=\"${TAGS[code] ?: code}\"" + if (code in RIGHT_TO_LEFT) " data-rtl" else ""
         if (code != "en") {
             attributes += " class=\"i18n-pending\""
             script += "\nsetTimeout(() => document.documentElement.classList.remove(\"i18n-pending\"), 1500);"
