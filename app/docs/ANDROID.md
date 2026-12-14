@@ -20,7 +20,7 @@ Version 1:
 7. **Metronome, count-in and beat grid** when beat analysis fits on the phone (stage 3), else in version 2.
 8. Playback goes on with the screen locked; headset and lock-screen controls.
 9. **Share** the stems (FLAC) and «Save as FLAC» for the mix.
-10. The 24 languages, both themes, no accounts, no ads.
+10. The 25 languages, both themes, no accounts, no ads.
 
 Later: the other plugins (chords, EQ, trim, zoom, tuner) in version 2; Practice with recording in version 3;
 BS-RoFormer only if a test shows it fits in a phone's memory. Not planned: YouTube, cloud, accounts, sync.
@@ -71,4 +71,4 @@ app/tools/android_models — Python scripts that export and verify the models (r
 | 1. Shell and player | The WebView app with the page; the local API for projects and stems; stems copied from the desktop | a project opens and plays on the phone, speed works |
 | 2. Separation | Import, queue, progress, cancel, foreground service, memory and disk errors | a song is separated on the phone from start to end |
 | 3. Beats and plugins | beat_this on the phone, metronome, grid, chords in JS, the other plugins | all desktop features but Practice |
-| 4. Release | Store texts in 24 languages, PRIVACY and THIRD_PARTY, signed APK on GitHub, then Google Play | a public version |
+| 4. Release | Store texts in 25 languages, PRIVACY and THIRD_PARTY, signed APK on GitHub, then Google Play | a public version |
