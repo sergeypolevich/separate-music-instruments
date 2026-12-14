@@ -16,6 +16,9 @@ android {
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") } // phones and the emulator; 32-bit ones lack the memory
     }
 
+    // The desktop's page as it is: app/web is the app's assets, nothing is copied.
+    sourceSets["main"].assets.srcDir("../../web")
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -28,5 +31,6 @@ kotlin {
 
 dependencies {
     implementation(project(":engine"))
+    implementation(project(":api"))
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
 }

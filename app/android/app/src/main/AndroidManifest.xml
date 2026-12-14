@@ -3,17 +3,23 @@
 
     <application
         android:label="Audio Stems"
-        android:largeHeap="true">
+        android:largeHeap="true"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
 
-        <!-- Stage 0 (docs/ANDROID.md): measures the model on the phone. -->
         <activity
-            android:name=".BenchActivity"
+            android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Stage 0 (docs/ANDROID.md): measures the model on the phone; started by adb, no icon. -->
+        <activity
+            android:name=".BenchActivity"
+            android:exported="true" />
     </application>
 
 </manifest>

@@ -1884,6 +1884,7 @@ async function setupProjectPlayback(assets, setupId, startOffset = 0, project = 
     });
     const upgrade = project.upgrade || { status: "none", best: false };
     showUpgrade(upgrade);
+    upgradeButton.hidden = !project.upgrade;  // the phone app has no better model to offer
     if (upgrade.status === "queued" || upgrade.status === "running") followSafely(upgrade);
 
     footer.append(metronomeButton, bpmLabel, volumeWrap, upgradeButton, upgradeCancel, speedWrap);

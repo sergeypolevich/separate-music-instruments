@@ -1,0 +1,25 @@
+// The local API the page talks to, in plain Kotlin: no Android classes, so it is tested on the desktop JVM.
+plugins {
+    kotlin("jvm")
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+kotlin {
+    compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 }
+}
+
+dependencies {
+    compileOnly("org.json:json:20250517") // Android has org.json built in; the desktop tests bring their own
+    testImplementation("org.json:json:20250517")
+    testImplementation(kotlin("test"))
+}
+
+tasks.test {
+    useJUnitPlatform()
+    systemProperty("web", rootDir.resolve("../web").absolutePath)
+    systemProperty("i18nPy", rootDir.resolve("../audio_stems/i18n.py").absolutePath)
+}
