@@ -128,6 +128,17 @@ class WorkerTest {
     }
 
     @Test
+    fun `the coarse peaks taken from the fine ones equal those read from the file`() {
+        val file = File(root, "c.wav")
+        val left = FloatArray(30011) { i -> ((i * 7919) % 1000) / 1000f * if (i % 3 == 0) 1 else -1 }
+        WavWriter(file, pcm16 = true).use { it.write(left, FloatArray(30011), 30011) }
+        val fine = Worker.waveform(file, "a", 8192, 0.013)
+        assertEquals(Worker.waveform(file, "a", 1024, 0.013).toString(), Worker.coarser(fine, 1024).toString())
+        val short = File(root, "s.wav").also { f -> WavWriter(f, pcm16 = true).use { it.write(left, left, 5000) } }
+        assertEquals(null, Worker.coarser(Worker.waveform(short, "a", 8192, 0.0), 1024)) // 5000 levels: read again
+    }
+
+    @Test
     fun `a cancelled run keeps the source, a file that cannot be decoded fails, a stopped run starts again`() {
         val cancelled = queued()
         val worker = Worker(store, decode, { store.update(cancelled) { it.put("cancel_requested", true) }; core() })

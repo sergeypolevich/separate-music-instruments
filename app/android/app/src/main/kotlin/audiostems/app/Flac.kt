@@ -27,21 +27,24 @@ fun encodeFlac(wav: File, flac: File, rate: Int = 44100) {
                 val info = MediaCodec.BufferInfo()
                 var fed = 0L
                 var inputDone = false
+                // Every free input buffer filled and every ready output taken without waiting; it waits only when
+                // neither can move (waiting 10 ms at each step cost a third of the time)
                 while (true) {
-                    if (!inputDone) {
-                        val index = codec.dequeueInputBuffer(10_000)
-                        if (index >= 0) {
-                            val buffer = codec.getInputBuffer(index)!!
-                            val bytes = ByteArray(minOf(buffer.remaining().toLong() / 4, frames - fed).toInt() * 4)
-                            input.readFully(bytes)
-                            buffer.put(bytes)
-                            val time = fed * 1_000_000 / rate
-                            fed += bytes.size / 4
-                            inputDone = fed == frames
-                            codec.queueInputBuffer(index, 0, bytes.size, time, if (inputDone) MediaCodec.BUFFER_FLAG_END_OF_STREAM else 0)
-                        }
+                    var moved = false
+                    while (!inputDone) {
+                        val index = codec.dequeueInputBuffer(0)
+                        if (index < 0) break
+                        val buffer = codec.getInputBuffer(index)!!
+                        val bytes = ByteArray(minOf(buffer.remaining().toLong() / 4, frames - fed).toInt() * 4)
+                        input.readFully(bytes)
+                        buffer.put(bytes)
+                        val time = fed * 1_000_000 / rate
+                        fed += bytes.size / 4
+                        inputDone = fed == frames
+                        codec.queueInputBuffer(index, 0, bytes.size, time, if (inputDone) MediaCodec.BUFFER_FLAG_END_OF_STREAM else 0)
+                        moved = true
                     }
-                    val index = codec.dequeueOutputBuffer(info, 10_000)
+                    val index = codec.dequeueOutputBuffer(info, if (moved) 0 else 2_000)
                     if (index < 0) continue
                     val buffer = codec.getOutputBuffer(index)!!
                     val bytes = ByteArray(info.size)

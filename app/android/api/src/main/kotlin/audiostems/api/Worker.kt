@@ -11,6 +11,7 @@ import org.json.JSONObject
 import java.io.File
 import java.time.Instant
 import java.util.UUID
+import kotlin.concurrent.thread
 import kotlin.math.abs
 import kotlin.math.pow
 
@@ -60,7 +61,7 @@ class Worker(
         try {
             val stems = separate(id, source, work, stats)
             val storing = System.nanoTime()
-            store(id, dir, stems)
+            store(id, dir, stems, stats)
             stats["store_seconds"] = seconds(storing)
             log?.write("separation_completed", done(stats, started))
         } catch (_: Cancelled) {
@@ -119,9 +120,12 @@ class Worker(
     }
 
     /** As the desktop's save_stems, music_start and waveform_data; the stems end as 16-bit FLAC. */
-    private fun store(id: String, dir: File, floats: Map<String, File>) {
+    private fun store(id: String, dir: File, floats: Map<String, File>, stats: MutableMap<String, Any?>) {
+        var at = System.nanoTime()
+        fun lap(key: String) { stats[key] = seconds(at); at = System.nanoTime() } // the parts of store_seconds
         val peak = floats.values.maxOf { peak(it) }
         val gain = if (peak > 0) minOf(1f, 0.999f / peak) else 1f
+        lap("store_gain_seconds")
         val assets = PAGE_ORDER.map { name ->
             val asset = UUID.randomUUID().toString()
             val target = File(dir, "$asset.wav")
@@ -138,20 +142,30 @@ class Worker(
             floats.getValue(name).delete()
             name to target
         }
+        lap("store_wav_seconds")
         val start = musicStart(assets.map { it.second })
-        val stems = JSONArray()
-        val stored = assets.map { (name, wav) ->
+        lap("store_start_seconds")
+        for ((_, wav) in assets) {
             val asset = wav.nameWithoutExtension
-            for (points in listOf(1024, 8192)) File(dir, "$asset.$points.json").writeText(waveform(wav, asset, points, start).toString())
-            val file = encode?.let { flac(wav, it) } ?: wav
-            stems.put(JSONObject().put("asset_id", asset).put("asset_type", "stem").put("stem_name", name)
+            val fine = waveform(wav, asset, 8192, start)
+            File(dir, "$asset.8192.json").writeText(fine.toString())
+            File(dir, "$asset.1024.json").writeText((coarser(fine, 1024) ?: waveform(wav, asset, 1024, start)).toString())
+        }
+        lap("store_peaks_seconds")
+        // the stems encoded at once: each encoder uses one core, and the phone has eight
+        val stored = arrayOfNulls<File>(assets.size)
+        assets.mapIndexed { i, (_, wav) -> thread { stored[i] = encode?.let { flac(wav, it) } ?: wav } }.forEach { it.join() }
+        lap("store_flac_seconds")
+        val stems = JSONArray()
+        for ((i, pair) in assets.withIndex()) {
+            val file = stored[i]!!
+            stems.put(JSONObject().put("asset_id", file.nameWithoutExtension).put("asset_type", "stem").put("stem_name", pair.first)
                 .put("media_format", file.extension).put("byte_size", file.length()).put("available", true))
-            file
         }
         store.update(id) {
             val all = it.getJSONArray("assets")
             for (i in 0 until stems.length()) all.put(stems.get(i))
-            it.put("start_seconds", start).put("disk_bytes", it.optLong("disk_bytes") + stored.sumOf { file -> file.length() })
+            it.put("start_seconds", start).put("disk_bytes", it.optLong("disk_bytes") + stored.sumOf { file -> file!!.length() })
             it.getJSONObject("job").put("status", "completed").put("current_stage", "separation")
             it.put("progress", 1.0).remove("cancel_requested")
         }
@@ -233,6 +247,16 @@ class Worker(
                 }
             }
             return if (first == Int.MAX_VALUE) 0.0 else maxOf(0.0, first.toDouble() / RATE - 0.02)
+        }
+
+        /** The [points] peaks taken from [fine]'s, which hold a whole multiple of them (null when they do not): bucket
+         *  b of n parts is exactly buckets 8b..8b+7 of 8n parts, so the file need not be read again. */
+        fun coarser(fine: JSONObject, points: Int): JSONObject? {
+            val levels = fine.getJSONArray("levels")
+            if (levels.length() % points != 0 || levels.length() < points) return null
+            val group = levels.length() / points
+            val coarse = JSONArray((0 until points).map { b -> (0 until group).maxOf { levels.getDouble(b * group + it) } })
+            return JSONObject(fine.toString()).put("levels", coarse)
         }
 
         /** api.waveform_data: the peak of each of [points] equal parts from [start] seconds on. */

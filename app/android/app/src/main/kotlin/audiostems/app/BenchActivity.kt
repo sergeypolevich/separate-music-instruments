@@ -51,7 +51,7 @@ class BenchActivity : Activity() {
         say("Files: $files")
         intent.getStringExtra("decode")?.let { name -> thread(name = "decode") { try { decodeOnly(name) } catch (e: Throwable) { say("FAILED: $e") } } }
         intent.getStringExtra("flac")?.let { name -> thread(name = "flac") {
-            try { encodeFlac(File(files, name), File(files, "$name.flac")); say("flac done: $name.flac") } catch (e: Throwable) { say("FAILED: $e") }
+            try { val t = System.nanoTime(); encodeFlac(File(files, name), File(files, "$name.flac")); say("flac done: $name.flac in %.2f s".format((System.nanoTime() - t) / 1e9)) } catch (e: Throwable) { say("FAILED: $e") }
         } }
         intent.getStringExtra("ep")?.let { ep ->
             start(intent.getStringExtra("input") ?: "", ep, intent.getIntExtra("threads", 0))
