@@ -26,6 +26,7 @@ class Worker(
     private val decode: (File, File) -> Int,
     private val core: () -> Core,
     private val onError: (Throwable) -> Unit = {},
+    private val log: EventLog? = null,
 ) {
     private class Cancelled : Exception()
     private class Failed(message: String) : Exception(message)
@@ -49,34 +50,54 @@ class Worker(
             it.getJSONObject("job").put("status", "separating").put("current_stage", "separation").put("error_summary", JSONObject.NULL)
             it.put("progress", 0.0).put("separation_started_at", Instant.now().toString()).remove("cancel_requested")
         }
+        val source = File(dir, project.getString("source"))
+        val started = System.nanoTime()
+        val stats = mutableMapOf<String, Any?>("job_id" to project.getJSONObject("job").getString("job_id"),
+            "batch_id" to project.getString("batch_id"), "source_format" to source.extension, "source_bytes" to source.length())
+        log?.write("separation_started", stats)
         try {
-            val stems = separate(id, File(dir, project.getString("source")), work)
+            val stems = separate(id, source, work, stats)
+            val storing = System.nanoTime()
             store(id, dir, stems)
+            stats["store_seconds"] = seconds(storing)
+            log?.write("separation_completed", done(stats, started))
         } catch (_: Cancelled) {
             finish(id, "cancelled", null)
+            log?.write("separation_cancelled", done(stats, started))
         } catch (e: Failed) {
             finish(id, "failed", e.message)
+            log?.write("separation_failed", done(stats, started) + ("error" to e.message), "ERROR", e.message!!)
         } catch (e: Throwable) { // out of memory too: the queue goes on
             onError(e)
-            finish(id, "failed", if (store.root.usableSpace < MIN_FREE_BYTES) DISK_FULL else "The separation failed.")
+            val message = if (store.root.usableSpace < MIN_FREE_BYTES) DISK_FULL else "The separation failed."
+            finish(id, "failed", message)
+            log?.write("separation_failed", done(stats, started) + mapOf("error_type" to e.javaClass.name,
+                "exception" to e.stackTraceToString().take(4000)), "ERROR", message)
         } finally {
             work.deleteRecursively()
         }
         return true
     }
 
-    private fun separate(id: String, source: File, work: File): Map<String, File> {
+    private fun separate(id: String, source: File, work: File, stats: MutableMap<String, Any?>): Map<String, File> {
         val raw = File(work, "decoded.wav")
+        val decoding = System.nanoTime()
         val rate = try {
             decode(source, raw)
         } catch (e: Exception) {
             onError(e)
+            stats["error_type"] = e.javaClass.name
+            stats["exception"] = e.stackTraceToString().take(4000)
             throw if (store.root.usableSpace < MIN_FREE_BYTES) Failed(DISK_FULL) else Failed("Audio could not be decoded for separation")
         }
         WavSource(raw).use { wav ->
             val input = if (rate == RATE) wav else Resampled(wav, wav.frames, rate, RATE)
             val frames = if (input is Resampled) input.length else wav.frames
             store.update(id) { it.put("audio_seconds", frames.toDouble() / RATE) }
+            stats["decode_seconds"] = seconds(decoding)
+            stats["sample_rate"] = rate
+            stats["audio_seconds"] = frames.toDouble() / RATE
+            val separating = System.nanoTime()
             val network = core()
             try {
                 WavStemSink(work, NETWORK_ORDER).use { sink ->
@@ -88,6 +109,7 @@ class Worker(
                 }
             } finally {
                 (network as? AutoCloseable)?.close() // the model's memory goes back between songs
+                stats["separate_seconds"] = seconds(separating)
             }
         }
         raw.delete()
@@ -129,6 +151,16 @@ class Worker(
             it.getJSONObject("job").put("status", "completed").put("current_stage", "separation")
             it.put("progress", 1.0).remove("cancel_requested")
         }
+    }
+
+    private fun seconds(since: Long) = Math.round((System.nanoTime() - since) / 1e7) / 100.0
+
+    /** The run's totals: speed per audio second is the figure that decides how long a song takes on this phone. */
+    private fun done(stats: Map<String, Any?>, started: Long): Map<String, Any?> {
+        val total = seconds(started)
+        val audio = stats["audio_seconds"] as Double?
+        return stats + mapOf("total_seconds" to total, "peak_memory_mb" to EventLog.peakMemoryMb(),
+            "seconds_per_audio_second" to audio?.takeIf { it > 0 }?.let { Math.round(total / it * 100) / 100.0 })
     }
 
     private fun finish(id: String, status: String, error: String?) {

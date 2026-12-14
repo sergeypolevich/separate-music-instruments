@@ -23,6 +23,8 @@ import audiostems.api.LocalApi
 import audiostems.api.Page
 import java.io.ByteArrayInputStream
 import java.io.FileNotFoundException
+import java.net.URLEncoder
+import kotlin.concurrent.thread
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -46,6 +48,10 @@ class MainActivity : Activity() {
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) WebView.setWebContentsDebuggingEnabled(true)
         // the separation's notification; the service runs without it too
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 0)
+        if (savedInstanceState == null) Projects.log(this).write("app_started", mapOf("app_version" to packageManager.getPackageInfo(packageName, 0).versionName,
+            "device" to "${Build.MANUFACTURER} ${Build.MODEL}", "soc" to (if (Build.VERSION.SDK_INT >= 31) Build.SOC_MODEL else null),
+            "android_sdk" to Build.VERSION.SDK_INT, "memory_mb" to getSystemService(android.app.ActivityManager::class.java).let {
+                android.app.ActivityManager.MemoryInfo().also(it::getMemoryInfo).totalMem / 1048576 }))
         Projects.separate(this)
         web = WebView(this)
         web.webChromeClient = object : WebChromeClient() {
@@ -100,11 +106,21 @@ class MainActivity : Activity() {
         if (requestCode != CHOOSE) return super.onActivityResult(requestCode, resultCode, data)
         val clips = data?.clipData
         val uris = if (clips != null) List(clips.itemCount) { clips.getItemAt(it).uri } else listOfNotNull(data?.data)
-        for (uri in uris) contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
-            if (it.moveToFirst()) picks[it.getString(0)] = uri
+        val names = uris.mapNotNull { uri ->
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                if (it.moveToFirst()) it.getString(0).also { name -> picks[name] = uri } else null
+            }
         }
-        choosing?.onReceiveValue(if (resultCode == RESULT_OK) uris.toTypedArray() else null)
+        val page = choosing
         choosing = null
+        if (page != null) return page.onReceiveValue(if (resultCode == RESULT_OK) uris.toTypedArray() else null)
+        // Android closed the app while the chooser was open, and the page that asked is gone: add the files here
+        if (resultCode != RESULT_OK || names.isEmpty()) return
+        thread {
+            val statuses = names.map { api.handle("POST", "/api/v1/uploads", emptyMap(), mapOf("X-Filename" to URLEncoder.encode(it, "UTF-8"))).status }
+            Projects.log(this).write("picked_after_restart", mapOf("files" to names.size, "statuses" to statuses.joinToString()))
+            runOnUiThread { web.reload() }
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

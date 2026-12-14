@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import android.util.Log
+import audiostems.api.EventLog
 import audiostems.api.ProjectStore
 import audiostems.api.Worker
 import audiostems.engine.OrtCore
@@ -21,9 +22,15 @@ import kotlin.concurrent.thread
 /** The projects folder, one store for the page's API and the service: its writes are synchronized. */
 object Projects {
     @Volatile private var store: ProjectStore? = null
+    @Volatile private var log: EventLog? = null
 
     fun store(context: Context): ProjectStore = store ?: synchronized(this) {
         store ?: ProjectStore(context.getExternalFilesDir("projects")!!).also { store = it }
+    }
+
+    /** The app's log, files/logs/app.jsonl: adb pull reads it from Android/data/<package>/files/logs. */
+    fun log(context: Context): EventLog = log ?: synchronized(this) {
+        log ?: EventLog(java.io.File(context.getExternalFilesDir("logs"), "app.jsonl")).also { log = it }
     }
 
     /** Starts the service when a project waits or was cut off mid-run. */
@@ -66,12 +73,12 @@ class SeparationService : Service() {
 
     private fun work() {
         val store = Projects.store(this)
-        val worker = Worker(store, ::decode, ::core) { Log.e("AudioStems", "separation failed", it) }
+        val worker = Worker(store, ::decode, ::core, { Log.e("AudioStems", "separation failed", it) }, Projects.log(this))
         wake.acquire(12 * 60 * 60 * 1000L) // released below; the limit only guards against a hang
         try {
             while (true) {
                 store.nextQueued()?.let { project ->
-                    val title = project.optString("name").ifEmpty { project.getString("title") }
+                    val title = if (project.isNull("name")) project.getString("title") else project.getString("name")
                     getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification("Separating: $title"))
                 }
                 if (worker.runNext()) continue

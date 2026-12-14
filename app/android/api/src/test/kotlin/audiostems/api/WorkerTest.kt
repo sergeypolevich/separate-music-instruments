@@ -22,6 +22,8 @@ import kotlin.test.assertTrue
 class WorkerTest {
     private val root = Files.createTempDirectory("projects").toFile()
     private val store = ProjectStore(root)
+    private val logFile = File(Files.createTempDirectory("logs").toFile(), "app.jsonl")
+    private fun events() = logFile.readLines().map(::JSONObject)
 
     /** 0.5 s of silence, then 1.5 s of a 440 Hz tone at half scale, at 48 kHz as an Opus file decodes. */
     private val decode = { _: File, out: File ->
@@ -53,9 +55,18 @@ class WorkerTest {
     @Test
     fun `a queued project is separated into stems with one gain, its start and its peaks`() {
         val id = queued()
-        assertTrue(Worker(store, decode, core).runNext())
+        assertTrue(Worker(store, decode, core, log = EventLog(logFile)).runNext())
         assertFalse(Worker(store, decode, core).runNext())
         val project = store.read(id)!!
+        val (started, completed) = events()
+        assertEquals(listOf("separation_started", "separation_completed"), listOf(started.getString("event"), completed.getString("event")))
+        assertEquals(project.getJSONObject("job").getString("job_id"), completed.getString("job_id"))
+        assertTrue(completed.isNull("ClientID"))
+        assertEquals("opus", completed.getString("source_format"))
+        assertEquals(48000, completed.getInt("sample_rate"))
+        assertEquals(2.0, completed.getDouble("audio_seconds"))
+        for (key in listOf("decode_seconds", "separate_seconds", "store_seconds", "total_seconds", "seconds_per_audio_second"))
+            assertTrue(completed.getDouble(key) >= 0, key)
         assertEquals("completed", project.getJSONObject("job").getString("status"))
         assertEquals(1.0, project.getDouble("progress"))
         assertEquals(2.0, project.getDouble("audio_seconds"), 1e-4)
@@ -111,7 +122,12 @@ class WorkerTest {
 
         val broken = queued()
         val errors = mutableListOf<Throwable>()
-        Worker(store, { _, _ -> throw IOException("not audio") }, core, errors::add).runNext()
+        Worker(store, { _, _ -> throw IOException("not audio") }, core, errors::add, EventLog(logFile)).runNext()
+        events().last().let {
+            assertEquals("separation_failed", it.getString("event"))
+            assertEquals("ERROR", it.getString("level"))
+            assertEquals("java.io.IOException", it.getString("error_type"))
+        }
         store.read(broken)!!.getJSONObject("job").let {
             assertEquals("failed", it.getString("status"))
             assertEquals("Audio could not be decoded for separation", it.getString("error_summary"))
