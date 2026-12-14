@@ -1,12 +1,7 @@
 package audiostems.engine
 
-import ai.onnxruntime.OnnxTensor
-import ai.onnxruntime.OrtEnvironment
-import audiostems.engine.Spectrogram.BINS
-import audiostems.engine.Spectrogram.FRAMES
 import audiostems.engine.Spectrogram.SEGMENT
 import java.io.File
-import java.nio.FloatBuffer
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -40,18 +35,7 @@ class SeparatorTest {
     @Test
     fun `the exported model separates like Demucs`() {
         val dir = System.getenv("AUDIO_STEMS_ANDROID_MODELS") ?: return println("skipped: AUDIO_STEMS_ANDROID_MODELS unset")
-        val environment = OrtEnvironment.getEnvironment()
-        environment.createSession(File(dir, "htdemucs_core.onnx").path).use { session ->
-            val core = Core { spec, mix ->
-                OnnxTensor.createTensor(environment, FloatBuffer.wrap(spec), longArrayOf(1, 4, BINS.toLong(), FRAMES.toLong())).use { s ->
-                    OnnxTensor.createTensor(environment, FloatBuffer.wrap(mix), longArrayOf(1, 2, SEGMENT.toLong())).use { m ->
-                        session.run(mapOf("spec" to s, "mix" to m)).use { result ->
-                            fun flat(i: Int) = (result.get(i) as OnnxTensor).floatBuffer.let { b -> FloatArray(b.remaining()).also { b.get(it) } }
-                            flat(0) to flat(1)
-                        }
-                    }
-                }
-            }
+        OrtCore(File(dir, "htdemucs_core.onnx")).use { core ->
             val (left, right) = testSignal(frames)
             val sink = ArraySink(frames)
             val started = System.nanoTime()

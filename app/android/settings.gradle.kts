@@ -14,4 +14,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "audio-stems-android"
-include(":engine")
+include(":engine", ":app")
