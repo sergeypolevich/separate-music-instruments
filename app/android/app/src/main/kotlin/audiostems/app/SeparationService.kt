@@ -73,7 +73,7 @@ class SeparationService : Service() {
 
     private fun work() {
         val store = Projects.store(this)
-        val worker = Worker(store, ::decode, ::core, { Log.e("AudioStems", "separation failed", it) }, Projects.log(this))
+        val worker = Worker(store, ::decode, ::core, { Log.e("AudioStems", "separation failed", it) }, Projects.log(this), { wav, flac -> encodeFlac(wav, flac) })
         wake.acquire(12 * 60 * 60 * 1000L) // released below; the limit only guards against a hang
         try {
             while (true) {

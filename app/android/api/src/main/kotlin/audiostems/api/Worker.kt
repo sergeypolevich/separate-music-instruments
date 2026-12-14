@@ -19,7 +19,8 @@ import kotlin.math.pow
  * ([decode] writes a stereo float WAV at the file's rate and returns the rate), read at 44.1 kHz, separated by
  * [core], the stems stored with one shared gain so nothing clips, then where the music starts and the waveform peaks.
  * The project's status goes queued → separating → completed, cancelled (when the user asked; the source stays) or
- * failed (with the desktop's message, which the page translates). Temporary files go with the run.
+ * failed (with the desktop's message, which the page translates). Temporary files go with the run. [encode] turns a
+ * stored 16-bit WAV stem into FLAC (the second file); without it, or should it fail, the stem stays WAV.
  */
 class Worker(
     private val store: ProjectStore,
@@ -27,6 +28,7 @@ class Worker(
     private val core: () -> Core,
     private val onError: (Throwable) -> Unit = {},
     private val log: EventLog? = null,
+    private val encode: ((File, File) -> Unit)? = null,
 ) {
     private class Cancelled : Exception()
     private class Failed(message: String) : Exception(message)
@@ -116,7 +118,7 @@ class Worker(
         return NETWORK_ORDER.associateWith { File(work, "$it.wav") }
     }
 
-    /** As the desktop's save_stems, music_start and waveform_data, with 16-bit WAV for now. */
+    /** As the desktop's save_stems, music_start and waveform_data; the stems end as 16-bit FLAC. */
     private fun store(id: String, dir: File, floats: Map<String, File>) {
         val peak = floats.values.maxOf { peak(it) }
         val gain = if (peak > 0) minOf(1f, 0.999f / peak) else 1f
@@ -138,18 +140,37 @@ class Worker(
         }
         val start = musicStart(assets.map { it.second })
         val stems = JSONArray()
-        for ((name, file) in assets) {
-            val asset = file.nameWithoutExtension
-            for (points in listOf(1024, 8192)) File(dir, "$asset.$points.json").writeText(waveform(file, asset, points, start).toString())
+        val stored = assets.map { (name, wav) ->
+            val asset = wav.nameWithoutExtension
+            for (points in listOf(1024, 8192)) File(dir, "$asset.$points.json").writeText(waveform(wav, asset, points, start).toString())
+            val file = encode?.let { flac(wav, it) } ?: wav
             stems.put(JSONObject().put("asset_id", asset).put("asset_type", "stem").put("stem_name", name)
-                .put("media_format", "wav").put("byte_size", file.length()).put("available", true))
+                .put("media_format", file.extension).put("byte_size", file.length()).put("available", true))
+            file
         }
         store.update(id) {
             val all = it.getJSONArray("assets")
             for (i in 0 until stems.length()) all.put(stems.get(i))
-            it.put("start_seconds", start).put("disk_bytes", it.optLong("disk_bytes") + assets.sumOf { a -> a.second.length() })
+            it.put("start_seconds", start).put("disk_bytes", it.optLong("disk_bytes") + stored.sumOf { file -> file.length() })
             it.getJSONObject("job").put("status", "completed").put("current_stage", "separation")
             it.put("progress", 1.0).remove("cancel_requested")
+        }
+    }
+
+    /** The WAV as FLAC, or null (the WAV stays) when the encoder fails: a stem in the larger file beats a lost run. */
+    private fun flac(wav: File, encode: (File, File) -> Unit): File? {
+        val flac = File(wav.parentFile, wav.nameWithoutExtension + ".flac")
+        val partial = File(flac.path + ".part")
+        return try {
+            encode(wav, partial)
+            check(partial.renameTo(flac))
+            wav.delete()
+            flac
+        } catch (e: Exception) {
+            partial.delete()
+            onError(e)
+            log?.write("flac_failed", mapOf("error_type" to e.javaClass.name, "exception" to e.stackTraceToString().take(4000)), "ERROR")
+            null
         }
     }
 

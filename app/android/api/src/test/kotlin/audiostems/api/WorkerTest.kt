@@ -89,6 +89,27 @@ class WorkerTest {
     }
 
     @Test
+    fun `the stems are stored as FLAC, and one the encoder fails on stays WAV`() {
+        val id = queued()
+        val errors = mutableListOf<Throwable>()
+        var calls = 0
+        val encode = { wav: File, flac: File -> if (++calls == 2) throw IOException("no encoder"); wav.copyTo(flac); Unit }
+        Worker(store, decode, core, errors::add, EventLog(logFile), encode).runNext()
+        val project = store.read(id)!!
+        val stems = (1 until 5).map { project.getJSONArray("assets").getJSONObject(it) }
+        assertEquals(listOf("flac", "wav", "flac", "flac"), stems.map { it.getString("media_format") })
+        for (stem in stems) {
+            val file = store.asset(stem.getString("asset_id"))!!.second
+            assertEquals(stem.getLong("byte_size"), file.length())
+        }
+        val dir = store.dir(id)!!
+        assertEquals(listOf("flac", "flac", "flac", "opus", "wav"), dir.listFiles()!!.map { it.extension }.filter { it != "json" }.sorted())
+        assertEquals("completed", project.getJSONObject("job").getString("status"))
+        assertEquals(1, errors.size)
+        assertEquals(listOf("separation_started", "flac_failed", "separation_completed"), events().map { it.getString("event") })
+    }
+
+    @Test
     fun `the peaks are those of the desktop's waveform_data`() {
         val file = File(root, "w.wav")
         val left = FloatArray(1000) { i -> (i % 37) / 40f * if (i % 2 == 0) 1 else -1 }

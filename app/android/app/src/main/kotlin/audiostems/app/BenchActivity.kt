@@ -31,6 +31,7 @@ import kotlin.concurrent.thread
  *   adb shell am start -n io.github.sergeypolevich.audiostems/audiostems.app.BenchActivity --es input song.wav --es ep xnnpack --ei threads 4
  * The stems go to `stems/`, the report to `bench.txt` and to logcat (tag AudioStems).
  * `--es decode <file>` decodes a file of the files folder to `decoded.wav` at 44.1 kHz instead.
+ * `--es flac <file>` encodes a 16-bit WAV of the files folder (WavWriter's header) to `<file>.flac` instead.
  */
 class BenchActivity : Activity() {
     private lateinit var log: TextView
@@ -49,6 +50,9 @@ class BenchActivity : Activity() {
         setContentView(ScrollView(this).apply { addView(column) })
         say("Files: $files")
         intent.getStringExtra("decode")?.let { name -> thread(name = "decode") { try { decodeOnly(name) } catch (e: Throwable) { say("FAILED: $e") } } }
+        intent.getStringExtra("flac")?.let { name -> thread(name = "flac") {
+            try { encodeFlac(File(files, name), File(files, "$name.flac")); say("flac done: $name.flac") } catch (e: Throwable) { say("FAILED: $e") }
+        } }
         intent.getStringExtra("ep")?.let { ep ->
             start(intent.getStringExtra("input") ?: "", ep, intent.getIntExtra("threads", 0))
         }
