@@ -3,53 +3,66 @@ package audiostems.api
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.net.URLEncoder
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class LocalApiTest {
     private val root = Files.createTempDirectory("projects").toFile()
+    private val store = ProjectStore(root)
     private val stem = "d14abeef-285c-4ac0-a104-3f90a66a0cb1"
 
-    private fun project(id: String, created: String) = File(root, id).apply {
+    private fun project(id: String, created: String, status: String = "completed") = File(root, id).apply {
         mkdirs()
         File(this, "project.json").writeText(JSONObject()
             .put("project_id", id).put("input_type", "local_file").put("input_value", "0000000000000000.wav/Song.wav")
             .put("source_id", JSONObject.NULL).put("title", "Song $id").put("name", JSONObject.NULL).put("created_at", created)
-            .put("job", JSONObject().put("job_id", "5c9455f0-c15d-4b24-a0d5-5d77d0c665c8").put("status", "completed"))
-            .put("assets", JSONArray()).toString())
+            .put("job", JSONObject().put("job_id", "job-$id").put("status", status))
+            .put("assets", JSONArray().put(JSONObject().put("asset_id", stem).put("asset_type", "stem")
+                .put("stem_name", "vocals").put("media_format", "flac"))).toString())
     }
 
     private fun text(answer: Answer) = answer.body.use { String(it.readBytes()) }
+    private fun body(value: JSONObject) = mapOf("X-Body" to URLEncoder.encode(value.toString(), "UTF-8"))
+    private fun ids(api: LocalApi) = JSONArray(text(api.handle("GET", "/api/v1/projects"))).let { l -> (0 until l.length()).map { l.getJSONObject(it).getString("project_id") } }
 
     @Test
-    fun `projects are listed in the user's order, then by creation`() {
+    fun `projects are listed in the user's order, then by creation, and renamed`() {
         val a = "00000000-0000-0000-0000-00000000000a"; val b = "00000000-0000-0000-0000-00000000000b"; val c = "00000000-0000-0000-0000-00000000000c"
-        project(a, "2026-01-01T00:00:00+00:00"); project(b, "2026-01-02T00:00:00+00:00"); project(c, "2026-01-03T00:00:00+00:00")
-        val api = LocalApi(root)
-        val ids = { JSONArray(text(api.handle("GET", "/api/v1/projects"))).let { l -> (0 until l.length()).map { l.getJSONObject(it).getString("project_id") } } }
-        assertEquals(listOf(a, b, c), ids())
-        File(root, "order.json").writeText(JSONArray(listOf(c, a)).toString())
-        assertEquals(listOf(c, a, b), ids())
+        project(a, "2026-01-01T00:00:00Z"); project(b, "2026-01-02T00:00:00Z"); project(c, "2026-01-03T00:00:00Z")
+        val api = LocalApi(store)
+        assertEquals(listOf(a, b, c), ids(api))
+        assertEquals(204, api.handle("PUT", "/api/v1/projects/order", headers = body(JSONObject().put("project_ids", JSONArray(listOf(c, a))))).status)
+        assertEquals(listOf(c, a, b), ids(api))
+        assertEquals(422, api.handle("PUT", "/api/v1/projects/order").status)
         val first = JSONArray(text(api.handle("GET", "/api/v1/projects"))).getJSONObject(0)
         assertEquals("completed", first.getString("job_status"))
         assertEquals(1.0, first.getDouble("progress"))
-        assertEquals("Song $c", JSONObject(text(api.handle("GET", "/api/v1/projects/$c"))).getString("title"))
+        assertEquals(204, api.handle("PATCH", "/api/v1/projects/$c", headers = body(JSONObject().put("name", " Mine "))).status)
+        assertEquals("Mine", JSONObject(text(api.handle("GET", "/api/v1/projects/$c"))).getString("name"))
+        api.handle("PATCH", "/api/v1/projects/$c", headers = body(JSONObject().put("name", "")))
+        assertTrue(JSONObject(text(api.handle("GET", "/api/v1/projects/$c"))).isNull("name"))
         assertEquals(404, api.handle("GET", "/api/v1/projects/00000000-0000-0000-0000-000000000000").status)
         assertEquals(404, api.handle("GET", "/api/v1/projects/..").status)
+        assertEquals(204, api.handle("DELETE", "/api/v1/projects/$b").status)
+        assertEquals(listOf(c, a), ids(api))
     }
 
     @Test
     fun `a stem is served whole or by range, with its peaks`() {
-        val dir = project("00000000-0000-0000-0000-00000000000a", "2026-01-01T00:00:00+00:00")
+        val dir = project("00000000-0000-0000-0000-00000000000a", "2026-01-01T00:00:00Z")
         File(dir, "$stem.flac").writeText("0123456789")
         File(dir, "$stem.1024.json").writeText("{\"levels\":[1]}")
         File(dir, "$stem.8192.json").writeText("{\"levels\":[8]}")
-        val api = LocalApi(root)
+        val api = LocalApi(store)
         assertEquals("0123456789", text(api.handle("GET", "/api/v1/assets/$stem")))
         val part = api.handle("GET", "/api/v1/assets/$stem", headers = mapOf("Range" to "bytes=2-5"))
         assertEquals(206, part.status)
         assertEquals("bytes 2-5/10", part.headers["Content-Range"])
+        assertEquals("audio/flac", part.mime)
         assertEquals("2345", text(part))
         assertEquals("789", text(api.handle("GET", "/api/v1/assets/$stem", headers = mapOf("range" to "bytes=7-"))))
         assertEquals(416, api.handle("GET", "/api/v1/assets/$stem", headers = mapOf("Range" to "bytes=10-")).status)
@@ -57,10 +70,48 @@ class LocalApiTest {
         assertEquals("{\"levels\":[8]}", text(api.handle("GET", "/api/v1/assets/$stem/waveform", mapOf("points" to "8192"))))
         assertEquals(422, api.handle("GET", "/api/v1/assets/$stem/waveform", mapOf("points" to "../x")).status)
         assertEquals(404, api.handle("GET", "/api/v1/assets/00000000-0000-0000-0000-000000000000").status)
-        assertEquals(404, api.handle("DELETE", "/api/v1/projects/00000000-0000-0000-0000-00000000000a").status)
         // In the WebView the body starts at the file's start: the WebView skips to 2 itself, leaving 2345.
-        val webView = LocalApi(root, skipsToRangeStart = true).handle("GET", "/api/v1/assets/$stem", headers = mapOf("Range" to "bytes=2-5"))
+        val webView = LocalApi(store, skipsToRangeStart = true).handle("GET", "/api/v1/assets/$stem", headers = mapOf("Range" to "bytes=2-5"))
         assertEquals("bytes 2-5/10", webView.headers["Content-Range"])
         assertEquals("012345", text(webView))
+    }
+
+    @Test
+    fun `an upload queues a project the page follows, and cancelling it removes it`() {
+        var started = 0
+        val api = LocalApi(store, picked = { name -> if (name == "Мой трек.mp3") "ID3 audio".byteInputStream() else null }, queued = { started++ })
+        assertEquals(400, api.handle("POST", "/api/v1/uploads", headers = mapOf("X-Filename" to "other.mp3")).status)
+        assertEquals(400, api.handle("POST", "/api/v1/uploads").status)
+        val created = api.handle("POST", "/api/v1/uploads", headers = mapOf("X-Filename" to URLEncoder.encode("Мой трек.mp3", "UTF-8").replace("+", "%20")))
+        assertEquals(202, created.status)
+        assertEquals(1, started)
+        val receipt = JSONObject(text(created))
+        val batch = JSONObject(text(api.handle("GET", "/api/v1/batches/${receipt.getString("batch_id")}")))
+        assertEquals("queued", batch.getString("status"))
+        val project = store.all().single()
+        assertEquals("Мой трек", project.getString("title"))
+        assertEquals("0000000000000000.mp3/Мой трек.mp3", project.getString("input_value"))
+        assertEquals("ID3 audio", File(store.dir(project.getString("project_id")), "source.mp3").readText())
+        assertEquals(9, project.getLong("disk_bytes"))
+        val source = project.getJSONArray("assets").getJSONObject(0)
+        assertEquals("source_audio", source.getString("asset_type"))
+        assertEquals("audio/mpeg", api.handle("GET", "/api/v1/assets/${source.getString("asset_id")}").mime)
+        val queue = JSONArray(text(api.handle("GET", "/api/v1/queue")))
+        assertEquals(receipt.getJSONArray("job_ids").getString(0), queue.getJSONObject(0).getString("job_id"))
+        assertEquals("deleted", JSONObject(text(api.handle("POST", "/api/v1/jobs/${receipt.getJSONArray("job_ids").getString(0)}/cancel"))).getString("state"))
+        assertEquals(emptyList(), ids(api))
+    }
+
+    @Test
+    fun `a running separation is asked to stop and cannot be deleted, a finished one cannot be cancelled`() {
+        val a = "00000000-0000-0000-0000-00000000000a"; val b = "00000000-0000-0000-0000-00000000000b"
+        project(a, "2026-01-01T00:00:00Z", status = "separating"); project(b, "2026-01-02T00:00:00Z")
+        val api = LocalApi(store)
+        assertEquals(409, api.handle("DELETE", "/api/v1/projects/$a").status)
+        assertNull(store.read(a)!!.opt("cancel_requested"))
+        assertEquals("cancelling", JSONObject(text(api.handle("POST", "/api/v1/jobs/job-$a/cancel"))).getString("state"))
+        assertTrue(store.read(a)!!.getBoolean("cancel_requested"))
+        assertEquals(409, api.handle("POST", "/api/v1/jobs/job-$b/cancel").status)
+        assertEquals(404, api.handle("POST", "/api/v1/jobs/none/cancel").status)
     }
 }

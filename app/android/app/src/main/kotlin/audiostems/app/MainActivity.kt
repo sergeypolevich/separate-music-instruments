@@ -2,7 +2,11 @@ package audiostems.app
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.net.Uri
+import android.provider.OpenableColumns
+import android.webkit.ValueCallback
 import android.util.Log
 import android.view.WindowInsets
 import android.webkit.ConsoleMessage
@@ -17,8 +21,10 @@ import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import audiostems.api.LocalApi
 import audiostems.api.Page
+import audiostems.api.ProjectStore
 import java.io.ByteArrayInputStream
 import java.io.FileNotFoundException
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The desktop's page (app/web, packaged as assets) in a WebView. Every request goes to the app itself:
@@ -27,7 +33,13 @@ import java.io.FileNotFoundException
  */
 class MainActivity : Activity() {
     private lateinit var web: WebView
-    private val api by lazy { LocalApi(getExternalFilesDir("projects")!!, skipsToRangeStart = true) }
+    private val api by lazy {
+        LocalApi(ProjectStore(getExternalFilesDir("projects")!!), skipsToRangeStart = true,
+            picked = { name -> picks[name]?.let { contentResolver.openInputStream(it) } })
+    }
+    // WebView does not hand request bodies to the app: an upload names the file, and the app reads the one picked
+    private val picks = ConcurrentHashMap<String, Uri>()
+    private var choosing: ValueCallback<Array<Uri>>? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -37,6 +49,15 @@ class MainActivity : Activity() {
         web.webChromeClient = object : WebChromeClient() {
             override fun onConsoleMessage(message: ConsoleMessage): Boolean {
                 Log.i("AudioStems", "page: ${message.message()} (${message.sourceId()}:${message.lineNumber()})")
+                return true
+            }
+
+            override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
+                choosing?.onReceiveValue(null)
+                choosing = callback
+                startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                    .putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("audio/*", "video/*"))
+                    .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.mode == FileChooserParams.MODE_OPEN_MULTIPLE), CHOOSE)
                 return true
             }
         }
@@ -72,6 +93,18 @@ class MainActivity : Activity() {
         if (savedInstanceState == null) web.loadUrl("https://$HOST/") else web.restoreState(savedInstanceState)
     }
 
+    @Deprecated("Activity.onActivityResult is what a plain Activity has")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode != CHOOSE) return super.onActivityResult(requestCode, resultCode, data)
+        val clips = data?.clipData
+        val uris = if (clips != null) List(clips.itemCount) { clips.getItemAt(it).uri } else listOfNotNull(data?.data)
+        for (uri in uris) contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst()) picks[it.getString(0)] = uri
+        }
+        choosing?.onReceiveValue(if (resultCode == RESULT_OK) uris.toTypedArray() else null)
+        choosing = null
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         web.saveState(outState)
@@ -96,7 +129,7 @@ class MainActivity : Activity() {
         // As the desktop: the page may load from and talk to the app only, so a plugin cannot send anything out.
         val headers = mapOf("Cache-Control" to "no-cache",
             "Content-Security-Policy" to "connect-src 'self'; img-src 'self' data:; media-src 'self' blob:; form-action 'self'")
-        return WebResourceResponse("text/html", "utf-8", 200, "OK", headers, ByteArrayInputStream(Page.render(code, ::read).toByteArray()))
+        return WebResourceResponse("text/html", "utf-8", 200, "OK", headers, ByteArrayInputStream(Page.render(code, ::read).replaceFirst("<head>", "<head><script>$BODIES</script>").toByteArray()))
     }
 
     private fun asset(path: String): WebResourceResponse = try {
@@ -108,10 +141,13 @@ class MainActivity : Activity() {
 
     companion object {
         const val HOST = "appassets.androidplatform.net"
+        private const val CHOOSE = 1
+        // WebView drops request bodies before the app sees them: text bodies travel URL-encoded in a header instead
+        private const val BODIES = """{const f=window.fetch;window.fetch=(input,init={})=>typeof init.body==="string"?f(input,{...init,headers:{...init.headers,"X-Body":encodeURIComponent(init.body)}}):f(input,init)}"""
         private val TYPES = mapOf("html" to "text/html", "js" to "text/javascript", "mjs" to "text/javascript",
             "css" to "text/css", "json" to "application/json", "svg" to "image/svg+xml", "md" to "text/markdown",
             "txt" to "text/plain", "png" to "image/png", "woff2" to "font/woff2")
-        private val REASONS = mapOf(200 to "OK", 204 to "No Content", 206 to "Partial Content", 404 to "Not Found",
+        private val REASONS = mapOf(200 to "OK", 202 to "Accepted", 204 to "No Content", 206 to "Partial Content", 400 to "Bad Request", 404 to "Not Found", 409 to "Conflict", 413 to "Content Too Large",
             416 to "Range Not Satisfiable", 422 to "Unprocessable Content")
     }
 }
