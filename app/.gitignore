@@ -57,3 +57,10 @@ soft-checks/
 
 # Wrangler cache (Cloudflare account details)
 .wrangler/
+
+# Android build output, local SDK path and exported models (app/android)
+/android/.gradle/
+/android/.kotlin/
+/android/**/build/
+/android/local.properties
+*.onnx

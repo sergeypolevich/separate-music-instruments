@@ -71,7 +71,7 @@ def separate(mix: np.ndarray, core) -> np.ndarray:
     0.75 SEGMENT joined with triangular weights, a short chunk centred in real neighbouring audio.
     `core(spec, segment) -> (spec_out, wave_out)` runs the network on one segment."""
     ref = mix.mean(0)
-    mean, std = ref.mean(), ref.std()
+    mean, std = ref.mean(), ref.std(ddof=1)  # torch's std, as `demucs` normalises
     mix = (mix - mean) / std
     n = mix.shape[-1]
     stride = int((1 - OVERLAP) * SEGMENT)
@@ -208,7 +208,10 @@ def main() -> None:
 
     # 4. A few numbers the Kotlin tests check their STFT, inverse and joining against.
     probe = spec(test_signal(SEGMENT / RATE))
+    back = ispec(probe[None])[0]  # not the signal at the edges: the model drops two frames each side
     fixtures = {
+        "ispec_points": [[c, i, float(back[c, i])] for c, i in [(0, 0), (0, 100), (1, 2000), (0, 100000),
+                                                                 (1, 343000), (0, 343979)]],
         "spec_sum": float(np.abs(probe).sum()), "spec_points": [[c, f, t, float(probe[c, f, t])]
             for c, f, t in [(0, 0, 0), (1, 10, 5), (2, 41, 100), (3, 123, 335), (0, 2047, 200)]],
         "separation_20s": {"sum_abs": [float(np.abs(s).sum()) for s in ours],
