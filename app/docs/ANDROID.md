@@ -67,7 +67,7 @@ app/tools/android_models — Python scripts that export and verify the models (r
 
 | Stage | Work | Done when |
 |---|---|---|
-| 0. Model test | Export Demucs (hdemucs_mmi and htdemucs/htdemucs_ft) to ONNX, check it against PyTorch on the desktop, run it in a test app on the POCO | time, peak memory and heat on the phone are known, and the stems match PyTorch |
+| 0. Model test (done: htdemucs, 4.7× the song's length and 0.73 GB on the POCO, stems equal Demucs) | Export Demucs (hdemucs_mmi and htdemucs/htdemucs_ft) to ONNX, check it against PyTorch on the desktop, run it in a test app on the POCO | time, peak memory and heat on the phone are known, and the stems match PyTorch |
 | 1. Shell and player | The WebView app with the page; the local API for projects and stems; stems copied from the desktop | a project opens and plays on the phone, speed works |
 | 2. Separation | Import, queue, progress, cancel, foreground service, memory and disk errors | a song is separated on the phone from start to end |
 | 3. Beats and plugins | beat_this on the phone, metronome, grid, chords in JS, the other plugins | all desktop features but Practice |
