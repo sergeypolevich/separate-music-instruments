@@ -36,7 +36,8 @@ class MainActivity : Activity() {
     private lateinit var web: WebView
     private val api by lazy {
         LocalApi(Projects.store(this), skipsToRangeStart = true,
-            picked = { name -> picks[name]?.let { contentResolver.openInputStream(it) } }, queued = { Projects.separate(this) })
+            // a file the app may not read (a sender that granted no access) is a failed upload, not a crash
+            picked = { name -> picks[name]?.let { runCatching { contentResolver.openInputStream(it) }.getOrNull() } }, queued = { Projects.separate(this) })
     }
     // WebView does not hand request bodies to the app: an upload names the file, and the app reads the one picked
     private val picks = ConcurrentHashMap<String, Uri>()
@@ -99,6 +100,52 @@ class MainActivity : Activity() {
         }
         setContentView(frame)
         if (savedInstanceState == null) web.loadUrl("https://$HOST/") else web.restoreState(savedInstanceState)
+        if (savedInstanceState == null) shared(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        shared(intent)
+    }
+
+    /** Files sent with «Share» from another app (audio, or video whose sound is taken) become queued projects. */
+    private fun shared(intent: Intent) {
+        @Suppress("DEPRECATION") // the typed calls need Android 13; the app runs from Android 10
+        val uris = when (intent.action) {
+            Intent.ACTION_SEND -> listOfNotNull(intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM))
+            Intent.ACTION_SEND_MULTIPLE -> intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty()
+            else -> return
+        }
+        add(uris, "shared")
+    }
+
+    /** The files as queued projects, made here rather than by the page (which shows them after a reload). */
+    private fun add(uris: List<Uri>, event: String) {
+        val names = uris.map { uri ->
+            val name = runCatching {
+                contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
+            }.getOrNull() ?: uri.lastPathSegment ?: "audio"
+            name.also { picks[it] = uri }
+        }
+        if (names.isEmpty()) return
+        thread {
+            val statuses = names.map { api.handle("POST", "/api/v1/uploads", emptyMap(), mapOf("X-Filename" to URLEncoder.encode(it, "UTF-8"))).status }
+            Projects.log(this).write(event, mapOf("files" to names.size, "statuses" to statuses.joinToString()))
+            runOnUiThread {
+                // the page cannot show these errors, as it did not ask: the message in its language instead
+                statuses.firstOrNull { it != 202 }?.let { status ->
+                    val text = if (status == 413) translate("The file is larger than {limit} MB").replace("{limit}", "${LocalApi.UPLOAD_LIMIT_MB}")
+                    else translate("The request failed")
+                    android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show()
+                }
+                web.reload()
+            }
+        }
+    }
+
+    private fun translate(text: String): String {
+        val code = Page.choose(cookie(), resources.configuration.locales.toLanguageTags(), Page.offered(::read))
+        return read("i18n/$code.json")?.let { org.json.JSONObject(it).optString(text, text) } ?: text
     }
 
     @Deprecated("Activity.onActivityResult is what a plain Activity has")
@@ -106,21 +153,16 @@ class MainActivity : Activity() {
         if (requestCode != CHOOSE) return super.onActivityResult(requestCode, resultCode, data)
         val clips = data?.clipData
         val uris = if (clips != null) List(clips.itemCount) { clips.getItemAt(it).uri } else listOfNotNull(data?.data)
-        val names = uris.mapNotNull { uri ->
-            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
-                if (it.moveToFirst()) it.getString(0).also { name -> picks[name] = uri } else null
-            }
-        }
         val page = choosing
         choosing = null
-        if (page != null) return page.onReceiveValue(if (resultCode == RESULT_OK) uris.toTypedArray() else null)
-        // Android closed the app while the chooser was open, and the page that asked is gone: add the files here
-        if (resultCode != RESULT_OK || names.isEmpty()) return
-        thread {
-            val statuses = names.map { api.handle("POST", "/api/v1/uploads", emptyMap(), mapOf("X-Filename" to URLEncoder.encode(it, "UTF-8"))).status }
-            Projects.log(this).write("picked_after_restart", mapOf("files" to names.size, "statuses" to statuses.joinToString()))
-            runOnUiThread { web.reload() }
+        if (page != null) {
+            for (uri in uris) contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                if (it.moveToFirst()) picks[it.getString(0)] = uri
+            }
+            return page.onReceiveValue(if (resultCode == RESULT_OK) uris.toTypedArray() else null)
         }
+        // Android closed the app while the chooser was open, and the page that asked is gone: add the files here
+        if (resultCode == RESULT_OK) add(uris, "picked_after_restart")
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -139,11 +181,12 @@ class MainActivity : Activity() {
         null
     }
 
+    private fun cookie() = CookieManager.getInstance().getCookie("https://$HOST/")?.split(";")
+        ?.map { it.trim().split("=", limit = 2) }?.firstOrNull { it[0] == Page.COOKIE }?.getOrNull(1)
+
     private fun page(): WebResourceResponse {
-        val cookie = CookieManager.getInstance().getCookie("https://$HOST/")?.split(";")
-            ?.map { it.trim().split("=", limit = 2) }?.firstOrNull { it[0] == Page.COOKIE }?.getOrNull(1)
         val phone = resources.configuration.locales.toLanguageTags()
-        val code = Page.choose(cookie, phone, Page.offered(::read))
+        val code = Page.choose(cookie(), phone, Page.offered(::read))
         // As the desktop: the page may load from and talk to the app only, so a plugin cannot send anything out.
         val headers = mapOf("Cache-Control" to "no-cache",
             "Content-Security-Policy" to "connect-src 'self'; img-src 'self' data:; media-src 'self' blob:; form-action 'self'")
