@@ -140,6 +140,21 @@ class WorkerTest {
     }
 
     @Test
+    fun `the network is built once for the songs in the queue and closed when it is empty`() {
+        queued(); queued()
+        var built = 0
+        var closed = 0
+        val worker = Worker(store, decode, { built++; object : audiostems.engine.Core by core(), AutoCloseable { override fun close() { closed++ } } },
+            log = EventLog(logFile))
+        while (worker.runNext()) assertEquals(0, closed)
+        assertEquals(1, built)
+        assertEquals(1, closed)
+        val (first, second) = events().filter { it.getString("event") == "separation_completed" }
+        assertTrue(first.has("network_seconds"))
+        assertFalse(second.has("network_seconds"))
+    }
+
+    @Test
     fun `the coarse peaks taken from the fine ones equal those read from the file`() {
         val file = File(root, "c.wav")
         val left = FloatArray(30011) { i -> ((i * 7919) % 1000) / 1000f * if (i % 3 == 0) 1 else -1 }

@@ -51,6 +51,50 @@ object Weights {
         }
     }
 
+    /**
+     * As [build], from [cache] when it is there: the built constants one after another as float32, written on the
+     * first call (converting 42 million halves took 11 s per song on the POCO; mapping the file takes nothing, and
+     * its pages are the file's, which Android can drop and read again). [cache]'s name must change with the file or
+     * the recipes. Should the cache not be written (a full disk), the constants built in memory serve.
+     */
+    fun cached(safetensors: File, recipes: JSONObject, cache: File): Map<String, Constant> {
+        val shapes = recipes.keys().asSequence().associateWith { name ->
+            recipes.getJSONObject(name).getJSONArray("shape").let { s -> LongArray(s.length()) { s.getLong(it) } }
+        }
+        val bytes = shapes.values.sumOf { shape -> shape.fold(4L) { a, b -> a * b } }
+        if (!cache.isFile || cache.length() != bytes) {
+            val built = build(safetensors, recipes)
+            val partial = File(cache.path + ".part")
+            try {
+                RandomAccessFile(partial, "rw").use { file ->
+                    file.setLength(0)
+                    for (constant in built.values) {
+                        val out = ByteBuffer.allocate(constant.values.capacity() * 4).order(ByteOrder.nativeOrder())
+                        out.asFloatBuffer().put(constant.values.duplicate().apply { rewind() })
+                        file.channel.write(out)
+                    }
+                }
+                cache.delete() // a wrong-sized one; renameTo does not replace a file everywhere
+                if (!partial.renameTo(cache)) return built
+            } catch (_: java.io.IOException) {
+                partial.delete()
+                return built
+            }
+        }
+        RandomAccessFile(cache, "r").use { file ->
+            val mapped = file.channel.map(FileChannel.MapMode.READ_ONLY, 0, bytes)
+            var offset = 0
+            return shapes.mapValues { (_, shape) ->
+                val size = shape.fold(4L) { a, b -> a * b }.toInt()
+                // slice() resets the byte order: set it again before the float view
+                val values = mapped.position(offset).limit(offset + size).slice().order(ByteOrder.nativeOrder()).asFloatBuffer()
+                mapped.clear()
+                offset += size
+                Constant(values, shape)
+            }
+        }
+    }
+
     /** IEEE 754 half precision to float, subnormals, infinities and NaN included (Float.float16ToFloat is Java 20). */
     fun halfToFloat(half: Int): Float {
         val sign = (half ushr 15) shl 31

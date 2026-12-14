@@ -36,13 +36,14 @@ object Projects {
         log ?: EventLog(java.io.File(context.getExternalFilesDir("logs"), "app.jsonl")).also { log = it }
     }
 
+    const val MODEL_SHA256 = "d9fa14133cfcc034a6758923bb3a8ca9f8dfd0b582134643bbf83f72c17576dd"
     @Volatile private var model: ModelFile? = null
 
     /** The htdemucs weights, the author's float16 file (adefossez/HTDemucs on Hugging Face), fetched on the first
      *  separation; the network itself, without them, is in the app's assets (tools/android_models/split_weights.py). */
     fun model(context: Context): ModelFile = model ?: synchronized(this) {
         model ?: ModelFile(java.io.File(context.getExternalFilesDir(null), "htdemucs.safetensors"), BuildConfig.MODEL_URL,
-            "d9fa14133cfcc034a6758923bb3a8ca9f8dfd0b582134643bbf83f72c17576dd", 84_025_440).also { model = it }
+            MODEL_SHA256, 84_025_440).also { model = it }
     }
 
     /** Starts the service when a project waits or was cut off mid-run. */
@@ -117,8 +118,22 @@ class SeparationService : Service() {
         }
     }
 
-    private fun core() = OrtCore.withWeights(assets.open("htdemucs_graph.onnx").use { it.readBytes() },
-        Weights.build(Projects.model(this).file, JSONObject(assets.open("htdemucs_weights.json").bufferedReader().use { it.readText() }).getJSONObject("constants")))
+    private fun core(): OrtCore {
+        var at = System.nanoTime()
+        fun lap() = ((System.nanoTime() - at) / 1e7).toLong() / 100.0
+        val recipes = assets.open("htdemucs_weights.json").bufferedReader().use { it.readText() }
+        // the built weights kept as float32 (168 MB) under a name that changes with the recipes and the weights file
+        val key = java.security.MessageDigest.getInstance("SHA-256").digest((recipes + Projects.MODEL_SHA256).toByteArray())
+            .take(6).joinToString("") { "%02x".format(it) }
+        val folder = getExternalFilesDir(null)!!
+        folder.listFiles { f -> f.name.startsWith("htdemucs-") && f.name != "htdemucs-$key.f32" }?.forEach { it.delete() }
+        val weights = Weights.cached(Projects.model(this).file, JSONObject(recipes).getJSONObject("constants"), File(folder, "htdemucs-$key.f32"))
+        val built = lap()
+        at = System.nanoTime()
+        return OrtCore.withWeights(assets.open("htdemucs_graph.onnx").use { it.readBytes() }, weights).also {
+            Projects.log(this).write("network_built", mapOf("weights_seconds" to built, "session_seconds" to lap()))
+        }
+    }
 
     private fun notification(text: String): Notification {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)

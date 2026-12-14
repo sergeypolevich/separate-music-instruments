@@ -34,6 +34,13 @@ class Worker(
     private val model: ModelFile? = null,
 ) {
     private class Cancelled : Exception()
+    private var network: Core? = null // built once for the songs in the queue, closed when it is empty
+
+    /** The network's memory back (about 1 GB); [runNext] does it when no song waits. */
+    fun release() {
+        (network as? AutoCloseable)?.close()
+        network = null
+    }
     private class Failed(message: String) : Exception(message)
 
     /** After the app was stopped mid-run: a separation that was going on starts again, or ends cancelled when asked. */
@@ -47,7 +54,7 @@ class Worker(
 
     /** Separates the next queued project; false when none waits. */
     fun runNext(): Boolean {
-        val project = store.nextQueued() ?: return false
+        val project = store.nextQueued() ?: return false.also { release() }
         val id = project.getString("project_id")
         val dir = store.dir(id)!!
         val work = File(dir, "work").apply { deleteRecursively(); mkdirs() }
@@ -117,8 +124,9 @@ class Worker(
                 })
             }
             stats["model_seconds"] = seconds(fetching)
+            val building = System.nanoTime()
+            val network = network ?: core().also { network = it; stats["network_seconds"] = seconds(building) }
             val separating = System.nanoTime()
-            val network = core()
             try {
                 WavStemSink(work, NETWORK_ORDER).use { sink ->
                     Separator(network).separate(frames, input, sink) { done ->
@@ -127,8 +135,10 @@ class Worker(
                         store.update(id) { it.put("progress", done) }
                     }
                 }
+            } catch (e: Throwable) {
+                if (e !is Cancelled) release() // out of memory among others: start the next song afresh
+                throw e
             } finally {
-                (network as? AutoCloseable)?.close() // the model's memory goes back between songs
                 stats["separate_seconds"] = seconds(separating)
             }
         }
