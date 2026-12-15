@@ -19,6 +19,7 @@ class Answer(val status: Int, val mime: String, val body: InputStream, val heade
  *   (MainActivity's page wraps fetch to do that).
  * - An upload's file is not in the body either: [picked] opens the file the user chose under that name.
  * - [queued] is called when a project waits to be separated (the service starts).
+ * - [share] hands a project's stems (each file with the name it is shared under) to the phone's «Share».
  * - [skipsToRangeStart]: Android's WebView skips to a range's start in the body itself, so the body of a ranged
  *   answer then begins at the file's start (and still ends at the range's end); the headers stay those of the range.
  */
@@ -27,6 +28,7 @@ class LocalApi(
     private val skipsToRangeStart: Boolean = false,
     private val picked: (String) -> InputStream? = { null },
     private val queued: () -> Unit = {},
+    private val share: (List<Pair<File, String>>) -> Unit = {},
 ) {
     fun handle(method: String, path: String, query: Map<String, String> = emptyMap(), headers: Map<String, String> = emptyMap()): Answer {
         val parts = path.removePrefix("/api/v1/").split("/")
@@ -51,6 +53,7 @@ class LocalApi(
             method == "POST" && parts.size == 3 && parts[0] == "jobs" && parts[2] == "cancel" -> cancel(parts[1])
             parts.size == 2 && parts[0] == "projects" -> project(method, parts[1], body)
             method == "POST" && parts.size == 3 && parts[0] == "projects" && parts[2] == "separate" -> separateAgain(parts[1])
+            method == "POST" && parts.size == 3 && parts[0] == "projects" && parts[2] == "share" -> shareStems(parts[1])
             method == "GET" && parts.size == 2 && parts[0] == "assets" -> stem(parts[1], header("Range"))
             method == "GET" && parts.size == 3 && parts[0] == "assets" && parts[2] == "waveform" -> {
                 val points = query["points"] ?: "1024"
@@ -89,6 +92,18 @@ class LocalApi(
         }
         queued()
         return Answer(202, JSON, JSONObject().put("job_id", project.getJSONObject("job").getString("job_id")).toString().byteInputStream())
+    }
+
+    /** «Share stems» (the phone only): the stems as «<project> - <stem>.flac». */
+    private fun shareStems(id: String): Answer {
+        val project = store.read(id) ?: return missing("Project not found")
+        val title = (if (project.isNull("name")) project.getString("title") else project.getString("name")).replace(Regex("[\\\\/:*?\"<>|]"), "_")
+        val assets = project.getJSONArray("assets")
+        val stems = (0 until assets.length()).map(assets::getJSONObject).filter { it.getString("asset_type") == "stem" }
+            .mapNotNull { a -> store.asset(a.getString("asset_id"))?.second?.takeIf { it.isFile }?.let { it to "$title - ${a.getString("stem_name")}.${it.extension}" } }
+        if (stems.isEmpty()) return error(409, "no_stems", "The project has no stems yet")
+        share(stems)
+        return empty()
     }
 
     private fun upload(encoded: String?): Answer {

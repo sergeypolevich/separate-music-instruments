@@ -293,5 +293,6 @@
 "This phone has less than 4 GB of memory: separation may fail.": "Deze telefoon heeft minder dan 4 GB geheugen: het scheiden kan mislukken.",
 "Downloading the separation model: {percent}%": "Scheidingsmodel downloaden: {percent}%",
 "Paused until the phone cools down: {title}": "Gepauzeerd tot de telefoon is afgekoeld: {title}",
-"Separating: {title}": "Scheiden: {title}"
+"Separating: {title}": "Scheiden: {title}",
+"Share stems": "Sporen delen"
 }

@@ -440,5 +440,6 @@
 "This phone has less than 4 GB of memory: separation may fail.": "У этого телефона меньше 4 ГБ памяти: разделение может не получиться.",
 "Downloading the separation model: {percent}%": "Загрузка модели разделения: {percent}%",
 "Paused until the phone cools down: {title}": "Пауза, пока телефон не остынет: {title}",
-"Separating: {title}": "Разделение: {title}"
+"Separating: {title}": "Разделение: {title}",
+"Share stems": "Поделиться дорожками"
 }

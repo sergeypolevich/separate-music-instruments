@@ -348,5 +348,6 @@
 "This phone has less than 4 GB of memory: separation may fail.": "此手机内存不足 4 GB：分离可能会失败。",
 "Downloading the separation model: {percent}%": "正在下载分离模型：{percent}%",
 "Paused until the phone cools down: {title}": "已暂停，等待手机降温：{title}",
-"Separating: {title}": "正在分离：{title}"
+"Separating: {title}": "正在分离：{title}",
+"Share stems": "分享音轨"
 }

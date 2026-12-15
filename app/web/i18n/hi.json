@@ -436,5 +436,6 @@
 "This phone has less than 4 GB of memory: separation may fail.": "इस फ़ोन में 4 GB से कम मेमोरी है: अलग करना विफल हो सकता है।",
 "Downloading the separation model: {percent}%": "अलग करने का मॉडल डाउनलोड हो रहा है: {percent}%",
 "Paused until the phone cools down: {title}": "फ़ोन ठंडा होने तक रुका हुआ: {title}",
-"Separating: {title}": "अलग किया जा रहा है: {title}"
+"Separating: {title}": "अलग किया जा रहा है: {title}",
+"Share stems": "ट्रैक साझा करें"
 }

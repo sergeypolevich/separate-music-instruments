@@ -297,5 +297,6 @@
 "This phone has less than 4 GB of memory: separation may fail.": "Ta telefon ima manj kot 4 GB pomnilnika: ločevanje morda ne bo uspelo.",
 "Downloading the separation model: {percent}%": "Prenašanje modela za ločevanje: {percent} %",
 "Paused until the phone cools down: {title}": "Začasno ustavljeno, dokler se telefon ne ohladi: {title}",
-"Separating: {title}": "Ločevanje: {title}"
+"Separating: {title}": "Ločevanje: {title}",
+"Share stems": "Deli sledi"
 }

@@ -34,6 +34,13 @@
             </intent-filter>
         </activity>
 
+        <!-- the stems lent to the app the user shares them with -->
+        <provider
+            android:name=".StemsProvider"
+            android:authorities="${applicationId}.stems"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
         <!-- dataSync before Android 15, mediaProcessing from it on -->
         <service
             android:name=".SeparationService"

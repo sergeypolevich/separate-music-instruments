@@ -295,5 +295,6 @@
 "This phone has less than 4 GB of memory: separation may fail.": "Овај телефон има мање од 4 GB меморије: раздвајање можда неће успети.",
 "Downloading the separation model: {percent}%": "Преузимање модела за раздвајање: {percent}%",
 "Paused until the phone cools down: {title}": "Паузирано док се телефон не охлади: {title}",
-"Separating: {title}": "Раздвајање: {title}"
+"Separating: {title}": "Раздвајање: {title}",
+"Share stems": "Подели траке"
 }

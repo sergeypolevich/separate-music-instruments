@@ -297,5 +297,6 @@
 "This phone has less than 4 GB of memory: separation may fail.": "Tento telefón má menej ako 4 GB pamäte: rozdelenie môže zlyhať.",
 "Downloading the separation model: {percent}%": "Sťahuje sa model na rozdelenie: {percent} %",
 "Paused until the phone cools down: {title}": "Pozastavené, kým telefón nevychladne: {title}",
-"Separating: {title}": "Rozdeľovanie: {title}"
+"Separating: {title}": "Rozdeľovanie: {title}",
+"Share stems": "Zdieľať stopy"
 }

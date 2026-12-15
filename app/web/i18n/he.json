@@ -438,5 +438,6 @@
 "This phone has less than 4 GB of memory: separation may fail.": "בטלפון הזה פחות מ-4 GB זיכרון: ההפרדה עלולה להיכשל.",
 "Downloading the separation model: {percent}%": "מוריד את מודל ההפרדה: {percent}%",
 "Paused until the phone cools down: {title}": "מושהה עד שהטלפון יתקרר: {title}",
-"Separating: {title}": "מפריד: {title}"
+"Separating: {title}": "מפריד: {title}",
+"Share stems": "שיתוף ערוצים"
 }

@@ -39,7 +39,7 @@ class MainActivity : Activity() {
     private val api by lazy {
         LocalApi(Projects.store(this), skipsToRangeStart = true,
             // a file the app may not read (a sender that granted no access) is a failed upload, not a crash
-            picked = { name -> picks[name]?.let(::next)?.let { runCatching { contentResolver.openInputStream(it) }.getOrNull() } }, queued = { Projects.separate(this) })
+            picked = { name -> picks[name]?.let(::next)?.let { runCatching { contentResolver.openInputStream(it) }.getOrNull() } }, queued = { Projects.separate(this) }, share = ::share)
     }
     // WebView does not hand request bodies to the app: an upload names the file, and the app reads the one picked;
     // files of one name (from different folders) wait in the order they were picked
@@ -147,6 +147,18 @@ class MainActivity : Activity() {
         }
     }
 
+    /** The phone's «Share» with the files, lent read-only through [StemsProvider]. */
+    private fun share(files: List<Pair<java.io.File, String>>) {
+        val uris = files.map { (file, name) -> Uri.parse("content://$packageName.stems/${file.nameWithoutExtension}/${Uri.encode(name)}") }
+        val send = Intent(Intent.ACTION_SEND_MULTIPLE).setType("audio/*").putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        // the grant travels with ClipData: EXTRA_STREAM alone is not granted to the app chosen in the chooser
+        send.clipData = android.content.ClipData.newRawUri(null, uris[0]).apply { uris.drop(1).forEach { addItem(android.content.ClipData.Item(it)) } }
+        val chooser = Intent.createChooser(send, null) // not back into this app, which takes shared audio as new songs
+            .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(android.content.ComponentName(this, MainActivity::class.java)))
+        runOnUiThread { startActivity(chooser) }
+    }
+
     private fun keep(name: String, uri: Uri) = picks.computeIfAbsent(name) { ConcurrentLinkedQueue() }.add(uri)
 
     private fun translate(text: String) = Projects.dictionary(this).optString(text, text)
@@ -217,7 +229,7 @@ class MainActivity : Activity() {
         private const val CHOOSE = 1
         private const val LOW_MEMORY_BYTES = 3L * 1024 * 1024 * 1024
         // WebView drops request bodies before the app sees them: text bodies travel URL-encoded in a header instead
-        private const val BODIES = """{const f=window.fetch;window.fetch=(input,init={})=>typeof init.body==="string"?f(input,{...init,headers:{...init.headers,"X-Body":encodeURIComponent(init.body)}}):f(input,init)}"""
+        private const val BODIES = """window.audioStemsPlatform="android";{const f=window.fetch;window.fetch=(input,init={})=>typeof init.body==="string"?f(input,{...init,headers:{...init.headers,"X-Body":encodeURIComponent(init.body)}}):f(input,init)}"""
         private val TYPES = mapOf("html" to "text/html", "js" to "text/javascript", "mjs" to "text/javascript",
             "css" to "text/css", "json" to "application/json", "svg" to "image/svg+xml", "md" to "text/markdown",
             "txt" to "text/plain", "png" to "image/png", "woff2" to "font/woff2")

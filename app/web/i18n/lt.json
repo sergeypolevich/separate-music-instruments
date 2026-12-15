@@ -297,5 +297,6 @@
 "This phone has less than 4 GB of memory: separation may fail.": "Šiame telefone mažiau nei 4 GB atminties: atskyrimas gali nepavykti.",
 "Downloading the separation model: {percent}%": "Atsisiunčiamas atskyrimo modelis: {percent} %",
 "Paused until the phone cools down: {title}": "Pristabdyta, kol telefonas atvės: {title}",
-"Separating: {title}": "Atskiriama: {title}"
+"Separating: {title}": "Atskiriama: {title}",
+"Share stems": "Bendrinti takelius"
 }

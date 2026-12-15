@@ -436,5 +436,6 @@
 "This phone has less than 4 GB of memory: separation may fail.": "Този телефон има под 4 GB памет: разделянето може да се провали.",
 "Downloading the separation model: {percent}%": "Изтегляне на модела за разделяне: {percent}%",
 "Paused until the phone cools down: {title}": "Пауза, докато телефонът изстине: {title}",
-"Separating: {title}": "Разделяне: {title}"
+"Separating: {title}": "Разделяне: {title}",
+"Share stems": "Споделяне на пистите"
 }

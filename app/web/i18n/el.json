@@ -436,5 +436,6 @@
 "This phone has less than 4 GB of memory: separation may fail.": "Αυτό το τηλέφωνο έχει λιγότερα από 4 GB μνήμης: ο διαχωρισμός μπορεί να αποτύχει.",
 "Downloading the separation model: {percent}%": "Λήψη του μοντέλου διαχωρισμού: {percent}%",
 "Paused until the phone cools down: {title}": "Σε παύση μέχρι να κρυώσει το τηλέφωνο: {title}",
-"Separating: {title}": "Διαχωρισμός: {title}"
+"Separating: {title}": "Διαχωρισμός: {title}",
+"Share stems": "Κοινοποίηση κομματιών"
 }

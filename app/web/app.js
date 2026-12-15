@@ -113,6 +113,9 @@ const playbackPanel = document.querySelector("#playback-panel");
 const detailSize = document.querySelector("#detail-size");
 let selectedProjectBytes = { disk: 0, shared: 0 };
 const deleteProjectButton = document.querySelector("#delete-project");
+const shareStemsButton = document.querySelector("#share-stems");
+// The Android app (app/android) shows this page too and says so; files there are shared, not opened in a folder
+const onAndroid = window.audioStemsPlatform === "android";
 const confirmDialog = document.querySelector("#confirm-dialog");
 const confirmError = document.querySelector("#confirm-error");
 const confirmButton = document.querySelector("#confirm-action");
@@ -1133,6 +1136,8 @@ function renderProject(project) {
   detailError.hidden = !project.job.error_summary;
   sendReportButton.hidden = project.job.status !== "failed" || !project.job.error_summary || reportedProjects.has(project.project_id);
   deleteProjectButton.dataset.projectId = project.project_id;
+  shareStemsButton.dataset.projectId = project.project_id;
+  shareStemsButton.hidden = !onAndroid || !project.assets.some((asset) => asset.asset_type === "stem" && asset.available);
   selectedProjectBytes = { disk: project.disk_bytes || 0, shared: project.shared_bytes || 0 };
   detailSize.textContent = formatBytes(selectedProjectBytes.disk + selectedProjectBytes.shared);
   detailSize.title = t("Disk space: source audio and stems");
@@ -2701,6 +2706,15 @@ inputField.addEventListener("input", () => {
   inputField.style.height = "auto";
   inputField.style.height = `${Math.min(inputField.scrollHeight, window.innerHeight * 0.4)}px`;
 });
+shareStemsButton.addEventListener("click", async () => {
+  try {
+    await requestJson(`/api/v1/projects/${encodeURIComponent(shareStemsButton.dataset.projectId)}/share`, { method: "POST" });
+  } catch (error) {
+    detailError.textContent = error.message;
+    detailError.hidden = false;
+  }
+});
+
 deleteProjectButton.addEventListener("click", () => {
   const projectId = deleteProjectButton.dataset.projectId;
   if (projectId) askDeleteProject(projectId, selectedProjectTitle, selectedProjectBytes);

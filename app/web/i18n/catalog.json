@@ -127,8 +127,14 @@
     {
      "id": "e2",
      "widget": "button[aria-label]",
-     "text": "Delete project",
+     "text": "Share stems",
      "index": 2
+    },
+    {
+     "id": "e3",
+     "widget": "button[aria-label]",
+     "text": "Delete project",
+     "index": 3
     }
    ]
   },

@@ -436,5 +436,6 @@
 "This phone has less than 4 GB of memory: separation may fail.": "Denne telefon har mindre end 4 GB hukommelse: opdelingen kan mislykkes.",
 "Downloading the separation model: {percent}%": "Henter opdelingsmodellen: {percent} %",
 "Paused until the phone cools down: {title}": "Sat på pause, indtil telefonen er kølet af: {title}",
-"Separating: {title}": "Opdeler: {title}"
+"Separating: {title}": "Opdeler: {title}",
+"Share stems": "Del sporene"
 }

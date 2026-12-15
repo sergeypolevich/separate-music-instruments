@@ -438,5 +438,6 @@
 "This phone has less than 4 GB of memory: separation may fail.": "Aquest telèfon té menys de 4 GB de memòria: la separació pot fallar.",
 "Downloading the separation model: {percent}%": "S'està baixant el model de separació: {percent}%",
 "Paused until the phone cools down: {title}": "En pausa fins que el telèfon es refredi: {title}",
-"Separating: {title}": "Separant: {title}"
+"Separating: {title}": "Separant: {title}",
+"Share stems": "Comparteix les pistes"
 }
