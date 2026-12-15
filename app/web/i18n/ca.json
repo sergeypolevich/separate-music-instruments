@@ -434,5 +434,6 @@
 "The export is not a WAV file": "L'exportació no és un fitxer WAV",
 "Save as FLAC": "Desa com a FLAC",
 "Save the song with your take, and your take alone as recorded, as FLAC files": "Desa la cançó amb la teva presa i, a part, només la presa tal com s'ha enregistrat, com a fitxers FLAC",
-"Add songs": "Afegeix cançons"
+"Add songs": "Afegeix cançons",
+"This phone has less than 4 GB of memory: separation may fail.": "Aquest telèfon té menys de 4 GB de memòria: la separació pot fallar."
 }

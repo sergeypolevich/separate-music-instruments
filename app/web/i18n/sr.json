@@ -291,5 +291,6 @@
 "Save as FLAC": "Сачувај као FLAC",
 "Save the song with your take, and your take alone as recorded, as FLAC files": "Сачувај песму са вашим снимком и засебно само снимак какав је снимљен, као FLAC датотеке",
 "Start": "Започни",
-"Add songs": "Додај песме"
+"Add songs": "Додај песме",
+"This phone has less than 4 GB of memory: separation may fail.": "Овај телефон има мање од 4 GB меморије: раздвајање можда неће успети."
 }

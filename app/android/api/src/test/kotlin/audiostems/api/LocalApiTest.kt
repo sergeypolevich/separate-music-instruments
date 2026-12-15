@@ -134,4 +134,10 @@ class LocalApiTest {
         assertEquals(409, api.handle("POST", "/api/v1/projects/$c/separate").status) // completed
         assertEquals(404, api.handle("POST", "/api/v1/projects/00000000-0000-0000-0000-00000000000d/separate").status)
     }
+
+    @Test
+    fun `files picked under one name are read in turn, and the last one again`() {
+        val waiting = java.util.ArrayDeque(listOf("first", "second"))
+        assertEquals(listOf("first", "second", "second"), List(3) { next(waiting) })
+    }
 }

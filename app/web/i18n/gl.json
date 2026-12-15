@@ -432,5 +432,6 @@
 "The export is not a WAV file": "A exportación non é un ficheiro WAV",
 "Save as FLAC": "Gardar como FLAC",
 "Save the song with your take, and your take alone as recorded, as FLAC files": "Gardar a canción coa túa toma e, á parte, só a toma tal como a gravaches, como ficheiros FLAC",
-"Add songs": "Engadir cancións"
+"Add songs": "Engadir cancións",
+"This phone has less than 4 GB of memory: separation may fail.": "Este teléfono ten menos de 4 GB de memoria: a separación pode fallar."
 }

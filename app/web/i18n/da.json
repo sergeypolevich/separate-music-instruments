@@ -432,5 +432,6 @@
 "The export is not a WAV file": "Eksporten er ikke en WAV-fil",
 "Save as FLAC": "Gem som FLAC",
 "Save the song with your take, and your take alone as recorded, as FLAC files": "Gem sangen med din optagelse og din optagelse alene, som den blev optaget, som FLAC-filer",
-"Add songs": "Tilføj sange"
+"Add songs": "Tilføj sange",
+"This phone has less than 4 GB of memory: separation may fail.": "Denne telefon har mindre end 4 GB hukommelse: opdelingen kan mislykkes."
 }

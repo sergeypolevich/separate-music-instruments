@@ -293,5 +293,6 @@
 "Save as FLAC": "Shrani kot FLAC",
 "Save the song with your take, and your take alone as recorded, as FLAC files": "Shrani pesem z vašim posnetkom in posebej samo posnetek, kot je bil posnet, kot datoteke FLAC",
 "Start": "Začni",
-"Add songs": "Dodaj pesmi"
+"Add songs": "Dodaj pesmi",
+"This phone has less than 4 GB of memory: separation may fail.": "Ta telefon ima manj kot 4 GB pomnilnika: ločevanje morda ne bo uspelo."
 }

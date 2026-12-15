@@ -49,6 +49,7 @@ _ATTRIBUTES = ("aria-label", "title", "placeholder", "data-short")
 _SERVER = re.compile(r'"message":\s*' + _STRING + r'|AdapterError\(\s*' + _STRING
                      + r'|_Model\(\s*' + _STRING + r',\s*' + _STRING
                      + r'|fail_analysis\([^,]+,[^,]+,\s*' + _STRING)
+_ANDROID = re.compile(r'\btranslate\(\s*"((?:[^"\\$]|\\.)*)"')
 _BLOCK_TAGS = {"header", "section", "dialog", "nav"}
 _VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 
@@ -137,6 +138,10 @@ def build_catalog(web: Path = WEB) -> dict:
                         in script_texts(script.read_text(encoding="utf-8"))]
     for module in sorted((web.parent / "audio_stems").glob("*.py")):
         entries += server_texts(module.read_text(encoding="utf-8"), module.stem)
+    # The Android app's own texts (a notification, a toast): what its Kotlin passes to translate("...")
+    for source in sorted((web.parent / "android" / "app" / "src" / "main").rglob("*.kt")):
+        entries += [("android", "Message", json.loads(f'"{text}"'), None)
+                    for text in _ANDROID.findall(source.read_text(encoding="utf-8"))]
     for block, widget, text, one in entries:
         elements = blocks.setdefault(block, [])
         if any(element["text"] == text for element in elements):

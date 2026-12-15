@@ -3123,6 +3123,29 @@
      "index": 3
     }
    ]
+  },
+  {
+   "block": "android",
+   "elements": [
+    {
+     "id": "e0",
+     "widget": "Message",
+     "text": "The file is larger than {limit} MB",
+     "index": 0
+    },
+    {
+     "id": "e1",
+     "widget": "Message",
+     "text": "The request failed",
+     "index": 1
+    },
+    {
+     "id": "e2",
+     "widget": "Message",
+     "text": "This phone has less than 4 GB of memory: separation may fail.",
+     "index": 2
+    }
+   ]
   }
  ]
 }

@@ -21,11 +21,13 @@ import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import audiostems.api.LocalApi
 import audiostems.api.Page
+import audiostems.api.next
 import java.io.ByteArrayInputStream
 import java.io.FileNotFoundException
 import java.net.URLEncoder
 import kotlin.concurrent.thread
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentLinkedQueue
 
 /**
  * The desktop's page (app/web, packaged as assets) in a WebView. Every request goes to the app itself:
@@ -37,10 +39,11 @@ class MainActivity : Activity() {
     private val api by lazy {
         LocalApi(Projects.store(this), skipsToRangeStart = true,
             // a file the app may not read (a sender that granted no access) is a failed upload, not a crash
-            picked = { name -> picks[name]?.let { runCatching { contentResolver.openInputStream(it) }.getOrNull() } }, queued = { Projects.separate(this) })
+            picked = { name -> picks[name]?.let(::next)?.let { runCatching { contentResolver.openInputStream(it) }.getOrNull() } }, queued = { Projects.separate(this) })
     }
-    // WebView does not hand request bodies to the app: an upload names the file, and the app reads the one picked
-    private val picks = ConcurrentHashMap<String, Uri>()
+    // WebView does not hand request bodies to the app: an upload names the file, and the app reads the one picked;
+    // files of one name (from different folders) wait in the order they were picked
+    private val picks = ConcurrentHashMap<String, ConcurrentLinkedQueue<Uri>>()
     private var choosing: ValueCallback<Array<Uri>>? = null
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -54,6 +57,7 @@ class MainActivity : Activity() {
             "android_sdk" to Build.VERSION.SDK_INT, "memory_mb" to getSystemService(android.app.ActivityManager::class.java).let {
                 android.app.ActivityManager.MemoryInfo().also(it::getMemoryInfo).totalMem / 1048576 }))
         Projects.separate(this)
+        lowMemoryWarning()
         web = WebView(this)
         web.webChromeClient = object : WebChromeClient() {
             override fun onConsoleMessage(message: ConsoleMessage): Boolean {
@@ -125,7 +129,7 @@ class MainActivity : Activity() {
             val name = runCatching {
                 contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
             }.getOrNull() ?: uri.lastPathSegment ?: "audio"
-            name.also { picks[it] = uri }
+            name.also { keep(it, uri) }
         }
         if (names.isEmpty()) return
         thread {
@@ -143,9 +147,20 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun keep(name: String, uri: Uri) = picks.computeIfAbsent(name) { ConcurrentLinkedQueue() }.add(uri)
+
     private fun translate(text: String): String {
         val code = Page.choose(cookie(), resources.configuration.locales.toLanguageTags(), Page.offered(::read))
         return read("i18n/$code.json")?.let { org.json.JSONObject(it).optString(text, text) } ?: text
+    }
+
+    /** Once: a phone under the 4 GB the network needs is told so (a «4 GB» phone reports about 3.6 GB). */
+    private fun lowMemoryWarning() {
+        val prefs = getSharedPreferences("app", MODE_PRIVATE)
+        val total = getSystemService(android.app.ActivityManager::class.java).let { android.app.ActivityManager.MemoryInfo().also(it::getMemoryInfo).totalMem }
+        if (total >= LOW_MEMORY_BYTES || prefs.getBoolean("low_memory_warned", false)) return
+        android.widget.Toast.makeText(this, translate("This phone has less than 4 GB of memory: separation may fail."), android.widget.Toast.LENGTH_LONG).show()
+        prefs.edit().putBoolean("low_memory_warned", true).apply()
     }
 
     @Deprecated("Activity.onActivityResult is what a plain Activity has")
@@ -157,7 +172,7 @@ class MainActivity : Activity() {
         choosing = null
         if (page != null) {
             for (uri in uris) contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
-                if (it.moveToFirst()) picks[it.getString(0)] = uri
+                if (it.moveToFirst()) keep(it.getString(0), uri)
             }
             return page.onReceiveValue(if (resultCode == RESULT_OK) uris.toTypedArray() else null)
         }
@@ -203,6 +218,7 @@ class MainActivity : Activity() {
     companion object {
         const val HOST = "appassets.androidplatform.net"
         private const val CHOOSE = 1
+        private const val LOW_MEMORY_BYTES = 3L * 1024 * 1024 * 1024
         // WebView drops request bodies before the app sees them: text bodies travel URL-encoded in a header instead
         private const val BODIES = """{const f=window.fetch;window.fetch=(input,init={})=>typeof init.body==="string"?f(input,{...init,headers:{...init.headers,"X-Body":encodeURIComponent(init.body)}}):f(input,init)}"""
         private val TYPES = mapOf("html" to "text/html", "js" to "text/javascript", "mjs" to "text/javascript",

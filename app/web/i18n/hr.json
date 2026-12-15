@@ -434,5 +434,6 @@
 "The export is not a WAV file": "Izvoz nije WAV datoteka",
 "Save as FLAC": "Spremi kao FLAC",
 "Save the song with your take, and your take alone as recorded, as FLAC files": "Spremi pjesmu s vašom snimkom i zasebno samo snimku kako je snimljena, kao FLAC datoteke",
-"Add songs": "Dodaj pjesme"
+"Add songs": "Dodaj pjesme",
+"This phone has less than 4 GB of memory: separation may fail.": "Ovaj telefon ima manje od 4 GB memorije: razdvajanje možda neće uspjeti."
 }

@@ -205,3 +205,6 @@ class LocalApi(
             .put("default", true).put("seconds_per_audio_second", SECONDS_PER_AUDIO_SECOND).put("measured", false)
     }
 }
+
+/** The next file the user picked under one name; the last one stays, so a retried upload of it still finds it. */
+fun <T> next(waiting: java.util.Queue<T>): T? = if (waiting.size > 1) waiting.poll() else waiting.peek()

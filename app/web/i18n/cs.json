@@ -436,5 +436,6 @@
 "The export is not a WAV file": "Export není soubor WAV",
 "Save as FLAC": "Uložit jako FLAC",
 "Save the song with your take, and your take alone as recorded, as FLAC files": "Uložit skladbu s vaším záznamem a zvlášť jen záznam, jak byl nahrán, jako soubory FLAC",
-"Add songs": "Přidat písně"
+"Add songs": "Přidat písně",
+"This phone has less than 4 GB of memory: separation may fail.": "Tento telefon má méně než 4 GB paměti: rozdělení může selhat."
 }

@@ -436,5 +436,6 @@
 "The export is not a WAV file": "Експорт не є файлом WAV",
 "Save as FLAC": "Зберегти у FLAC",
 "Save the song with your take, and your take alone as recorded, as FLAC files": "Зберегти пісню з вашим дублем і окремо лише дубль, як записано, у файли FLAC",
-"Add songs": "Додати пісні"
+"Add songs": "Додати пісні",
+"This phone has less than 4 GB of memory: separation may fail.": "У цього телефона менше ніж 4 ГБ пам’яті: розділення може не вдатися."
 }
