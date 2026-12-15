@@ -2112,6 +2112,9 @@ async function setupProjectPlayback(assets, setupId, startOffset = 0, project = 
       saveMixButton.onclick = async () => {
         saveMixButton.disabled = true;
         try {
+          // pressed before the stems loaded: their length is still 0, and the mix would be empty
+          for (let i = 0; !(duration > 0) && i < 100 && setupId === playbackSetupId; i++) await new Promise((resolve) => window.setTimeout(resolve, 100));
+          if (!(duration > 0) || setupId !== playbackSetupId) return;
           await exportMix({ kind: "mix" });
         } catch (error) {
           detailError.textContent = error.message;
