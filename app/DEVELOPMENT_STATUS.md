@@ -717,5 +717,5 @@ and links (`android/youtube`, left out with `-Pyoutube=false`), the plugin store
 - **Not done:** «Improve quality» (step 8: by the desktop's measurements, 4.4 GB and 8.4x the song's length, it would
   not fit the POCO; the memory test waits for the author's decision); signing and store texts.
 - **Tests:** `:api:test` 33 passed, `:engine:test` passed (the beat_this model test with
-  `AUDIO_STEMS_ANDROID_MODELS` pointing at the export), `test_receiver.mjs` 3 passed. The page's browser tests were not
-  rerun after the one-word change in `reportText` (Android's name).
+  `AUDIO_STEMS_ANDROID_MODELS` pointing at the export), `test_receiver.mjs` 3 passed. `tests/test_reports.py` and
+  `tests/test_reports_browser.py`: 6 passed after the one-word change in `reportText` (Android's name).
