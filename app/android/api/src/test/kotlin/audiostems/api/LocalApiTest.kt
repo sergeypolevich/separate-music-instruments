@@ -233,4 +233,61 @@ class LocalApiTest {
         assertEquals(false, list().getBoolean("installed"))
         assertTrue(!File(store.dir(a), "plugins/trim.json").exists()) // its data in every project goes with it
     }
+
+    @Test
+    fun `storage counts and cleans files no project uses and temporary ones, never a project's own`() {
+        val a = "00000000-0000-0000-0000-00000000000a"
+        val dir = project(a, "2026-01-01T00:00:00Z")
+        store.update(a) { it.put("source", "source.webm") }
+        fun put(file: File, size: Int) = file.apply { parentFile.mkdirs(); writeBytes(ByteArray(size)) }
+        val own = listOf(put(File(dir, "source.webm"), 100), put(File(dir, "$stem.flac"), 200), put(File(dir, "$stem.1024.json"), 10),
+            put(File(dir, "plugins/trim.json"), 5), put(File(dir, "chords.json"), 5), File(root, "plugins.json").apply { writeText("{}") }, File(root, "order.json").apply { writeText("[]") },
+            put(File(root, "notes/readme.txt"), 7)) // a folder not named as a project is left alone
+        val unused = listOf(put(File(dir, "old.wav"), 1000), put(File(root, "00000000-0000-0000-0000-00000000000f/source.mp3"), 2000))
+        unused.forEach { it.setLastModified(0); it.parentFile.setLastModified(0) }
+        val cache = Files.createTempDirectory("cache").toFile()
+        val temporary = listOf(put(File(dir, "work/decoded.wav"), 400), put(File(dir, "$stem.flac.part"), 30), put(File(cache, "bodies/x"), 50))
+        val fresh = put(File(root, "00000000-0000-0000-0000-00000000000e/source.mp3"), 70) // an upload in progress
+        val api = LocalApi(store, temp = cache, models = { 84L })
+        val report = JSONObject(text(api.handle("GET", "/api/v1/storage")))
+        assertEquals(3000, report.getLong("unused_bytes"))
+        assertEquals(480, report.getLong("temp_bytes"))
+        assertEquals(84, report.getLong("models_bytes"))
+        assertEquals(false, report.getBoolean("busy"))
+        assertEquals(409, api.handle("POST", "/api/v1/storage/cleanup", headers = body(JSONObject().put("confirmed", false))).status)
+        val cleaned = api.handle("POST", "/api/v1/storage/cleanup", headers = body(JSONObject().put("confirmed", true)))
+        assertEquals(3480, JSONObject(text(cleaned)).getLong("freed_bytes"))
+        assertTrue((own + fresh).all { it.isFile })
+        assertTrue((unused + temporary).none { it.exists() })
+        assertTrue(!File(root, "00000000-0000-0000-0000-00000000000f").exists() && !File(dir, "work").exists())
+        store.update(a) { it.getJSONObject("job").put("status", "separating") }
+        assertEquals(409, api.handle("POST", "/api/v1/storage/cleanup", headers = body(JSONObject().put("confirmed", true))).status)
+    }
+
+    @Test
+    fun `reports carry only the version, the platform, the stage and a cleaned error, and only when sent`() {
+        val a = "00000000-0000-0000-0000-00000000000a"; val b = "00000000-0000-0000-0000-00000000000b"
+        project(a, "2026-01-01T00:00:00Z", status = "failed")
+        project(b, "2026-01-02T00:00:00Z")
+        store.update(a) { it.put("name", "My Mix").getJSONObject("job").put("current_stage", "Separating")
+            .put("error_summary", "Song $a failed in My Mix: token=abc123, Bearer xyz") }
+        val sent = mutableListOf<JSONObject>()
+        var online = true
+        val api = LocalApi(store, version = "3", sendReport = { if (online) sent += it else throw java.io.IOException("offline") })
+        val expected = JSONObject().put("kind", "error_report").put("version", "3").put("platform", "android").put("stage", "separating")
+            .put("message", "… failed in …: token=***, Bearer ***")
+        assertEquals(expected.toString(), JSONObject(text(api.handle("GET", "/api/v1/projects/$a/report"))).toString())
+        assertEquals(409, api.handle("GET", "/api/v1/projects/$b/report").status)
+        assertEquals(204, api.handle("POST", "/api/v1/reports", headers = body(JSONObject().put("kind", "error_report").put("project_id", a))).status)
+        assertEquals(listOf(expected.toString()), sent.map { it.toString() })
+        online = false
+        assertEquals(502, api.handle("POST", "/api/v1/reports", headers = body(JSONObject().put("kind", "error_report").put("project_id", a))).status)
+        assertEquals(422, api.handle("POST", "/api/v1/reports", headers = body(JSONObject().put("kind", "other"))).status)
+        val question = JSONObject(text(api.handle("GET", "/api/v1/reports/install")))
+        assertEquals(true, question.getBoolean("ask"))
+        assertEquals("install_ok", question.getJSONObject("report").getString("kind"))
+        assertEquals(204, api.handle("POST", "/api/v1/reports", headers = body(JSONObject().put("kind", "install_ok").put("send", false))).status)
+        assertEquals(false, JSONObject(text(api.handle("GET", "/api/v1/reports/install"))).getBoolean("ask"))
+        assertEquals(1, sent.size) // declined: nothing sent
+    }
 }

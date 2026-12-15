@@ -1,7 +1,7 @@
 // The report receiver (Cloudflare Worker + D1 in the EU). It keeps only what the report carries: no IP address,
 // no identifier, no cookie, and the day without the time. See PRIVACY.md at the repository root.
 const KINDS = new Set(["install_ok", "install_failed", "error_report"]);
-const PLATFORMS = new Set(["windows", "macos"]);
+const PLATFORMS = new Set(["windows", "macos", "android"]);
 const MAX_BODY = 2048;
 const DAILY_LIMIT = 1000; // all senders together: a flood fills one day, not the free plan's quota
 

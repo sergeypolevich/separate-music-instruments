@@ -26,6 +26,9 @@ class Answer(val status: Int, val mime: String, val body: InputStream, val heade
  * - [sources] reads a typed line as the desktop's source adapter (kind and value; it throws with the desktop's
  *   message for a link it does not take); without it (a build for the store) there are no YouTube batches.
  * - [analyses] finds a project's beats and chords in the background, as the desktop's analysis process.
+ * - [temp] is the app's cache (request bodies, decoded copies), cleaned with the storage; [models] the size of the
+ *   downloaded separation weights.
+ * - [sendReport] posts a report the user chose to send (the desktop's receiver); it throws when not accepted.
  * - [skipsToRangeStart]: Android's WebView skips to a range's start in the body itself, so the body of a ranged
  *   answer then begins at the file's start (and still ends at the range's end); the headers stay those of the range.
  */
@@ -41,6 +44,10 @@ class LocalApi(
     private val sources: ((String) -> Pair<String, String>)? = null,
     private val catalog: () -> List<JSONObject> = { emptyList() },
     private val analyses: Analyses? = null,
+    private val temp: File? = null,
+    private val models: () -> Long = { 0L },
+    private val version: String = "1",
+    private val sendReport: (JSONObject) -> Unit = { throw java.io.IOException("no receiver") },
 ) {
     fun handle(method: String, path: String, query: Map<String, String> = emptyMap(), headers: Map<String, String> = emptyMap()): Answer {
         val parts = path.removePrefix("/api/v1/").split("/")
@@ -57,7 +64,16 @@ class LocalApi(
             parts.size == 4 && parts[0] == "projects" && parts[2] == "plugins" -> pluginData(method, parts[1], parts[3], body)
             method == "GET" && path == "/api/v1/models" -> json(JSONArray().put(MODEL))
             method == "GET" && path == "/api/v1/storage" -> json(storage())
-            method == "GET" && path == "/api/v1/reports/install" -> json(JSONObject().put("ask", false))
+            method == "POST" && path == "/api/v1/storage/cleanup" -> when {
+                !body().optBoolean("confirmed") -> error(409, "confirmation_required", "Confirm the cleanup first")
+                busy() -> error(409, "processing_active", "Wait until the separation ends, then clean up")
+                // shortcut: checked once, not locked, as the desktop's; a request body written meanwhile could go
+                else -> leftovers().let { (unused, temporary) -> json(JSONObject().put("freed_bytes", (unused + temporary).sumOf { bytes(it) - bytes(it.also { f -> f.deleteRecursively() }) })) }
+            }
+            method == "GET" && path == "/api/v1/reports/install" -> json(JSONObject().put("ask", !answers().has("install_ok")).put("report", report("install_ok")))
+            method == "GET" && parts.size == 3 && parts[0] == "projects" && parts[2] == "report" -> store.read(parts[1])
+                ?.let { errorReport(it) ?: error(409, "not_failed", "This project has not failed") } ?: missing("Project not found")
+            method == "POST" && path == "/api/v1/reports" -> postReport(body())
             method == "POST" && path == "/api/v1/client-log" -> empty()
             method == "POST" && path == "/api/v1/uploads" -> upload(header("X-Filename"))
             method == "PUT" && path == "/api/v1/projects/order" -> {
@@ -222,6 +238,40 @@ class LocalApi(
         return Answer(202, JSON, analyses.state(id, kind).toString().byteInputStream())
     }
 
+    // Reports (the desktop's version 25): exactly what the page shows, sent only when the user presses «Send».
+    private val answered = File(store.root, "answers.json")
+
+    private fun answers() = if (answered.isFile) JSONObject(answered.readText()) else JSONObject()
+
+    private fun report(kind: String, stage: String = "", message: String = "") = JSONObject().put("kind", kind)
+        .put("version", version).put("platform", "android").put("stage", stage).put("message", message)
+
+    /** A failed project's stage and error summary, without its title, link or file names; null when it has not failed. */
+    private fun errorReport(project: JSONObject): Answer? {
+        val job = project.getJSONObject("job")
+        if (status(project) != "failed") return null
+        fun text(o: JSONObject, key: String) = if (o.isNull(key)) "" else o.optString(key)
+        val stage = text(job, "current_stage").lowercase().replace(Regex("[^a-z_]"), "").take(40)
+        val hidden = listOf(text(project, "input_value"), text(project, "title"), text(project, "name"), text(project, "source_id"))
+        return json(report("error_report", stage, cleanText(text(job, "error_summary"), hidden)))
+    }
+
+    private fun postReport(request: JSONObject): Answer {
+        val kind = request.optString("kind")
+        val send = request.opt("send") ?: true
+        if (kind !in setOf("install_ok", "error_report") || send !is Boolean) return invalid()
+        val payload = if (kind == "install_ok") report(kind) else {
+            val project = store.read(request.optString("project_id")) ?: return missing("Project not found")
+            val answer = errorReport(project) ?: return error(409, "not_failed", "This project has not failed")
+            JSONObject(answer.body.use { String(it.readBytes()) })
+        }
+        if (send) try { sendReport(payload) } catch (e: java.io.IOException) {
+            return error(502, "report_not_sent", "The report could not be sent: check the internet connection")
+        }
+        if (kind == "install_ok") synchronized(this) { answered.writeText(answers().put("install_ok", if (send) "sent" else "declined").toString()) }
+        return empty()
+    }
+
     /** «Share stems» (the phone only): the stems as «<project> - <stem>.flac». */
     private fun shareStems(id: String): Answer {
         val project = store.read(id) ?: return missing("Project not found")
@@ -322,9 +372,47 @@ class LocalApi(
     private fun status(p: JSONObject) = p.getJSONObject("job").getString("status")
     private fun active(p: JSONObject) = status(p) == "queued" || status(p) in WORKING
 
-    private fun storage() = JSONObject()
-        .put("projects_bytes", store.root.walkTopDown().filter { it.isFile }.sumOf { it.length() })
-        .put("unused_bytes", 0).put("temp_bytes", 0).put("models_bytes", 0).put("busy", store.all().any { active(it) })
+    private fun busy() = store.all().any { active(it) } || analyses?.busy() == true
+
+    private fun storage(): JSONObject {
+        val (unused, temporary) = leftovers()
+        val unusedBytes = unused.sumOf(::bytes)
+        val tempBytes = temporary.sumOf(::bytes)
+        val inStore = temporary.filter { it.startsWith(store.root) }.sumOf(::bytes)
+        return JSONObject().put("projects_bytes", bytes(store.root) - unusedBytes - inStore).put("unused_bytes", unusedBytes)
+            .put("temp_bytes", tempBytes).put("models_bytes", models()).put("busy", busy())
+    }
+
+    private fun bytes(file: File) = file.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+
+    /** As the desktop's storage report: files no project uses (a project folder without its project.json, a file its
+     *  project does not list) and temporary ones (a cut-off run's work folder, partial files, the app's cache). The
+     *  store's own index files (plugins.json, order.json) and anything not named as a project are left alone. */
+    private fun leftovers(): Pair<List<File>, List<File>> {
+        val unused = mutableListOf<File>()
+        val temporary = mutableListOf<File>()
+        for (entry in store.root.listFiles().orEmpty()) {
+            if (entry.isFile) { if (entry.name.endsWith(".tmp")) temporary += entry; continue }
+            if (!ProjectStore.UUID_TEXT.matches(entry.name)) continue
+            val project = try { store.read(entry.name) } catch (e: Exception) { continue } // unreadable: not ours to judge
+            if (project == null) {
+                // an upload writes its file before its project.json: a folder changed within the minute may be one
+                if (entry.walkTopDown().none { System.currentTimeMillis() - it.lastModified() < 60_000 }) unused += entry
+                continue
+            }
+            val kept = mutableSetOf("project.json", "plugins", "beats.json", "chords.json", project.optString("source"))
+            val assets = project.getJSONArray("assets")
+            for (i in 0 until assets.length()) assets.getJSONObject(i).let { a ->
+                val id = a.getString("asset_id")
+                kept += listOf("$id.${a.optString("media_format")}", "$id.1024.json", "$id.8192.json")
+            }
+            for (file in entry.listFiles().orEmpty()) if (file.name !in kept) {
+                if (file.name == "work" || file.name.endsWith(".part") || file.name.endsWith(".tmp")) temporary += file else unused += file
+            }
+        }
+        temp?.listFiles()?.let { temporary += it }
+        return unused to temporary
+    }
 
     /** The stem or source file, with HTTP ranges: the media element asks for parts. */
     private fun stem(id: String, range: String?): Answer {
@@ -372,6 +460,16 @@ class LocalApi(
         JSONObject().put("error", JSONObject().put("code", code).put("message", message)).toString().byteInputStream())
 
     companion object {
+        /** analytics.clean_text: the given words (a title, a link; 3 characters or more) left out, secrets redacted,
+         *  at most 500 characters. A phone's paths hold no user name, so there is no home folder to hide. */
+        fun cleanText(text: String, also: List<String>): String {
+            var out = text
+            for (word in also.filter { it.length >= 3 }.sortedByDescending { it.length }) out = out.replace(word, "…", ignoreCase = true)
+            out = CREDENTIAL.replace(out) { "${it.groupValues[1]}=***" }
+            return BEARER.replace(out, "Bearer ***").take(500)
+        }
+        private val CREDENTIAL = Regex("(?i)\\b(password|passwd|token|secret|cookie|authorization|api[_-]?key|access[_-]?key)\\b(\\s*[:=]\\s*|\\s+)(?:bearer\\s+)?([^\\s,;]+)")
+        private val BEARER = Regex("(?i)\\bbearer\\s+[^\\s,;]+")
         const val JSON = "application/json"
         const val UPLOAD_LIMIT_MB = 500
         const val BATCH_LIMIT = 25 // the desktop's default

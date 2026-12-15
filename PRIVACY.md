@@ -17,7 +17,7 @@ The app asks before it sends anything, shows the exact text, and sends nothing i
 
 | When | What is sent |
 |---|---|
-| Once, after the installation | the app version and the system (Windows or macOS) |
+| Once, after the installation | the app version and the system (Windows, macOS or Android) |
 | When the setup fails (in the setup window) | the version, the system, the setup step and the error text |
 | «Send report» on a failed project | the version, the system, the stage that failed and the error text |
 

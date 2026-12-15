@@ -103,5 +103,13 @@ release. Steps, one commit each with its tests:
    Beats done (metronome, count-in, beat grid): the same 136 s song takes 100 s on the POCO (34 s decoding and
    resampling the source, 64 s beat_this) and 620 MB above the app's own; the desktop takes about 30 s.
 8. «Improve quality» (BS-RoFormer) only if a memory test on the POCO passes.
-9. Reports, storage clean-up, the model choice in Settings.
+9. Reports, storage clean-up, the model choice in Settings. Storage done: files no project lists, folders without a
+   project.json (untouched for a minute: an upload writes its file first), work folders, partial files and the app's
+   cache are counted and cleaned on confirmation, never while a separation or an analysis runs. Reports done on the
+   phone (the install question, «Send report», the desktop's cleaning of the error text, platform `android`); the
+   receiver accepts `android` in its code, its deployment waits for the author. The model choice needs a second model
+   (step 8), so Settings shows the one.
+8a. Step 8 estimate (2026-12-15), from the desktop's measurements: BS-RoFormer SW peaked at 4.4 GB for a 4.4-minute
+   song and ran 8.4x the song's length on the laptop; its float32 weights alone are 0.7 GB, and the POCO has about
+   1.4 GB free and runs htdemucs 5x slower than its length. The memory test is not run until the author decides.
 10. Release: signing, PRIVACY, THIRD_PARTY, store texts.

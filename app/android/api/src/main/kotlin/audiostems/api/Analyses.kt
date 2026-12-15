@@ -25,6 +25,8 @@ class Analyses(
     private val active = ConcurrentHashMap<String, JSONObject>()
     private val runner = Executors.newSingleThreadExecutor { Thread(it, "analysis").apply { isDaemon = true } }
 
+    fun busy() = active.isNotEmpty()
+
     /** {status, progress, result, error}: none, queued, running, done or failed. */
     fun state(id: String, kind: String): JSONObject = active["$id/$kind"]
         ?: store.dir(id)?.let { File(it, "$kind.json") }?.takeIf { it.isFile }?.let { JSONObject(it.readText()) }

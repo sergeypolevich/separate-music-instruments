@@ -3361,7 +3361,7 @@ const sendReportButton = document.querySelector("#send-report");
 const reportedProjects = new Set();
 
 function reportText(report) {
-  const system = { windows: "Windows", macos: "macOS" }[report.platform] || report.platform;
+  const system = { windows: "Windows", macos: "macOS", android: "Android" }[report.platform] || report.platform;
   const parts = [t("Only this is sent: version {version}, {system}.", { version: report.version, system })];
   if (report.stage) parts.push(t("Stage: {stage}.", { stage: report.stage }));
   if (report.message) parts.push(t("Error: {message}", { message: report.message }));

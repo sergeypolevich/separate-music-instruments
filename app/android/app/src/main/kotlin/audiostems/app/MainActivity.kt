@@ -49,12 +49,30 @@ class MainActivity : Activity() {
             analyses = Analyses(Projects.store(this), { file -> java.io.File.createTempFile("analysis", ".wav", cacheDir)
                 .also { f -> runCatching { decode(file, f) }.onFailure { f.delete(); throw it } } }, Projects.log(this),
                 { signal, progress -> BeatThis(assets.open("beat_this.onnx").use { it.readBytes() }).use { it.logits(signal, progress) } }),
+            version = BuildConfig.VERSION_CODE.toString(), sendReport = ::sendReport,
+            temp = cacheDir, models = { java.io.File(getExternalFilesDir(null), "htdemucs.safetensors").length() },
             saveExport = { wav, rate, name ->
                 Exports.save(this, wav, rate, name)
                 val text = translate("Saved to Music/Audio Stems: {name}").replace("{name}", name)
                 runOnUiThread { android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show() }
             })
     }
+    /** The desktop's send_report: one POST to the author's receiver (PRIVACY.md); an answer other than 2xx throws. */
+    private fun sendReport(report: org.json.JSONObject) {
+        val connection = java.net.URL(REPORT_URL).openConnection() as java.net.HttpURLConnection
+        try {
+            connection.requestMethod = "POST"
+            connection.connectTimeout = 15_000; connection.readTimeout = 15_000
+            connection.doOutput = true
+            connection.setRequestProperty("Content-Type", "application/json")
+            connection.setRequestProperty("User-Agent", "Audio-Stems")
+            connection.outputStream.use { it.write(report.toString().toByteArray()) }
+            if (connection.responseCode !in 200..299) throw java.io.IOException("the receiver answered ${connection.responseCode}")
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     // WebView does not hand request bodies to the app: an upload names the file, and the app reads the one picked;
     // files of one name (from different folders) wait in the order they were picked
     private val picks = ConcurrentHashMap<String, ConcurrentLinkedQueue<Uri>>()
@@ -284,6 +302,7 @@ class MainActivity : Activity() {
         // WebView drops request bodies before the app sees them: text bodies travel URL-encoded in a header instead
         private val BODY_ID = Regex("[0-9a-f-]{36}")
         // the plugins that work on the phone so far; the others join as their parts come (docs/ANDROID.md)
+        private const val REPORT_URL = "https://audio-stems-reports.sergey-polevich.workers.dev/v1/report" // analytics.REPORT_URL
         private val PLUGINS = setOf("zoom", "beat-grid", "trim", "eq", "chords", "tuner") // the manifests' order
         // WebView drops request bodies before the app sees them: text bodies travel URL-encoded in a header, binary
         // ones (a rendered WAV, not a picked File, which the app reads itself) through AudioStemsBodies, by an id
