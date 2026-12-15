@@ -58,7 +58,8 @@ app/tools/android_models — Python scripts that export and verify the models (r
   20 routes); the page's tests. The Gradle project reads `app/web` as its assets, nothing is copied.
 - **Rewritten in Kotlin:** what the Python server does for the page: the page in the user's language (`i18n.page`),
   projects, queue, storage, peaks, separation. Not ported: YouTube, updates, reports, the launcher.
-- **Ported to JS later:** chord detection (`chords.py`), so phones and the desktop share one implementation.
+- **Analysis in Kotlin:** chords (`chords.py` as `api/Chords.kt`) and beats (`beats.py` as `api/Beats.kt`, beat_this
+  as `engine/BeatThis.kt`), run in the background by `api/Analyses.kt`, each tested against the desktop's answers.
 - **No framework:** a plain WebView with the AndroidX asset loader does what Capacitor would, without Node tooling.
 - **Licenses:** Demucs code is MIT; its author writes that the weights' license is not clear (MusDB holds
   research-only data; `THIRD_PARTY.md`). So the project does not redistribute them: the APK carries only the
@@ -66,6 +67,9 @@ app/tools/android_models — Python scripts that export and verify the models (r
   the phone fetches the author's own `955717e8.safetensors` from Hugging Face (84 MB, pinned revision and SHA-256)
   and builds the network's constants from it, as the desktop fetches its weights. A model whose weights carry a
   clear license would remove the question for the store. GPL code (Stemo, demucs-android) is not copied.
+  beat_this's code and weights are MIT, so the APK carries the whole network: `beat_this.onnx` (41 MB, float16
+  weights), made into `app/src/main/assets/` by `tools/android_models/export_beat_this.py` before a build (`*.onnx` is
+  not in git; without it the beats fail with the desktop's message).
 
 ## Plan
 
@@ -96,6 +100,8 @@ release. Steps, one commit each with its tests:
    project data done; EQ, trim, zoom and tuner offered (MainActivity.PLUGINS); the others join with their analysis.
    Chords done: chords.py ported to Kotlin (api/Chords.kt, the same answers as the desktop's on a test signal), run
    by api/Analyses.kt; on the POCO a 136 s song takes 23 s, 19 of them decoding the two FLAC stems.
+   Beats done (metronome, count-in, beat grid): the same 136 s song takes 100 s on the POCO (34 s decoding and
+   resampling the source, 64 s beat_this) and 620 MB above the app's own; the desktop takes about 30 s.
 8. «Improve quality» (BS-RoFormer) only if a memory test on the POCO passes.
 9. Reports, storage clean-up, the model choice in Settings.
 10. Release: signing, PRIVACY, THIRD_PARTY, store texts.
