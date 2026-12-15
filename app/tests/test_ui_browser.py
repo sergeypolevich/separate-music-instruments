@@ -157,6 +157,7 @@ def test_v3_layout_search_navigation_and_mixer_in_browser(viewport):
     disk = {"unused": 40 * 2**20, "temp": 10 * 2**20, "busy": False}
     beats_polls = []
     upgrade_polls = []
+    upgrade_refusals = ["memory"]  # the first press is refused, as on a phone without the memory
     server_process = [1]  # what /api/v1/health answers; an installed update restarts the server as 2
     wav_bytes = _silent_wav()
 
@@ -260,6 +261,10 @@ def test_v3_layout_search_navigation_and_mixer_in_browser(viewport):
                     running_source.add("project-6")
                     projects[6].update(job_status="queued", progress=0.0)
                 self._json({"state": "cancelling"} if self.path.endswith("/cancel") else {"job_id": "job-6"})
+                return
+            if self.path.endswith("/upgrade") and upgrade_refusals:
+                upgrade_refusals.pop()
+                self._json({"error": {"code": "not_enough_memory", "message": "This phone has 4 GB of memory; improving the quality needs 8 GB"}}, 409)
                 return
             if self.path.endswith("/upgrade"):
                 upgrade_polls.append(self.path)
@@ -949,6 +954,12 @@ def test_v3_layout_search_navigation_and_mixer_in_browser(viewport):
                 lefts = page.evaluate("['.metronome-toggle', '.footer-upgrade', '.footer-speed'].map(s => document.querySelector(s).getBoundingClientRect().left)")
                 assert max(lefts) - min(lefts) <= 1, lefts
             assert upgrade.get_attribute("data-icon") == "sparkles"
+            upgrade.click()  # refused: told above the button for three seconds
+            message = page.locator(".upgrade-message")
+            message.wait_for(state="visible", timeout=5000)
+            assert message.text_content() == "This phone has 4 GB of memory; improving the quality needs 8 GB"
+            assert message.bounding_box()["y"] + message.bounding_box()["height"] <= upgrade.bounding_box()["y"]
+            message.wait_for(state="hidden", timeout=5000)
             page.keyboard.press("Home")
             page.keyboard.press("Space")
             page.wait_for_function(f"!{paused}")

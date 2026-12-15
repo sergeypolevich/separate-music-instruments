@@ -208,7 +208,10 @@ h1, h2, h3, p { margin-top: 0; }
 /* Two classes: a single one loses to the later .mixer-fader mark (100 of 200). */
 .mixer-fader.footer-fader { --mark: 50 / 100; width: min(200px, 40vw); }
 /* «Improve quality» sits midway between the metronome and the speed: equal free space on both sides. */
-.footer-upgrade { margin-inline: auto; }
+.upgrade-wrap { position: relative; display: inline-flex; margin-inline: auto; }
+.upgrade-wrap[hidden] { display: none; }
+/* Over the button, not in the row: the footer does not move when it shows. */
+.upgrade-message { position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 2; width: max-content; max-width: min(320px, 90vw); padding: 6px 10px; border-radius: 8px; background: var(--panel); border: 1px solid var(--danger); color: var(--danger); font-size: 13px; }
 /* Top padding: the 25/100/150 labels over the fader stay inside the block. */
 .footer-speed { display: inline-flex; align-items: center; gap: 10px; padding: 15px 8px 4px; border-radius: 8px; color: var(--text-soft); font-size: 12px; transition: --job-progress .3s linear; }
 /* While the stems are prepared for a speed change: a translucent fill, so it never looks frozen. */
@@ -436,7 +439,7 @@ button[aria-busy="true"] { cursor: progress; }
   .waveform-preview { height: 42px; }
   .playback-buttons { grid-auto-columns: 44px; gap: 5px; }
   .transport-button { height: 46px; font-size: 24px; }
-  .footer-upgrade { margin-inline: 0; }  /* wrapped under the metronome: left, like the other footer rows */
+  .upgrade-wrap { margin-inline: 0; }  /* wrapped under the metronome: left, like the other footer rows */
   /* No title: the tab above names the project, and the header keeps one line (buttons, timer). */
   #detail-title { display: none; }
   .project-detail > .detail-controls { align-self: start; height: 46px; }

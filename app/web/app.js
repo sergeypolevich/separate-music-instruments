@@ -1881,6 +1881,15 @@ async function setupProjectPlayback(assets, setupId, startOffset = 0, project = 
     upgradeButton.dataset.action = "upgrade";
     upgradeButton.innerHTML = `${iconSvg("sparkles")}<span></span>`;
     const upgradeText = upgradeButton.querySelector("span");
+    // A refused press (this phone lacks the memory, say) is told above the button, for three seconds.
+    const upgradeWrap = document.createElement("span");
+    upgradeWrap.className = "upgrade-wrap";
+    const upgradeMessage = document.createElement("span");
+    upgradeMessage.className = "upgrade-message";
+    upgradeMessage.setAttribute("role", "alert");
+    upgradeMessage.hidden = true;
+    upgradeWrap.append(upgradeMessage, upgradeButton);
+    let upgradeMessageTimer = 0;
     const upgradeCancel = document.createElement("button");  // only while the upgrade waits or runs
     upgradeCancel.type = "button";
     upgradeCancel.className = "icon-button upgrade-cancel";
@@ -1937,16 +1946,19 @@ async function setupProjectPlayback(assets, setupId, startOffset = 0, project = 
       try {
         await followSafely(await requestJson(`/api/v1/projects/${encodeURIComponent(projectId)}/upgrade`, { method: "POST" }));
       } catch (reason) {
-        error.textContent = reason.message;
+        upgradeMessage.textContent = reason.message;
+        upgradeMessage.hidden = false;
+        window.clearTimeout(upgradeMessageTimer);
+        upgradeMessageTimer = window.setTimeout(() => { upgradeMessage.hidden = true; }, 3000);
         upgradeButton.disabled = false;
       }
     });
     const upgrade = project.upgrade || { status: "none", best: false };
     showUpgrade(upgrade);
-    upgradeButton.hidden = !project.upgrade;
+    upgradeWrap.hidden = !project.upgrade;
     if (upgrade.status === "queued" || upgrade.status === "running") followSafely(upgrade);
 
-    footer.append(metronomeButton, bpmLabel, volumeWrap, upgradeButton, upgradeCancel, speedWrap);
+    footer.append(metronomeButton, bpmLabel, volumeWrap, upgradeWrap, upgradeCancel, speedWrap);
 
     const setMetronome = (on) => {
       metronomeOn = on;
