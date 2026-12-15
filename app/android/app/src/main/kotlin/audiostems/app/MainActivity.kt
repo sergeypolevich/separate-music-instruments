@@ -52,13 +52,16 @@ class MainActivity : Activity() {
                 .also { f -> runCatching { decode(file, f) }.onFailure { f.delete(); throw it } } }, Projects.log(this),
                 { signal, progress -> BeatThis(assets.open("beat_this.onnx").use { it.readBytes() }).use { it.logits(signal, progress) } }),
             version = BuildConfig.VERSION_CODE.toString(), sendReport = ::sendReport,
-            temp = cacheDir, models = { java.io.File(getExternalFilesDir(null), "htdemucs.safetensors").length() },
+            temp = cacheDir, models = { getExternalFilesDir(null)!!.listFiles { f -> f.isFile }!!.sumOf { it.length() } },
             saveExport = { wav, rate, name ->
                 Exports.save(this, wav, rate, name)
                 val text = translate("Saved to Music/Audio Stems: {name}").replace("{name}", name)
                 runOnUiThread { android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show() }
-            })
+            }, memory = ::totalMemory)
     }
+
+    private fun totalMemory() = getSystemService(android.app.ActivityManager::class.java)
+        .let { android.app.ActivityManager.MemoryInfo().also(it::getMemoryInfo).totalMem }
     /** The desktop's send_report: one POST to the author's receiver (PRIVACY.md); an answer other than 2xx throws. */
     private fun sendReport(report: org.json.JSONObject) {
         val connection = java.net.URL(REPORT_URL).openConnection() as java.net.HttpURLConnection
@@ -89,8 +92,7 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 0)
         if (savedInstanceState == null) Projects.log(this).write("app_started", mapOf("app_version" to packageManager.getPackageInfo(packageName, 0).versionName,
             "device" to "${Build.MANUFACTURER} ${Build.MODEL}", "soc" to (if (Build.VERSION.SDK_INT >= 31) Build.SOC_MODEL else null),
-            "android_sdk" to Build.VERSION.SDK_INT, "memory_mb" to getSystemService(android.app.ActivityManager::class.java).let {
-                android.app.ActivityManager.MemoryInfo().also(it::getMemoryInfo).totalMem / 1048576 }))
+            "android_sdk" to Build.VERSION.SDK_INT, "memory_mb" to totalMemory() / 1048576))
         Projects.separate(this)
         lowMemoryWarning()
         web = WebView(this)
@@ -249,7 +251,7 @@ class MainActivity : Activity() {
     /** Once: a phone under the 4 GB the network needs is told so (a «4 GB» phone reports about 3.6 GB). */
     private fun lowMemoryWarning() {
         val prefs = getSharedPreferences("app", MODE_PRIVATE)
-        val total = getSystemService(android.app.ActivityManager::class.java).let { android.app.ActivityManager.MemoryInfo().also(it::getMemoryInfo).totalMem }
+        val total = totalMemory()
         if (total >= LOW_MEMORY_BYTES || prefs.getBoolean("low_memory_warned", false)) return
         android.widget.Toast.makeText(this, translate("This phone has less than 4 GB of memory: separation may fail."), android.widget.Toast.LENGTH_LONG).show()
         prefs.edit().putBoolean("low_memory_warned", true).apply()

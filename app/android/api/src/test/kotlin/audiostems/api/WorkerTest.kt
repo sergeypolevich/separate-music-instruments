@@ -1,6 +1,7 @@
 package audiostems.api
 
 import audiostems.engine.Core
+import audiostems.engine.Roformer
 import audiostems.engine.Spectrogram.BINS
 import audiostems.engine.Spectrogram.FRAMES
 import audiostems.engine.Spectrogram.SEGMENT
@@ -50,6 +51,42 @@ class WorkerTest {
         val l = FloatArray(s.frames); val r = FloatArray(s.frames)
         s.read(0, s.frames, l, r, 0)
         l.indices.maxOf { maxOf(abs(l[it]), abs(r[it])) }
+    }
+
+    /** BS-RoFormer's masks of 1 + 0j: each of the six stems is the song. */
+    private val unit = { { _: FloatArray -> FloatArray(Roformer.STEMS * Roformer.FRAMES * Roformer.FEATURES) { i -> if (i % 2 == 0) 1f else 0f } } }
+
+    @Test
+    fun `an improvement replaces the four stems by BS-RoFormer's six, and a failed or cancelled one keeps them`() {
+        val id = queued()
+        Worker(store, decode, core).runNext()
+        val before = store.read(id)!!.getJSONArray("assets").let { a -> (0 until a.length()).map(a::getJSONObject) }.filter { it.getString("asset_type") == "stem" }
+        store.update(id) { it.put("upgrade_job", JSONObject().put("status", "queued")) }
+        assertTrue(Worker(store, decode, core, masks = { throw OutOfMemoryError() }).runNext())
+        assertEquals("failed", store.read(id)!!.getJSONObject("upgrade_job").getString("status"))
+        assertEquals(before.toString(), store.read(id)!!.getJSONArray("assets").let { a -> (0 until a.length()).map(a::getJSONObject) }
+            .filter { it.getString("asset_type") == "stem" }.toString())
+
+        store.update(id) { it.put("upgrade_job", JSONObject().put("status", "queued")) }
+        var progress = 0.0
+        assertTrue(Worker(store, decode, core, log = EventLog(logFile), masks = unit).also {
+            assertEquals(id, it.nextUpgrade()!!.getString("project_id"))
+        }.runNext())
+        val project = store.read(id)!!
+        assertEquals("done", project.getJSONObject("upgrade_job").getString("status"))
+        assertEquals("bs_roformer_sw", project.getJSONObject("job").getJSONObject("separation_options").getString("model_name"))
+        val stems = (0 until project.getJSONArray("assets").length()).map(project.getJSONArray("assets")::getJSONObject).filter { it.getString("asset_type") == "stem" }
+        assertEquals(listOf("vocals", "drums", "bass", "guitar", "piano", "other"), stems.map { it.getString("stem_name") })
+        // six equal stems of the song (peak 0.5): one gain keeps them at the song's level
+        assertEquals(0.5f, peak(File(store.dir(id), "${stems[3].getString("asset_id")}.wav")), 2e-3f)
+        for (old in before) assertTrue(store.dir(id)!!.listFiles()!!.none { it.name.startsWith(old.getString("asset_id")) })
+        assertEquals("upgrade_completed", events().last().getString("event"))
+        assertFalse(Worker(store, decode, core, masks = unit).runNext())
+
+        store.update(id) { it.put("upgrade_job", JSONObject().put("status", "queued")).getJSONObject("job").remove("separation_options") }
+        Worker(store, decode, core, masks = { { f -> store.update(id) { it.getJSONObject("upgrade_job").put("cancel_requested", true) }; unit()(f) } }).runNext()
+        assertNull(store.read(id)!!.opt("upgrade_job"))
+        assertEquals(6, store.read(id)!!.getJSONArray("assets").let { a -> (0 until a.length()).count { a.getJSONObject(it).getString("asset_type") == "stem" } })
     }
 
     @Test

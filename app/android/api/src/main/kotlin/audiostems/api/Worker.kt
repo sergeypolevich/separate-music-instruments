@@ -2,6 +2,7 @@ package audiostems.api
 
 import audiostems.engine.Core
 import audiostems.engine.Resampled
+import audiostems.engine.Roformer
 import audiostems.engine.Separator
 import audiostems.engine.WavSource
 import audiostems.engine.WavStemSink
@@ -24,6 +25,8 @@ import kotlin.math.pow
  * stored 16-bit WAV stem into FLAC (the second file); without it, or should it fail, the stem stays WAV. [model] is
  * fetched before the first separation needs it. While [hot] (the phone reports severe heat) the separation waits
  * between chunks, with `paused` in the project, and still stops when cancelled.
+ * «Improve quality» (the desktop's upgrade_project) runs once no separation waits: the source separated again by
+ * BS-RoFormer SW ([masks], its checkpoint [upgradeModel] fetched first) into six stems that replace the project's.
  */
 /** A YouTube song's audio: the project, its folder and a progress callback (which throws when the user cancels). */
 typealias Fetch = (project: JSONObject, folder: File, progress: (Double) -> Unit) -> Worker.Fetched
@@ -40,6 +43,8 @@ class Worker(
     private val coolMillis: Long = 10_000,
     private val fetch: Fetch? = null,
     private val retryDelays: List<Long> = listOf(3_000, 6_000),
+    private val upgradeModel: ModelFile? = null,
+    private val masks: (() -> (FloatArray) -> FloatArray)? = null,
 ) {
     /** A YouTube song's audio, from [fetch]: its video id, title and file (source.<ext> in the project's folder). */
     class Fetched(val sourceId: String, val title: String, val file: File)
@@ -64,11 +69,16 @@ class Worker(
             if (project.optBoolean("cancel_requested")) finish(id, "cancelled", null)
             else store.update(id) { it.getJSONObject("job").put("status", "queued").put("current_stage", JSONObject.NULL); it.put("progress", 0.0) }
         }
+        for (project in store.all().filter { it.optJSONObject("upgrade_job")?.optString("status") == "running" }) {
+            val id = project.getString("project_id")
+            if (project.getJSONObject("upgrade_job").optBoolean("cancel_requested")) store.update(id) { it.remove("upgrade_job") }
+            else store.update(id) { it.put("upgrade_job", JSONObject().put("status", "queued").put("progress", 0.0)) }
+        }
     }
 
     /** Separates the next queued project; false when none waits. */
     fun runNext(): Boolean {
-        val project = store.nextQueued() ?: return false.also { release() }
+        val project = store.nextQueued() ?: return nextUpgrade()?.let { upgrade(it); true } ?: false.also { release() }
         if (!project.has("source")) return true.also { download(project) }
         val id = project.getString("project_id")
         val dir = store.dir(id)!!
@@ -147,46 +157,64 @@ class Worker(
         }
     }
 
-    private fun separate(id: String, source: File, work: File, stats: MutableMap<String, Any?>): Map<String, File> {
-        val raw = File(work, "decoded.wav")
-        val decoding = System.nanoTime()
-        val rate = try {
-            decode(source, raw)
-        } catch (e: Exception) {
-            onError(e)
-            stats["error_type"] = e.javaClass.name
-            stats["exception"] = e.stackTraceToString().take(4000)
-            throw if (store.root.usableSpace < MIN_FREE_BYTES) Failed(DISK_FULL) else Failed("Audio could not be decoded for separation")
-        }
-        WavSource(raw).use { wav ->
-            val input = if (rate == RATE) wav else Resampled(wav, wav.frames, rate, RATE)
-            val frames = if (input is Resampled) input.length else wav.frames
-            store.update(id) { it.put("audio_seconds", frames.toDouble() / RATE) }
-            stats["decode_seconds"] = seconds(decoding)
-            stats["sample_rate"] = rate
-            stats["audio_seconds"] = frames.toDouble() / RATE
-            // shortcut: the model's download (once, a few minutes) cannot be cancelled; check cancel_requested in it if users ask
-            val fetching = System.nanoTime()
-            try {
-                model?.ensure()
-            } catch (e: java.io.IOException) {
-                onError(e)
-                stats["error_type"] = e.javaClass.name
-                stats["exception"] = e.stackTraceToString().take(4000)
-                throw Failed(when (e) {
-                    is ModelFile.Corrupt -> "Model weights failed the integrity check"
-                    is ModelFile.NoSpace -> DISK_FULL
-                    else -> if (store.root.usableSpace < MIN_FREE_BYTES) DISK_FULL else "Model weights could not be downloaded"
-                })
+    /** The next project whose quality improvement waits. */
+    fun nextUpgrade(): JSONObject? = store.all().firstOrNull { it.optJSONObject("upgrade_job")?.optString("status") == "queued" }
+
+    private fun upgrade(project: JSONObject) {
+        release() // htdemucs's memory back before BS-RoFormer's
+        val id = project.getString("project_id")
+        val dir = store.dir(id)!!
+        val work = File(dir, "work").apply { deleteRecursively(); mkdirs() }
+        store.update(id) { it.put("upgrade_job", JSONObject().put("status", "running").put("progress", 0.0).put("started_at", Instant.now().toString())) }
+        val source = File(dir, project.getString("source"))
+        val started = System.nanoTime()
+        val stats = mutableMapOf<String, Any?>("job_id" to project.getJSONObject("job").getString("job_id"), "model_name" to UPGRADE_MODEL)
+        log?.write("upgrade_started", stats)
+        val cancelled = { store.read(id)?.optJSONObject("upgrade_job")?.optBoolean("cancel_requested") != false }
+        try {
+            val stems = decoded(id, source, work, stats) { input, frames ->
+                fetched(upgradeModel, stats)
+                val network = masks!!()
+                try {
+                    WavStemSink(work, Roformer.NAMES).use { sink ->
+                        Roformer(network).separate(frames, input, sink) { done ->
+                            coolDown(id, stats, cancelled)
+                            if (cancelled()) throw Cancelled()
+                            store.update(id) { it.getJSONObject("upgrade_job").put("progress", done) }
+                        }
+                    }
+                } finally {
+                    (network as? AutoCloseable)?.close()
+                }
+                Roformer.NAMES.associateWith { File(work, "$it.wav") }
             }
-            stats["model_seconds"] = seconds(fetching)
+            store(id, dir, stems, stats, UPGRADE_ORDER)
+            store.update(id) { it.put("upgrade_job", JSONObject().put("status", "done").put("progress", 1.0)) } // the page reopens the project
+            log?.write("upgrade_completed", done(stats, started))
+        } catch (_: Cancelled) {
+            store.update(id) { it.remove("upgrade_job") }
+            log?.write("upgrade_cancelled", done(stats, started))
+        } catch (e: Throwable) { // out of memory too: the project keeps its stems
+            onError(e)
+            val message = (e as? Failed)?.message ?: if (store.root.usableSpace < MIN_FREE_BYTES) DISK_FULL else "The separation failed."
+            store.update(id) { it.put("upgrade_job", JSONObject().put("status", "failed").put("progress", 0.0).put("error", message)) }
+            log?.write("upgrade_failed", done(stats, started) + mapOf("error_type" to e.javaClass.name,
+                "exception" to e.stackTraceToString().take(4000)), "ERROR", message)
+        } finally {
+            work.deleteRecursively()
+        }
+    }
+
+    private fun separate(id: String, source: File, work: File, stats: MutableMap<String, Any?>): Map<String, File> =
+        decoded(id, source, work, stats) { input, frames ->
+            fetched(model, stats)
             val building = System.nanoTime()
             val network = network ?: core().also { network = it; stats["network_seconds"] = seconds(building) }
             val separating = System.nanoTime()
             try {
                 WavStemSink(work, NETWORK_ORDER).use { sink ->
                     Separator(network).separate(frames, input, sink) { done ->
-                        coolDown(id, stats)
+                        coolDown(id, stats) { store.read(id)?.optBoolean("cancel_requested") != false }
                         val project = store.read(id)
                         if (project == null || project.optBoolean("cancel_requested")) throw Cancelled()
                         store.update(id) { it.put("progress", done) }
@@ -198,19 +226,58 @@ class Worker(
             } finally {
                 stats["separate_seconds"] = seconds(separating)
             }
+            NETWORK_ORDER.associateWith { File(work, "$it.wav") }
         }
-        raw.delete()
-        return NETWORK_ORDER.associateWith { File(work, "$it.wav") }
+
+    /** The source decoded into work/decoded.wav (deleted after [use]) and read at 44.1 kHz. */
+    private fun <T> decoded(id: String, source: File, work: File, stats: MutableMap<String, Any?>, use: (audiostems.engine.Source, Int) -> T): T {
+        val raw = File(work, "decoded.wav")
+        val decoding = System.nanoTime()
+        val rate = try {
+            decode(source, raw)
+        } catch (e: Exception) {
+            onError(e)
+            stats["error_type"] = e.javaClass.name
+            stats["exception"] = e.stackTraceToString().take(4000)
+            throw if (store.root.usableSpace < MIN_FREE_BYTES) Failed(DISK_FULL) else Failed("Audio could not be decoded for separation")
+        }
+        return WavSource(raw).use { wav ->
+            val input = if (rate == RATE) wav else Resampled(wav, wav.frames, rate, RATE)
+            val frames = if (input is Resampled) input.length else wav.frames
+            store.update(id) { it.put("audio_seconds", frames.toDouble() / RATE) }
+            stats["decode_seconds"] = seconds(decoding)
+            stats["sample_rate"] = rate
+            stats["audio_seconds"] = frames.toDouble() / RATE
+            use(input, frames)
+        }.also { raw.delete() }
     }
 
-    private fun coolDown(id: String, stats: MutableMap<String, Any?>) {
+    // shortcut: the model's download (once, a few minutes) cannot be cancelled; check cancel_requested in it if users ask
+    private fun fetched(model: ModelFile?, stats: MutableMap<String, Any?>) {
+        val fetching = System.nanoTime()
+        try {
+            model?.ensure()
+        } catch (e: java.io.IOException) {
+            onError(e)
+            stats["error_type"] = e.javaClass.name
+            stats["exception"] = e.stackTraceToString().take(4000)
+            throw Failed(when (e) {
+                is ModelFile.Corrupt -> "Model weights failed the integrity check"
+                is ModelFile.NoSpace -> DISK_FULL
+                else -> if (store.root.usableSpace < MIN_FREE_BYTES) DISK_FULL else "Model weights could not be downloaded"
+            })
+        }
+        stats["model_seconds"] = seconds(fetching)
+    }
+
+    private fun coolDown(id: String, stats: MutableMap<String, Any?>, cancelled: () -> Boolean) {
         if (!hot()) return
         val pausing = System.nanoTime()
         store.update(id) { it.put("paused", true) }
         log?.write("separation_paused", mapOf("job_id" to stats["job_id"], "reason" to "thermal"))
         try {
             while (hot()) {
-                if (store.read(id)?.optBoolean("cancel_requested") != false) throw Cancelled()
+                if (cancelled()) throw Cancelled()
                 Thread.sleep(coolMillis)
             }
         } finally {
@@ -219,14 +286,15 @@ class Worker(
         }
     }
 
-    /** As the desktop's save_stems, music_start and waveform_data; the stems end as 16-bit FLAC. */
-    private fun store(id: String, dir: File, floats: Map<String, File>, stats: MutableMap<String, Any?>) {
+    /** As the desktop's save_stems, music_start and waveform_data; the stems end as 16-bit FLAC. An upgrade's
+     *  stems ([order] of six) replace the project's, whose files go after. */
+    private fun store(id: String, dir: File, floats: Map<String, File>, stats: MutableMap<String, Any?>, order: List<String> = PAGE_ORDER) {
         var at = System.nanoTime()
         fun lap(key: String) { stats[key] = seconds(at); at = System.nanoTime() } // the parts of store_seconds
         val peak = floats.values.maxOf { peak(it) }
         val gain = if (peak > 0) minOf(1f, 0.999f / peak) else 1f
         lap("store_gain_seconds")
-        val assets = PAGE_ORDER.map { name ->
+        val assets = order.map { name ->
             val asset = UUID.randomUUID().toString()
             val target = File(dir, "$asset.wav")
             val partial = File(dir, "$asset.wav.part")
@@ -262,13 +330,21 @@ class Worker(
             stems.put(JSONObject().put("asset_id", file.nameWithoutExtension).put("asset_type", "stem").put("stem_name", pair.first)
                 .put("media_format", file.extension).put("byte_size", file.length()).put("available", true))
         }
+        val upgrade = order != PAGE_ORDER
+        val old = mutableListOf<String>()
         store.update(id) {
             val all = it.getJSONArray("assets")
+            var freed = 0L
+            if (upgrade) for (i in all.length() - 1 downTo 0) all.getJSONObject(i).takeIf { a -> a.getString("asset_type") == "stem" }?.let { a ->
+                old += a.getString("asset_id"); freed += a.optLong("byte_size"); all.remove(i)
+            }
             for (i in 0 until stems.length()) all.put(stems.get(i))
-            it.put("start_seconds", start).put("disk_bytes", it.optLong("disk_bytes") + stored.sumOf { file -> file!!.length() })
+            it.put("start_seconds", start).put("disk_bytes", it.optLong("disk_bytes") - freed + stored.sumOf { file -> file!!.length() })
             it.getJSONObject("job").put("status", "completed").put("current_stage", "separation")
+            if (upgrade) it.getJSONObject("job").put("separation_options", JSONObject().put("model_name", UPGRADE_MODEL))
             it.put("progress", 1.0).remove("cancel_requested")
         }
+        dir.listFiles { f -> old.any { asset -> f.name.startsWith("$asset.") } }?.forEach { it.delete() }
     }
 
     /** The WAV as FLAC, or null (the WAV stays) when the encoder fails: a stem in the larger file beats a lost run. */
@@ -328,6 +404,8 @@ class Worker(
         private const val DISK_FULL = "Not enough disk space. Free some space and start the separation again."
         private val NETWORK_ORDER = listOf("drums", "bass", "other", "vocals") // htdemucs's sources
         private val PAGE_ORDER = listOf("vocals", "drums", "bass", "other") // as the desktop lists them
+        private val UPGRADE_ORDER = listOf("vocals", "drums", "bass", "guitar", "piano", "other")
+        private const val UPGRADE_MODEL = LocalApi.UPGRADE_MODEL
 
         /** storage.music_start: the first sample above -50 dB in any stem (within 120 s), less 20 ms. */
         fun musicStart(files: List<File>): Double {

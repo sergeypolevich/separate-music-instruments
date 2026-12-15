@@ -56,3 +56,22 @@ class OrtCore private constructor(open: (OrtEnvironment) -> OrtSession, private 
         }
     }
 }
+
+/** BS-RoFormer's network (tools/android_models/export_bs_roformer.py) in ONNX Runtime: a window's features to its
+ *  six stems' masks, as [Roformer] takes them; its weights built from the checkpoint as [OrtCore.withWeights] does. */
+class OrtMasks(graph: ByteArray, weights: Map<String, Weights.Constant>, options: OrtSession.SessionOptions = OrtCore.options()) :
+    (FloatArray) -> FloatArray, AutoCloseable {
+    private val environment = OrtEnvironment.getEnvironment()
+    private val tensors = weights.mapValues { (_, c) -> OnnxTensor.createTensor(environment, c.values, c.shape) }
+    private val session = environment.createSession(graph, options.apply { addExternalInitializers(tensors) })
+
+    override fun invoke(features: FloatArray): FloatArray =
+        OnnxTensor.createTensor(environment, FloatBuffer.wrap(features), longArrayOf(1, Roformer.FRAMES.toLong(), Roformer.FEATURES.toLong())).use { input ->
+            session.run(mapOf("features" to input)).use { (it.get(0) as OnnxTensor).floatBuffer.let { b -> FloatArray(b.remaining()).also(b::get) } }
+        }
+
+    override fun close() {
+        session.close()
+        tensors.values.forEach { it.close() }
+    }
+}
