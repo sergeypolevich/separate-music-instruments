@@ -701,7 +701,9 @@ left with a thermal pause, «Save the mix as FLAC» and «Share stems», lock-sc
 and links (`android/youtube`, left out with `-Pyoutube=false`), the plugin store, then:
 
 - **Chords** (`api/Chords.kt`, `api/Analyses.kt`): chords.py in Kotlin, same answers as the desktop's on a test signal
-  at 22.05 and 44.1 kHz; on the POCO a 136 s song took 23 s (19 s decoding two FLAC stems, 3.5 s detecting).
+  at 22.05 and 44.1 kHz; on the POCO a 136 s song took 23 s (19 s decoding two FLAC stems, 3.5 s detecting), 17 s
+  once the stems decode in parallel (Android's own FLAC decoding is about 6 of the 10 s a stem takes; a
+  non-debuggable build is only 10% faster, so the decoder loop stays).
 - **Beats** (`engine/BeatThis.kt`, `api/Beats.kt`, `tools/android_models/export_beat_this.py`): beat_this exported to
   ONNX with float16 weights (41 MB in the APK, not in git), the log-mel, chunks and peaks in Kotlin (mel within 0.0003
   of beat_this's, logits within 0.002), beats.py ported line by line (two synthetic songs give the desktop's beats,
@@ -709,13 +711,16 @@ and links (`android/youtube`, left out with `-Pyoutube=false`), the plugin store
   974 MB peak with the arena off (1.5 GB with ONNX Runtime's defaults); metronome, count-in and the beat grid work.
 - **Storage clean-up and reports**: leftovers counted and cleaned on confirmation (never while a separation or an
   analysis runs; a folder changed within the minute is left, an upload may be writing it); the install question and
-  «Send report» with the desktop's cleaning. The receiver's code accepts `android` (`node --test tests/test_receiver.mjs`:
-  3 passed); its deployment waits for the author, until then a phone's report fails with «could not be sent».
+  «Send report» with the desktop's cleaning. The receiver accepts `android` (`node --test tests/test_receiver.mjs`:
+  3 passed), deployed on 2026-12-15 (checked with a request rejected after the platform check, so nothing was stored).
 - **Practice**: the plugin's files routes (takes within storage_mb, removed with the plugin) and the microphone
   (RECORD_AUDIO asked when recording starts). Android's question appeared on the POCO; a recorded take is not checked
   yet (HyperOS blocks adb taps and `pm grant`).
 - **Not done:** «Improve quality» (step 8: by the desktop's measurements, 4.4 GB and 8.4x the song's length, it would
-  not fit the POCO; the memory test waits for the author's decision); signing and store texts.
-- **Tests:** `:api:test` 33 passed, `:engine:test` passed (the beat_this model test with
+  not fit the POCO; the memory test waits for the author's decision); the release key and the Play Console (the
+  author's). Ready for them: release signing from `android/keystore.properties` (checked with a throwaway key:
+  `assembleRelease -Pyoutube=false` 122 MB, `bundleRelease` 69 MB) and the store listing in 26 languages with the
+  Play Console answers (`docs/ANDROID_STORE.md`).
+- **Tests:** `:api:test` 34 passed (with the parallel decoding's clean-up test), `:engine:test` passed (the beat_this model test with
   `AUDIO_STEMS_ANDROID_MODELS` pointing at the export), `test_receiver.mjs` 3 passed. `tests/test_reports.py` and
   `tests/test_reports_browser.py`: 6 passed after the one-word change in `reportText` (Android's name).
