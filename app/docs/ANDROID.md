@@ -99,7 +99,8 @@ release. Steps, one commit each with its tests:
 7. Plugins: their store and routes, chords, beat_this on the phone, metronome and grid. Store, settings and
    project data done; EQ, trim, zoom and tuner offered (MainActivity.PLUGINS); the others join with their analysis.
    Chords done: chords.py ported to Kotlin (api/Chords.kt, the same answers as the desktop's on a test signal), run
-   by api/Analyses.kt; on the POCO a 136 s song takes 23 s, 19 of them decoding the two FLAC stems.
+   by api/Analyses.kt; on the POCO a 136 s song takes 17 s, 14 of them reading the two FLAC stems, decoded in
+   parallel (Android's own FLAC decoding is about 6 of the 10 s each stem takes; a non-debuggable build is only 10% faster).
    Beats done (metronome, count-in, beat grid): the same 136 s song takes 100 s on the POCO (34 s decoding and
    resampling the source, 64 s beat_this) and 620 MB above the app's own; the desktop takes about 30 s.
 8. «Improve quality» (BS-RoFormer) only if a memory test on the POCO passes.
@@ -107,7 +108,7 @@ release. Steps, one commit each with its tests:
    project.json (untouched for a minute: an upload writes its file first), work folders, partial files and the app's
    cache are counted and cleaned on confirmation, never while a separation or an analysis runs. Reports done on the
    phone (the install question, «Send report», the desktop's cleaning of the error text, platform `android`); the
-   receiver accepts `android` in its code, its deployment waits for the author. The model choice needs a second model
+   receiver accepts `android`, deployed on 2026-12-15. The model choice needs a second model
    (step 8), so Settings shows the one.
 8a. Step 8 estimate (2026-12-15), from the desktop's measurements: BS-RoFormer SW peaked at 4.4 GB for a 4.4-minute
    song and ran 8.4x the song's length on the laptop; its float32 weights alone are 0.7 GB, and the POCO has about

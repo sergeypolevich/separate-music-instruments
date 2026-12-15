@@ -9,6 +9,7 @@ import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 class ChordsTest {
     // C, A minor and G major triads, 4 s each, then 2 s of silence: chords.py's answers for this signal.
@@ -50,5 +51,20 @@ class ChordsTest {
         assertEquals(listOf("C" to 0.0, "Am" to 3.0, "G" to 7.0), (0 until chords.length()).map { chords.getJSONObject(it).let { c -> c.getString("chord") to c.getDouble("start") } })
         assertEquals(200, api.handle("POST", "/api/v1/projects/$id/chords").status) // done: not analysed again
         assertEquals(404, api.handle("GET", "/api/v1/projects/00000000-0000-0000-0000-00000000000b/chords").status)
+    }
+
+    @Test
+    fun `stems decode in parallel and their decoded copies are deleted when one fails`() {
+        val dir = Files.createTempDirectory("stems").toFile()
+        val stems = listOf("a", "b").map { name -> File(dir, "$name.wav").also { f -> song(44100).let { WavWriter(f).use { w -> w.write(it, it, it.size) } } } }
+        val copies = Files.createTempDirectory("copies").toFile()
+        val analyses = Analyses(ProjectStore(dir), decoded = { stem ->
+            if (stem.name == "b.wav") throw java.io.IOException("cannot decode")
+            stem.copyTo(File(copies, stem.name))
+        })
+        assertFailsWith<Exception> { analyses.chords(stems, 0.0, emptyList()) {} }
+        assertEquals(emptyList(), copies.list()!!.toList())
+        assertEquals(listOf("C", "Am", "G"), analyses.chords(stems.take(1), 0.0, emptyList()) {}.getJSONArray("chords").let { c -> (0 until c.length()).map { c.getJSONObject(it).getString("chord") } })
+        assertEquals(emptyList(), copies.list()!!.toList())
     }
 }

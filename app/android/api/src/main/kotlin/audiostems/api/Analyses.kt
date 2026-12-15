@@ -6,6 +6,7 @@ import audiostems.engine.WavSource
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
@@ -89,10 +90,11 @@ class Analyses(
     fun chords(stems: List<File>, start: Double, beats: List<Double>, progress: (Double) -> Unit): JSONObject {
         val started = System.nanoTime()
         var mix = FloatArray(0)
-        for ((i, stem) in stems.withIndex()) {
-            val wav = decoded(stem)
-            try {
-                WavSource(wav).use { source ->
+        // In parallel: decoding a FLAC stem is most of the time and takes one core.
+        val wavs = stems.map { CompletableFuture.supplyAsync { decoded(it) } }
+        try {
+            for (i in stems.indices) {
+                WavSource(wavs[i].join()).use { source ->
                     require(source.rate == 44100) { "stems are stored at 44.1 kHz" }
                     if (source.frames > mix.size) mix = mix.copyOf(source.frames)
                     val left = FloatArray(CHUNK)
@@ -103,10 +105,10 @@ class Analyses(
                         for (k in 0 until n) mix[at + k] += (left[k] + right[k]) / 2
                     }
                 }
-            } finally {
-                if (wav != stem) wav.delete()
+                progress(0.8 * (i + 1) / stems.size)
             }
-            progress(0.8 * (i + 1) / stems.size)
+        } finally {
+            for ((i, wav) in wavs.withIndex()) runCatching { wav.join() }.getOrNull()?.takeIf { it != stems[i] }?.delete()
         }
         val read = System.nanoTime()
         val found = Chords.detect(mix, beats.map { it + start })
