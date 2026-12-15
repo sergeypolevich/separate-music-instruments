@@ -2,7 +2,6 @@ package audiostems.engine
 
 import kotlin.math.PI
 import kotlin.math.cos
-import kotlin.math.sin
 import kotlin.math.sqrt
 
 /** HTDemucs's STFT and its inverse, as `spec` and `ispec` in tools/android_models/export_htdemucs.py. */
@@ -16,43 +15,11 @@ object Spectrogram {
     private const val ALL_FRAMES = FRAMES + 4 // the model keeps frames 2 until FRAMES + 2
 
     private val window = DoubleArray(NFFT) { 0.5 - 0.5 * cos(2 * PI * it / NFFT) } // periodic Hann
-    private val cosTable = DoubleArray(NFFT / 2) { cos(-2 * PI * it / NFFT) }
-    private val sinTable = DoubleArray(NFFT / 2) { sin(-2 * PI * it / NFFT) }
-    private val bitReversed = IntArray(NFFT).also { table ->
-        val bits = Integer.numberOfTrailingZeros(NFFT)
-        for (i in 0 until NFFT) table[i] = Integer.reverse(i) ushr (32 - bits)
-    }
+    private val transform = Fft(NFFT)
 
     // The window's overlapped energy over the inverse's output, as torch.istft divides by it.
     private val envelope = DoubleArray(NFFT + HOP * (ALL_FRAMES - 1)).also { e ->
         for (f in 0 until ALL_FRAMES) for (i in 0 until NFFT) e[f * HOP + i] += window[i] * window[i]
-    }
-
-    /** In-place radix-2 FFT; [inverse] runs it with the opposite sign and no 1/n. */
-    private fun fft(re: DoubleArray, im: DoubleArray, inverse: Boolean) {
-        for (i in 0 until NFFT) {
-            val j = bitReversed[i]
-            if (j > i) {
-                re[i] = re[j].also { re[j] = re[i] }
-                im[i] = im[j].also { im[j] = im[i] }
-            }
-        }
-        var size = 2
-        while (size <= NFFT) {
-            val half = size / 2
-            val step = NFFT / size
-            for (start in 0 until NFFT step size) for (k in 0 until half) {
-                val c = cosTable[k * step]
-                val s = if (inverse) -sinTable[k * step] else sinTable[k * step]
-                val a = start + k
-                val b = a + half
-                val tr = re[b] * c - im[b] * s
-                val ti = re[b] * s + im[b] * c
-                re[b] = re[a] - tr; im[b] = im[a] - ti
-                re[a] += tr; im[a] += ti
-            }
-            size *= 2
-        }
     }
 
     /** numpy's `mode="reflect"`: the edge sample is not repeated. */
@@ -77,7 +44,7 @@ object Spectrogram {
                     re[i] = x[reflect(inPadded - PAD, SEGMENT)] * window[i]
                     im[i] = 0.0
                 }
-                fft(re, im, inverse = false)
+                transform.run(re, im, inverse = false)
                 for (bin in 0 until BINS) {
                     out[((channel * 2) * BINS + bin) * FRAMES + frame] = (re[bin] * scale).toFloat()
                     out[((channel * 2 + 1) * BINS + bin) * FRAMES + frame] = (im[bin] * scale).toFloat()
@@ -105,7 +72,7 @@ object Spectrogram {
                     re[bin] = r; im[bin] = i
                     if (bin in 1 until BINS) { re[NFFT - bin] = r; im[NFFT - bin] = -i }
                 }
-                fft(re, im, inverse = true)
+                transform.run(re, im, inverse = true)
                 val start = frame * HOP - NFFT / 2 // the frame in the output, before stft's centring is cut
                 for (i in 0 until NFFT) {
                     val at = start + i
