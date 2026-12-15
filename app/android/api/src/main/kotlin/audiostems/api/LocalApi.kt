@@ -62,6 +62,8 @@ class LocalApi(
             method == "GET" && path == "/api/v1/plugins" -> json(JSONArray(catalog().map { plugin(it) }))
             parts[0] == "plugins" && parts.size in 2..3 -> pluginRoute(method, parts, body)
             parts.size == 4 && parts[0] == "projects" && parts[2] == "plugins" -> pluginData(method, parts[1], parts[3], body)
+            parts.size in 5..6 && parts[0] == "projects" && parts[2] == "plugins" && parts[4] == "files" ->
+                header("X-Body-File")?.let(bodies).let { file -> try { pluginFiles(method, parts[1], parts[3], parts.getOrNull(5), file) } finally { file?.delete() } }
             method == "GET" && path == "/api/v1/models" -> json(JSONArray().put(MODEL))
             method == "GET" && path == "/api/v1/storage" -> json(storage())
             method == "POST" && path == "/api/v1/storage/cleanup" -> when {
@@ -160,7 +162,7 @@ class LocalApi(
             }
             action == null && method == "DELETE" -> {
                 plugins { it.remove(id) }
-                store.all().forEach { p -> store.dir(p.getString("project_id"))?.let { File(it, "plugins/$id.json").delete() } }
+                store.all().forEach { p -> store.dir(p.getString("project_id"))?.let { File(it, "plugins/$id.json").delete(); File(it, "plugins/$id").deleteRecursively() } }
                 empty()
             }
             action == "settings" && method == "PUT" -> {
@@ -191,6 +193,36 @@ class LocalApi(
                 if (data.toString().length > PLUGIN_DATA_BYTES) return error(413, "too_large", "The plugin data is too large")
                 file.parentFile.mkdirs()
                 File(dir, "plugins/$id.json.tmp").apply { writeText(data.toString()) }.let { if (!it.renameTo(file)) { file.delete(); it.renameTo(file) } }
+                empty()
+            }
+            else -> missing("Not found")
+        }
+    }
+
+    /** A plugin's files for a project (the desktop's version 24: Practice's takes), up to its manifest's storage_mb in
+     *  all, in <project>/plugins/<id>/; names as the desktop's (lowercase, digits, - and _, one extension). */
+    private fun pluginFiles(method: String, projectId: String, id: String, name: String?, body: File?): Answer {
+        val manifest = catalog().firstOrNull { it.getString("id") == id } ?: return missing("Plugin not found")
+        val dir = store.read(projectId)?.let { store.dir(projectId) } ?: return missing("Project not found")
+        if (!plugins().has(id)) return error(409, "plugin_not_installed", "The plugin is not installed")
+        val limit = manifest.optLong("storage_mb") * 1024 * 1024
+        if (limit == 0L) return error(409, "no_storage", "The plugin keeps no files")
+        val folder = File(dir, "plugins/$id")
+        val files = folder.listFiles { f -> f.isFile && !f.name.startsWith(".") }.orEmpty().sortedBy { it.name }
+        if (name == null) return if (method == "GET") json(JSONObject().put("limit_bytes", limit)
+            .put("files", JSONArray(files.map { JSONObject().put("name", it.name).put("bytes", it.length()) }))) else missing("Not found")
+        if (!PLUGIN_FILE.matches(name)) return error(400, "invalid_name", "Invalid file name")
+        val file = File(folder, name)
+        return when (method) {
+            "GET" -> if (file.isFile) Answer(200, TYPES[file.extension] ?: "application/octet-stream", file.inputStream()) else missing("File not found")
+            "DELETE" -> { file.delete(); empty() }
+            "PUT" -> {
+                val size = body?.length() ?: 0L
+                if (files.filter { it.name != name }.sumOf { it.length() } + size > limit) return error(413, "too_large", "The plugin's files would take more than its space")
+                folder.mkdirs()
+                val partial = File(folder, ".$name.part")
+                if (body != null) body.copyTo(partial, overwrite = true) else partial.writeBytes(ByteArray(0))
+                if (!partial.renameTo(file)) { file.delete(); check(partial.renameTo(file)) }
                 empty()
             }
             else -> missing("Not found")
@@ -476,6 +508,7 @@ class LocalApi(
         const val PLUGIN_DATA_BYTES = 64 * 1024 // as the desktop: trim bounds, EQ bands, edited chords
         private val WORKING = setOf("searching", "downloading", "downloaded", "separating")
         const val SECONDS_PER_AUDIO_SECOND = 4.7 // measured on the POCO C81 Pro, the floor phone
+        private val PLUGIN_FILE = Regex("[a-z0-9][a-z0-9_-]{0,79}\\.[a-z0-9]{1,10}") // storage._PLUGIN_FILE
         private val RANGE = Regex("bytes=(\\d+)-(\\d*)")
         private val PROCESS = System.currentTimeMillis() // a new number tells the page the app has restarted
         private val TYPES = mapOf("flac" to "audio/flac", "wav" to "audio/wav", "mp3" to "audio/mpeg", "m4a" to "audio/mp4",

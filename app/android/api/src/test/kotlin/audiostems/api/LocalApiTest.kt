@@ -290,4 +290,38 @@ class LocalApiTest {
         assertEquals(false, JSONObject(text(api.handle("GET", "/api/v1/reports/install"))).getBoolean("ask"))
         assertEquals(1, sent.size) // declined: nothing sent
     }
+
+    @Test
+    fun `a plugin keeps its files for a project within its space, as the desktop's takes`() {
+        val a = "00000000-0000-0000-0000-00000000000a"
+        project(a, "2026-01-01T00:00:00Z")
+        val manifests = listOf(JSONObject().put("id", "practice").put("permissions", JSONArray().put("input")).put("storage_mb", 1),
+            JSONObject().put("id", "trim").put("permissions", JSONArray()))
+        val cache = Files.createTempDirectory("bodies").toFile()
+        val api = LocalApi(store, catalog = { manifests }, bodies = { File(cache, it).takeIf(File::isFile) })
+        val files = "/api/v1/projects/$a/plugins/practice/files"
+        fun put(name: String, size: Int): Answer {
+            File(cache, "b").writeBytes(ByteArray(size))
+            return api.handle("PUT", "$files/$name", headers = mapOf("X-Body-File" to "b"))
+        }
+        assertEquals(409, api.handle("GET", files).status) // not installed
+        api.handle("PUT", "/api/v1/plugins/practice", headers = body(JSONObject().put("enabled", true)))
+        api.handle("PUT", "/api/v1/plugins/trim", headers = body(JSONObject().put("enabled", true)))
+        assertEquals(409, api.handle("GET", "/api/v1/projects/$a/plugins/trim/files").status) // keeps no files
+        assertEquals(204, put("take-1-0.wav", 600_000).status)
+        assertTrue(!File(cache, "b").exists()) // the body is gone after the request
+        assertEquals(413, put("take-2-0.wav", 600_000).status) // 1 MB in all
+        assertEquals(204, put("take-1-0.wav", 700_000).status) // replacing one counts its new size only
+        assertEquals(400, put("Take.WAV", 10).status)
+        val listed = JSONObject(text(api.handle("GET", files)))
+        assertEquals(1048576, listed.getLong("limit_bytes"))
+        assertEquals("[{\"bytes\":700000,\"name\":\"take-1-0.wav\"}]", listed.getJSONArray("files").toString())
+        assertEquals(700_000, api.handle("GET", "$files/take-1-0.wav").body.use { it.readBytes().size })
+        assertEquals(404, api.handle("GET", "$files/take-9-0.wav").status)
+        assertEquals(204, api.handle("DELETE", "$files/take-1-0.wav").status)
+        assertEquals(0, JSONObject(text(api.handle("GET", files))).getJSONArray("files").length())
+        put("take-3-0.wav", 10)
+        api.handle("DELETE", "/api/v1/plugins/practice")
+        assertTrue(!File(store.dir(a), "plugins/practice").exists()) // uninstalled: its files go too
+    }
 }

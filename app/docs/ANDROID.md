@@ -60,7 +60,7 @@ app/tools/android_models — Python scripts that export and verify the models (r
   projects, queue, storage, peaks, separation. Not ported: YouTube, updates, reports, the launcher.
 - **Analysis in Kotlin:** chords (`chords.py` as `api/Chords.kt`) and beats (`beats.py` as `api/Beats.kt`, beat_this
   as `engine/BeatThis.kt`), run in the background by `api/Analyses.kt`, each tested against the desktop's answers.
-- **No framework:** a plain WebView with the AndroidX asset loader does what Capacitor would, without Node tooling.
+- **No framework:** a plain WebView whose requests the app answers itself does what Capacitor would, without Node tooling.
 - **Licenses:** Demucs code is MIT; its author writes that the weights' license is not clear (MusDB holds
   research-only data; `THIRD_PARTY.md`). So the project does not redistribute them: the APK carries only the
   htdemucs network's structure (`htdemucs_graph.onnx`, 6.6 MB, made by `tools/android_models/split_weights.py`), and
@@ -112,4 +112,8 @@ release. Steps, one commit each with its tests:
 8a. Step 8 estimate (2026-12-15), from the desktop's measurements: BS-RoFormer SW peaked at 4.4 GB for a 4.4-minute
    song and ran 8.4x the song's length on the laptop; its float32 weights alone are 0.7 GB, and the POCO has about
    1.4 GB free and runs htdemucs 5x slower than its length. The memory test is not run until the author decides.
-10. Release: signing, PRIVACY, THIRD_PARTY, store texts.
+10. Release: signing, PRIVACY, THIRD_PARTY, store texts. PRIVACY and THIRD_PARTY done (what the phone keeps, fetches
+   and carries); signing (a key the author keeps) and the store texts wait.
+11. Practice (recording a take), last: the plugin's files routes (takes in <project>/plugins/practice/, within its
+   storage_mb, removed with the plugin) and the microphone (RECORD_AUDIO, asked when recording starts, then given to
+   the page's getUserMedia). Android's question showed on the POCO; a recorded take is not yet checked there.

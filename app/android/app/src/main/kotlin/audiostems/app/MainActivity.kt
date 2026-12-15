@@ -4,12 +4,14 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.webkit.ValueCallback
 import android.util.Log
 import android.view.WindowInsets
 import android.webkit.ConsoleMessage
+import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.os.Build
 import android.os.Bundle
@@ -77,6 +79,7 @@ class MainActivity : Activity() {
     // files of one name (from different folders) wait in the order they were picked
     private val picks = ConcurrentHashMap<String, ConcurrentLinkedQueue<Uri>>()
     private var choosing: ValueCallback<Array<Uri>>? = null
+    private var asking: PermissionRequest? = null // the page's microphone request while Android asks the user
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -104,6 +107,15 @@ class MainActivity : Activity() {
                     .putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("audio/*", "video/*"))
                     .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.mode == FileChooserParams.MODE_OPEN_MULTIPLE), CHOOSE)
                 return true
+            }
+
+            // Practice records the user through getUserMedia: the page gets the microphone once Android has given it
+            override fun onPermissionRequest(request: PermissionRequest) {
+                if (request.resources.toList() != listOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) return request.deny()
+                if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) return request.grant(request.resources)
+                asking?.deny()
+                asking = request
+                requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), MICROPHONE)
             }
         }
         web.settings.javaScriptEnabled = true
@@ -243,6 +255,13 @@ class MainActivity : Activity() {
         prefs.edit().putBoolean("low_memory_warned", true).apply()
     }
 
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        if (requestCode != MICROPHONE) return
+        val request = asking ?: return
+        asking = null
+        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) request.grant(request.resources) else request.deny()
+    }
+
     @Deprecated("Activity.onActivityResult is what a plain Activity has")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (requestCode != CHOOSE) return super.onActivityResult(requestCode, resultCode, data)
@@ -298,12 +317,13 @@ class MainActivity : Activity() {
     companion object {
         const val HOST = "appassets.androidplatform.net"
         private const val CHOOSE = 1
+        private const val MICROPHONE = 2
         private const val LOW_MEMORY_BYTES = 3L * 1024 * 1024 * 1024
         // WebView drops request bodies before the app sees them: text bodies travel URL-encoded in a header instead
         private val BODY_ID = Regex("[0-9a-f-]{36}")
         // the plugins that work on the phone so far; the others join as their parts come (docs/ANDROID.md)
         private const val REPORT_URL = "https://audio-stems-reports.sergey-polevich.workers.dev/v1/report" // analytics.REPORT_URL
-        private val PLUGINS = setOf("zoom", "beat-grid", "trim", "eq", "chords", "tuner") // the manifests' order
+        private val PLUGINS = setOf("zoom", "beat-grid", "trim", "eq", "chords", "tuner", "practice") // the manifests' order
         // WebView drops request bodies before the app sees them: text bodies travel URL-encoded in a header, binary
         // ones (a rendered WAV, not a picked File, which the app reads itself) through AudioStemsBodies, by an id
         private const val BODIES = """window.audioStemsPlatform="android";{const f=window.fetch;window.fetch=(input,init={})=>{let b=init.body;if(typeof b==="string"&&b.length>2000)b=new TextEncoder().encode(b);if(typeof b==="string")return f(input,{...init,headers:{...init.headers,"X-Body":encodeURIComponent(b)}});if(b instanceof ArrayBuffer||ArrayBuffer.isView(b)){const bytes=b instanceof ArrayBuffer?new Uint8Array(b):new Uint8Array(b.buffer,b.byteOffset,b.byteLength),id=crypto.randomUUID();for(let i=0;i<bytes.length;i+=393216){const part=bytes.subarray(i,i+393216);let s="";for(let j=0;j<part.length;j+=8192)s+=String.fromCharCode.apply(null,part.subarray(j,j+8192));AudioStemsBodies.append(id,btoa(s))}const{body,...rest}=init;return f(input,{...rest,headers:{...init.headers,"X-Body-File":id}})}return f(input,init)}}"""

@@ -10,6 +10,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Only to fetch the separation model once (docs/ANDROID.md); the songs never leave the phone. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Practice records the user along with the song; asked for only when they start recording -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
     <application
         android:label="Audio Stems"
