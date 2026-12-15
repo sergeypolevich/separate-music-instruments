@@ -49,7 +49,7 @@ _ATTRIBUTES = ("aria-label", "title", "placeholder", "data-short")
 _SERVER = re.compile(r'"message":\s*' + _STRING + r'|AdapterError\(\s*' + _STRING
                      + r'|_Model\(\s*' + _STRING + r',\s*' + _STRING
                      + r'|fail_analysis\([^,]+,[^,]+,\s*' + _STRING)
-_ANDROID = re.compile(r'\btranslate\(\s*"((?:[^"\\$]|\\.)*)"')
+_ANDROID = re.compile(r'\b(?:translate\(|error\(\d+,\s*"\w+",)\s*"((?:[^"\\$]|\\.)*)"')
 _BLOCK_TAGS = {"header", "section", "dialog", "nav"}
 _VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 
@@ -138,10 +138,15 @@ def build_catalog(web: Path = WEB) -> dict:
                         in script_texts(script.read_text(encoding="utf-8"))]
     for module in sorted((web.parent / "audio_stems").glob("*.py")):
         entries += server_texts(module.read_text(encoding="utf-8"), module.stem)
-    # The Android app's own texts (a notification, a toast): what its Kotlin passes to translate("...")
-    for source in sorted((web.parent / "android" / "app" / "src" / "main").rglob("*.kt")):
-        entries += [("android", "Message", json.loads(f'"{text}"'), None)
-                    for text in _ANDROID.findall(source.read_text(encoding="utf-8"))]
+    # The Android app's own texts (a notification, a toast): what its Kotlin passes to translate("..."),
+    # and its local API's error messages, error(status, "code", "message")
+    for source in sorted([*(web.parent / "android" / "app" / "src" / "main").rglob("*.kt"),
+                          *(web.parent / "android" / "api" / "src" / "main").rglob("*.kt")]):
+        # the API's copies of the desktop's error messages stay listed once, in the desktop's blocks
+        known = {entry[2] for entry in entries} if "api" in source.parts else set()
+        entries += [("android", "Message", text, None) for text in
+                    (json.loads(f'"{found}"') for found in _ANDROID.findall(source.read_text(encoding="utf-8")))
+                    if text not in known]
     for block, widget, text, one in entries:
         elements = blocks.setdefault(block, [])
         if any(element["text"] == text for element in elements):

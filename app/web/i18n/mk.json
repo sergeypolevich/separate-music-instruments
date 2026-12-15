@@ -297,5 +297,7 @@
 "Share stems": "Сподели ги траките",
 "Save the mix as FLAC": "Зачувај го миксот како FLAC",
 "Saved to Music/Audio Stems: {name}": "Зачувано во Music/Audio Stems: {name}",
-"Playback": "Репродукција"
+"Playback": "Репродукција",
+"This phone has {have} GB of memory; improving the quality needs {need} GB": "Овој телефон има {have} GB меморија; за подобрување на квалитетот потребни се {need} GB",
+"The project has no stems yet": "Проектот сè уште нема траки"
 }

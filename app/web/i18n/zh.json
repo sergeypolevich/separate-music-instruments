@@ -352,5 +352,7 @@
 "Share stems": "分享音轨",
 "Save the mix as FLAC": "将混音保存为 FLAC",
 "Saved to Music/Audio Stems: {name}": "已保存到 Music/Audio Stems：{name}",
-"Playback": "播放"
+"Playback": "播放",
+"This phone has {have} GB of memory; improving the quality needs {need} GB": "此手机内存为 {have} GB；提升质量需要 {need} GB",
+"The project has no stems yet": "项目还没有音轨"
 }

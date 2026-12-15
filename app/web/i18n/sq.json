@@ -297,5 +297,7 @@
 "Share stems": "Ndaj pistat",
 "Save the mix as FLAC": "Ruaje miksin si FLAC",
 "Saved to Music/Audio Stems: {name}": "U ruajt te Music/Audio Stems: {name}",
-"Playback": "Luajtja"
+"Playback": "Luajtja",
+"This phone has {have} GB of memory; improving the quality needs {need} GB": "Ky telefon ka {have} GB memorie; përmirësimi i cilësisë kërkon {need} GB",
+"The project has no stems yet": "Projekti nuk ka ende kanale"
 }

@@ -440,5 +440,7 @@
 "Share stems": "Κοινοποίηση κομματιών",
 "Save the mix as FLAC": "Αποθήκευση της μίξης ως FLAC",
 "Saved to Music/Audio Stems: {name}": "Αποθηκεύτηκε στο Music/Audio Stems: {name}",
-"Playback": "Αναπαραγωγή"
+"Playback": "Αναπαραγωγή",
+"This phone has {have} GB of memory; improving the quality needs {need} GB": "Αυτό το τηλέφωνο έχει {have} GB μνήμης· η βελτίωση της ποιότητας χρειάζεται {need} GB",
+"The project has no stems yet": "Το έργο δεν έχει ακόμη κομμάτια"
 }

@@ -297,5 +297,7 @@
 "Share stems": "Sporen delen",
 "Save the mix as FLAC": "Mix opslaan als FLAC",
 "Saved to Music/Audio Stems: {name}": "Opgeslagen in Music/Audio Stems: {name}",
-"Playback": "Afspelen"
+"Playback": "Afspelen",
+"This phone has {have} GB of memory; improving the quality needs {need} GB": "Deze telefoon heeft {have} GB geheugen; de kwaliteit verbeteren vraagt {need} GB",
+"The project has no stems yet": "Het project heeft nog geen sporen"
 }

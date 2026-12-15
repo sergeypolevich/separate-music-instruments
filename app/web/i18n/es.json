@@ -442,5 +442,7 @@
 "Share stems": "Compartir pistas",
 "Save the mix as FLAC": "Guardar la mezcla como FLAC",
 "Saved to Music/Audio Stems: {name}": "Guardado en Music/Audio Stems: {name}",
-"Playback": "Reproducción"
+"Playback": "Reproducción",
+"This phone has {have} GB of memory; improving the quality needs {need} GB": "Este teléfono tiene {have} GB de memoria; mejorar la calidad necesita {need} GB",
+"The project has no stems yet": "El proyecto aún no tiene pistas"
 }

@@ -3142,86 +3142,98 @@
     {
      "id": "e0",
      "widget": "Message",
-     "text": "Saved to Music/Audio Stems: {name}",
+     "text": "This phone has {have} GB of memory; improving the quality needs {need} GB",
      "index": 0
     },
     {
      "id": "e1",
      "widget": "Message",
-     "text": "The file is larger than {limit} MB",
+     "text": "The project has no stems yet",
      "index": 1
     },
     {
      "id": "e2",
      "widget": "Message",
-     "text": "The request failed",
+     "text": "Saved to Music/Audio Stems: {name}",
      "index": 2
     },
     {
      "id": "e3",
      "widget": "Message",
-     "text": "This phone has less than 4 GB of memory: separation may fail.",
+     "text": "The file is larger than {limit} MB",
      "index": 3
     },
     {
      "id": "e4",
      "widget": "Message",
-     "text": "Playback",
+     "text": "The request failed",
      "index": 4
     },
     {
      "id": "e5",
      "widget": "Message",
-     "text": "Separation",
+     "text": "This phone has less than 4 GB of memory: separation may fail.",
      "index": 5
     },
     {
      "id": "e6",
      "widget": "Message",
-     "text": "Separating stems",
+     "text": "Playback",
      "index": 6
     },
     {
      "id": "e7",
      "widget": "Message",
-     "text": "Downloading the separation model: {percent}%",
+     "text": "Separation",
      "index": 7
     },
     {
      "id": "e8",
      "widget": "Message",
-     "text": "Downloading audio",
+     "text": "Separating stems",
      "index": 8
     },
     {
      "id": "e9",
      "widget": "Message",
-     "text": "Paused until the phone cools down: {title}",
+     "text": "Downloading the separation model: {percent}%",
      "index": 9
     },
     {
      "id": "e10",
      "widget": "Message",
-     "text": "Separating: {title}",
+     "text": "Downloading audio",
      "index": 10
     },
     {
      "id": "e11",
      "widget": "Message",
-     "text": "{time} left",
+     "text": "Paused until the phone cools down: {title}",
      "index": 11
     },
     {
      "id": "e12",
      "widget": "Message",
-     "text": "less than a minute",
+     "text": "Separating: {title}",
      "index": 12
     },
     {
      "id": "e13",
      "widget": "Message",
-     "text": "~{n} min",
+     "text": "{time} left",
      "index": 13
+    },
+    {
+     "id": "e14",
+     "widget": "Message",
+     "text": "less than a minute",
+     "index": 14
+    },
+    {
+     "id": "e15",
+     "widget": "Message",
+     "text": "~{n} min",
+     "index": 15
     }
    ]
   }

@@ -442,5 +442,7 @@
 "Share stems": "שיתוף ערוצים",
 "Save the mix as FLAC": "שמירת המיקס כ-FLAC",
 "Saved to Music/Audio Stems: {name}": "נשמר ב-Music/Audio Stems: {name}",
-"Playback": "השמעה"
+"Playback": "השמעה",
+"This phone has {have} GB of memory; improving the quality needs {need} GB": "בטלפון הזה יש {have} GB זיכרון; שיפור האיכות דורש {need} GB",
+"The project has no stems yet": "לפרויקט עדיין אין ערוצים"
 }

@@ -301,5 +301,7 @@
 "Share stems": "Bendrinti takelius",
 "Save the mix as FLAC": "Įrašyti miksą kaip FLAC",
 "Saved to Music/Audio Stems: {name}": "Įrašyta į Music/Audio Stems: {name}",
-"Playback": "Atkūrimas"
+"Playback": "Atkūrimas",
+"This phone has {have} GB of memory; improving the quality needs {need} GB": "Šis telefonas turi {have} GB atminties; kokybei pagerinti reikia {need} GB",
+"The project has no stems yet": "Projektas dar neturi takelių"
 }

@@ -444,5 +444,7 @@
 "Share stems": "Поділитися доріжками",
 "Save the mix as FLAC": "Зберегти мікс у FLAC",
 "Saved to Music/Audio Stems: {name}": "Збережено в Music/Audio Stems: {name}",
-"Playback": "Відтворення"
+"Playback": "Відтворення",
+"This phone has {have} GB of memory; improving the quality needs {need} GB": "У цього телефона {have} ГБ пам'яті; для покращення якості потрібно {need} ГБ",
+"The project has no stems yet": "У проєкту ще немає доріжок"
 }

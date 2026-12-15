@@ -440,5 +440,7 @@
 "Share stems": "Споделяне на пистите",
 "Save the mix as FLAC": "Запазване на микса като FLAC",
 "Saved to Music/Audio Stems: {name}": "Запазено в Music/Audio Stems: {name}",
-"Playback": "Възпроизвеждане"
+"Playback": "Възпроизвеждане",
+"This phone has {have} GB of memory; improving the quality needs {need} GB": "Този телефон има {have} GB памет; подобряването на качеството изисква {need} GB",
+"The project has no stems yet": "Проектът все още няма писти"
 }

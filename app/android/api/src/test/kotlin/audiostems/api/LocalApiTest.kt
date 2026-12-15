@@ -116,6 +116,33 @@ class LocalApiTest {
     }
 
     @Test
+    fun `improving the quality is refused on a phone without the memory, before anything is queued`() {
+        val a = "00000000-0000-0000-0000-00000000000a"
+        project(a, "2026-01-01T00:00:00Z")
+        store.update(a) { it.put("source", "source.mp3").put("audio_seconds", 10.0) }
+        File(store.dir(a), "source.mp3").writeText("audio")
+        var started = 0
+        val small = LocalApi(store, queued = { started++ }, memory = { 3_900_000_000L }) // the POCO: 3.6 GiB
+        assertEquals("none", JSONObject(text(small.handle("GET", "/api/v1/projects/$a"))).getJSONObject("upgrade").getString("status"))
+        val refused = small.handle("POST", "/api/v1/projects/$a/upgrade")
+        assertEquals(409, refused.status)
+        assertEquals("This phone has 4 GB of memory; improving the quality needs 8 GB",
+            JSONObject(text(refused)).getJSONObject("error").getString("message"))
+        assertNull(store.read(a)!!.opt("upgrade_job"))
+        assertEquals(0, started)
+
+        val api = LocalApi(store, queued = { started++ }, memory = { 7_700_000_000L }) // an 8 GB phone
+        assertEquals(202, api.handle("POST", "/api/v1/projects/$a/upgrade").status)
+        assertEquals(1, started)
+        val item = JSONArray(text(api.handle("GET", "/api/v1/queue"))).getJSONObject(0)
+        assertEquals("upgrade", item.getString("kind")); assertEquals(400L, item.getLong("eta_seconds"))
+        assertEquals("deleted", JSONObject(text(api.handle("DELETE", "/api/v1/projects/$a/upgrade"))).getString("state"))
+        assertEquals(409, api.handle("DELETE", "/api/v1/projects/$a/upgrade").status)
+        store.update(a) { it.getJSONObject("job").put("separation_options", JSONObject().put("model_name", "bs_roformer_sw")) }
+        assertEquals(409, api.handle("POST", "/api/v1/projects/$a/upgrade").status) // already the best
+    }
+
+    @Test
     fun `a cancelled or failed project with its source is queued again, others are refused`() {
         val a = "00000000-0000-0000-0000-00000000000a"; val b = "00000000-0000-0000-0000-00000000000b"; val c = "00000000-0000-0000-0000-00000000000c"
         project(a, "2026-01-01T00:00:00Z", status = "cancelled"); project(b, "2026-01-02T00:00:00Z", status = "failed"); project(c, "2026-01-03T00:00:00Z")

@@ -448,5 +448,7 @@
 "Share stems": "مشاركة المسارات",
 "Save the mix as FLAC": "حفظ المزيج بصيغة FLAC",
 "Saved to Music/Audio Stems: {name}": "تم الحفظ في Music/Audio Stems: {name}",
-"Playback": "التشغيل"
+"Playback": "التشغيل",
+"This phone has {have} GB of memory; improving the quality needs {need} GB": "ذاكرة هذا الهاتف {have} غيغابايت؛ تحسين الجودة يحتاج إلى {need} غيغابايت",
+"The project has no stems yet": "لا يحتوي المشروع على مسارات منفصلة بعد"
 }

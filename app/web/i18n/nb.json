@@ -297,5 +297,7 @@
 "Share stems": "Del sporene",
 "Save the mix as FLAC": "Lagre miksen som FLAC",
 "Saved to Music/Audio Stems: {name}": "Lagret i Music/Audio Stems: {name}",
-"Playback": "Avspilling"
+"Playback": "Avspilling",
+"This phone has {have} GB of memory; improving the quality needs {need} GB": "Denne telefonen har {have} GB minne; å forbedre kvaliteten krever {need} GB",
+"The project has no stems yet": "Prosjektet har ingen spor ennå"
 }

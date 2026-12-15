@@ -29,6 +29,7 @@ class Answer(val status: Int, val mime: String, val body: InputStream, val heade
  * - [temp] is the app's cache (request bodies, decoded copies), cleaned with the storage; [models] the size of the
  *   downloaded separation weights.
  * - [sendReport] posts a report the user chose to send (the desktop's receiver); it throws when not accepted.
+ * - [memory]: the phone's total memory in bytes, which decides whether «Improve quality» can run here.
  * - [skipsToRangeStart]: Android's WebView skips to a range's start in the body itself, so the body of a ranged
  *   answer then begins at the file's start (and still ends at the range's end); the headers stay those of the range.
  */
@@ -48,6 +49,7 @@ class LocalApi(
     private val models: () -> Long = { 0L },
     private val version: String = "1",
     private val sendReport: (JSONObject) -> Unit = { throw java.io.IOException("no receiver") },
+    private val memory: () -> Long = { Long.MAX_VALUE },
 ) {
     fun handle(method: String, path: String, query: Map<String, String> = emptyMap(), headers: Map<String, String> = emptyMap()): Answer {
         val parts = path.removePrefix("/api/v1/").split("/")
@@ -58,7 +60,8 @@ class LocalApi(
         return when {
             method == "GET" && path == "/api/v1/health" -> json(JSONObject().put("status", "ok").put("process", PROCESS))
             method == "GET" && path == "/api/v1/projects" -> json(JSONArray(store.all().map(::listed)))
-            method == "GET" && path == "/api/v1/queue" -> json(JSONArray(store.all().filter { active(it) }.map(::queueItem)))
+            method == "GET" && path == "/api/v1/queue" -> json(JSONArray(store.all().filter { active(it) }.map(::queueItem)
+                + store.all().filter { upgrading(it) }.map(::upgradeItem)))
             method == "GET" && path == "/api/v1/plugins" -> json(JSONArray(catalog().map { plugin(it) }))
             parts[0] == "plugins" && parts.size in 2..3 -> pluginRoute(method, parts, body)
             parts.size == 4 && parts[0] == "projects" && parts[2] == "plugins" -> pluginData(method, parts[1], parts[3], body)
@@ -92,6 +95,7 @@ class LocalApi(
             method == "POST" && parts.size == 3 && parts[0] == "projects" && parts[2] == "exports" ->
                 header("X-Body-File")?.let(bodies).let { body -> try { export(parts[1], query, body) } finally { body?.delete() } }
             parts.size == 3 && parts[0] == "projects" && parts[2] in setOf("beats", "chords") && analyses != null -> analysis(method, parts[1], parts[2], analyses)
+            parts.size == 3 && parts[0] == "projects" && parts[2] == "upgrade" -> upgrade(method, parts[1])
             method == "GET" && parts.size == 2 && parts[0] == "assets" -> stem(parts[1], header("Range"))
             method == "GET" && parts.size == 3 && parts[0] == "assets" && parts[2] == "waveform" -> {
                 val points = query["points"] ?: "1024"
@@ -106,7 +110,7 @@ class LocalApi(
     private fun project(method: String, id: String, body: () -> JSONObject): Answer {
         val project = store.read(id) ?: return missing("Project not found")
         return when (method) {
-            "GET" -> json(project)
+            "GET" -> json(project.put("upgrade", upgradeState(project)))
             "PATCH" -> {
                 val name = body().optString("name", "").trim()
                 store.update(id) { it.put("name", name.ifEmpty { JSONObject.NULL }) }
@@ -114,6 +118,63 @@ class LocalApi(
             }
             "DELETE" -> if (status(project) in setOf("searching", "downloading", "separating")) error(409, "project_processing", "This project cannot be deleted while its batch is active")
                 else { store.delete(id); empty() }
+            else -> missing("Not found")
+        }
+    }
+
+    // «Improve quality» (the desktop's upgrade): the song separated again by BS-RoFormer SW into six stems, the job
+    // in the project's `upgrade_job` (status queued, running, done or failed; progress, error, started_at).
+    private fun upgradeState(p: JSONObject): JSONObject {
+        val job = p.optJSONObject("upgrade_job") ?: JSONObject()
+        val status = job.optString("status", "none")
+        val best = p.getJSONObject("job").optJSONObject("separation_options")?.optString("model_name") == UPGRADE_MODEL
+        val seconds = p.optDouble("audio_seconds", 0.0)
+        val estimate = if (seconds > 0) Math.round(seconds * UPGRADE_SECONDS_PER_AUDIO_SECOND) else null
+        val done = job.optDouble("progress", 0.0)
+        val started = job.optString("started_at")
+        val eta = when {
+            status == "queued" -> estimate
+            status == "running" && estimate != null && started.isNotEmpty() -> {
+                val elapsed = Duration.between(Instant.parse(started), Instant.now()).toMillis() / 1000.0
+                Math.round(maxOf(0.0, if (done >= 0.05) elapsed / done - elapsed else estimate - elapsed))
+            }
+            else -> null
+        }
+        return JSONObject().put("status", status).put("progress", done).put("error", job.opt("error") ?: JSONObject.NULL)
+            .put("best", best).put("estimate_seconds", estimate ?: JSONObject.NULL).put("eta_seconds", eta ?: JSONObject.NULL)
+    }
+
+    private fun upgrading(p: JSONObject) = p.optJSONObject("upgrade_job")?.optString("status") in setOf("queued", "running")
+
+    private fun upgradeItem(p: JSONObject) = upgradeState(p).put("kind", "upgrade").put("project_id", p.getString("project_id"))
+        .put("title", if (p.isNull("name")) p.getString("title") else p.getString("name"))
+
+    private fun upgrade(method: String, id: String): Answer {
+        val project = store.read(id) ?: return missing("Project not found")
+        val state = upgradeState(project)
+        val status = state.getString("status")
+        return when (method) {
+            "GET" -> json(state)
+            "POST" -> when {
+                status == "queued" || status == "running" -> Answer(202, JSON, state.toString().byteInputStream())
+                state.getBoolean("best") -> error(409, "already_best", "The project is already separated with the best model")
+                status(project) != "completed" || !File(store.dir(id), project.optString("source", "-")).isFile ->
+                    error(409, "source_unavailable", "Improving needs the source audio of a finished project")
+                // before anything is queued or downloaded: a phone without the memory never fetches the model
+                gigabytes(memory()) < UPGRADE_MEMORY_GB -> error(409, "not_enough_memory",
+                    "This phone has {have} GB of memory; improving the quality needs {need} GB"
+                        .replace("{have}", gigabytes(memory()).toString()).replace("{need}", UPGRADE_MEMORY_GB.toString()))
+                else -> {
+                    store.update(id) { it.put("upgrade_job", JSONObject().put("status", "queued").put("progress", 0.0)) }
+                    queued()
+                    Answer(202, JSON, upgradeState(store.read(id)!!).toString().byteInputStream())
+                }
+            }
+            "DELETE" -> when (status) {
+                "queued" -> { store.update(id) { it.remove("upgrade_job") }; json(upgradeState(store.read(id)!!).put("state", "deleted")) }
+                "running" -> { store.update(id) { it.getJSONObject("upgrade_job").put("cancel_requested", true) }; json(state.put("state", "cancelling")) }
+                else -> error(409, "no_upgrade", "No quality improvement is running")
+            }
             else -> missing("Not found")
         }
     }
@@ -404,7 +465,7 @@ class LocalApi(
     private fun status(p: JSONObject) = p.getJSONObject("job").getString("status")
     private fun active(p: JSONObject) = status(p) == "queued" || status(p) in WORKING
 
-    private fun busy() = store.all().any { active(it) } || analyses?.busy() == true
+    private fun busy() = store.all().any { active(it) || upgrading(it) } || analyses?.busy() == true
 
     private fun storage(): JSONObject {
         val (unused, temporary) = leftovers()
@@ -508,6 +569,12 @@ class LocalApi(
         const val PLUGIN_DATA_BYTES = 64 * 1024 // as the desktop: trim bounds, EQ bands, edited chords
         private val WORKING = setOf("searching", "downloading", "downloaded", "separating")
         const val SECONDS_PER_AUDIO_SECOND = 4.7 // measured on the POCO C81 Pro, the floor phone
+        const val UPGRADE_MODEL = "bs_roformer_sw" // the desktop's BEST_MODEL
+        const val UPGRADE_MEMORY_GB = 8
+        const val UPGRADE_SECONDS_PER_AUDIO_SECOND = 40.0
+
+        /** The memory a phone is sold with: Android reports less (the kernel's share), 3.6 GiB for a 4 GB phone. */
+        fun gigabytes(bytes: Long) = listOf(1, 2, 3, 4, 6, 8, 12, 16, 24, 32).firstOrNull { bytes <= it * (1L shl 30) } ?: (bytes shr 30).toInt()
         private val PLUGIN_FILE = Regex("[a-z0-9][a-z0-9_-]{0,79}\\.[a-z0-9]{1,10}") // storage._PLUGIN_FILE
         private val RANGE = Regex("bytes=(\\d+)-(\\d*)")
         private val PROCESS = System.currentTimeMillis() // a new number tells the page the app has restarted

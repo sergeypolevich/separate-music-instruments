@@ -442,5 +442,7 @@
 "Share stems": "Podijeli trake",
 "Save the mix as FLAC": "Spremi miks kao FLAC",
 "Saved to Music/Audio Stems: {name}": "Spremljeno u Music/Audio Stems: {name}",
-"Playback": "Reprodukcija"
+"Playback": "Reprodukcija",
+"This phone has {have} GB of memory; improving the quality needs {need} GB": "Ovaj telefon ima {have} GB memorije; za poboljšanje kvalitete potrebno je {need} GB",
+"The project has no stems yet": "Projekt još nema staze"
 }

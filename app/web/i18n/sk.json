@@ -301,5 +301,7 @@
 "Share stems": "Zdieľať stopy",
 "Save the mix as FLAC": "Uložiť mix ako FLAC",
 "Saved to Music/Audio Stems: {name}": "Uložené do Music/Audio Stems: {name}",
-"Playback": "Prehrávanie"
+"Playback": "Prehrávanie",
+"This phone has {have} GB of memory; improving the quality needs {need} GB": "Tento telefón má {have} GB pamäte; zlepšenie kvality potrebuje {need} GB",
+"The project has no stems yet": "Projekt zatiaľ nemá stopy"
 }

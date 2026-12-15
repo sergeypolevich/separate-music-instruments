@@ -440,5 +440,7 @@
 "Share stems": "ट्रैक साझा करें",
 "Save the mix as FLAC": "मिक्स को FLAC के रूप में सहेजें",
 "Saved to Music/Audio Stems: {name}": "Music/Audio Stems में सहेजा गया: {name}",
-"Playback": "प्लेबैक"
+"Playback": "प्लेबैक",
+"This phone has {have} GB of memory; improving the quality needs {need} GB": "इस फ़ोन में {have} GB मेमोरी है; गुणवत्ता सुधारने के लिए {need} GB चाहिए",
+"The project has no stems yet": "प्रोजेक्ट में अभी ट्रैक नहीं हैं"
 }

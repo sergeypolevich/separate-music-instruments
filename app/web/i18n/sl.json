@@ -301,5 +301,7 @@
 "Share stems": "Deli sledi",
 "Save the mix as FLAC": "Shrani miks kot FLAC",
 "Saved to Music/Audio Stems: {name}": "Shranjeno v Music/Audio Stems: {name}",
-"Playback": "Predvajanje"
+"Playback": "Predvajanje",
+"This phone has {have} GB of memory; improving the quality needs {need} GB": "Ta telefon ima {have} GB pomnilnika; za izboljšanje kakovosti je potrebnih {need} GB",
+"The project has no stems yet": "Projekt še nima sledi"
 }
