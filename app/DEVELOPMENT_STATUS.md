@@ -731,9 +731,8 @@ and links (`android/youtube`, left out with `-Pyoutube=false`), the plugin store
   (`docs/ANDROID_STORE.md`). A stable microphone latency in Practice needs a person: headphones held to the phone's
   microphone and the media volume up (the measurement itself ran: 16 clicks, median 165 ms, «Not stable»).
 - **Tests after «Improve quality»:** `:api:test` 36 passed, `:engine:test` 19 passed, `RoformerTest` 4 passed with the
-  real weights. Desktop suite: 329 passed, 4 skipped, 1 failed (`test_run.py`, pip's quiet line, a timing test run
-  beside the emulator; it passed alone). It ran before the message moved above the button; after that only the
-  mixer's browser test was run (2 passed).
+  real weights. Desktop suite, run alone on the final page: 330 passed, 4 skipped (three live tests, off by default,
+  and the executable bit Windows lacks). Beside the emulator `test_run.py`'s timing test had failed once.
 - **Tests before it:** `:api:test` 34 passed (with the parallel decoding's clean-up test), `:engine:test` passed (the beat_this model test with
   `AUDIO_STEMS_ANDROID_MODELS` pointing at the export), `test_receiver.mjs` 3 passed. `tests/test_reports.py` and
   `tests/test_reports_browser.py`: 6 passed after the one-word change in `reportText` (Android's name).
