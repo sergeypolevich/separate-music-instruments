@@ -1,9 +1,14 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     kotlin("android")
 }
 
 val youtube = findProperty("youtube") != "false"
+// Release signing: android/keystore.properties (ignored by git) names storeFile, storePassword, keyAlias, keyPassword.
+val keystore = rootProject.file("keystore.properties").takeIf { it.isFile }
+    ?.let { f -> Properties().apply { f.inputStream().use { load(it) } } }
 
 android {
     namespace = "audiostems.app"
@@ -30,6 +35,16 @@ android {
     sourceSets["main"].java.srcDir(if (youtube) "src/youtube/kotlin" else "src/noyoutube/kotlin")
 
     buildFeatures { buildConfig = true }
+
+    if (keystore != null) {
+        signingConfigs.create("release") {
+            storeFile = rootProject.file(keystore.getProperty("storeFile"))
+            storePassword = keystore.getProperty("storePassword")
+            keyAlias = keystore.getProperty("keyAlias")
+            keyPassword = keystore.getProperty("keyPassword")
+        }
+        buildTypes.getByName("release").signingConfig = signingConfigs.getByName("release")
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

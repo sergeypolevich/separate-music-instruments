@@ -114,7 +114,9 @@ release. Steps, one commit each with its tests:
    song and ran 8.4x the song's length on the laptop; its float32 weights alone are 0.7 GB, and the POCO has about
    1.4 GB free and runs htdemucs 5x slower than its length. The memory test is not run until the author decides.
 10. Release: signing, PRIVACY, THIRD_PARTY, store texts. PRIVACY and THIRD_PARTY done (what the phone keeps, fetches
-   and carries); signing (a key the author keeps) and the store texts wait.
+   and carries); the release build signs with the author's key from `keystore.properties` and the
+   store texts in the 26 languages are written: both in `docs/ANDROID_STORE.md`. The key itself and the Play Console
+   wait for the author.
 11. Practice (recording a take), last: the plugin's files routes (takes in <project>/plugins/practice/, within its
    storage_mb, removed with the plugin) and the microphone (RECORD_AUDIO, asked when recording starts, then given to
    the page's getUserMedia). Android's question showed on the POCO; a recorded take is not yet checked there.
