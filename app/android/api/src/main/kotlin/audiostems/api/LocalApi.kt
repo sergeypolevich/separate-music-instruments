@@ -22,6 +22,7 @@ class Answer(val status: Int, val mime: String, val body: InputStream, val heade
  * - [share] hands a project's stems (each file with the name it is shared under) to the phone's «Share».
  * - A binary body (the page's rendered WAV) comes as a file the page wrote through the app: [bodies] finds it by
  *   the X-Body-File header. [exported] tells whether an export of that name exists, [saveExport] keeps one as FLAC.
+ * - [catalog]: the manifests of the plugins the phone offers (web/plugins/<id>/manifest.json), in the store's order.
  * - [sources] reads a typed line as the desktop's source adapter (kind and value; it throws with the desktop's
  *   message for a link it does not take); without it (a build for the store) there are no YouTube batches.
  * - [skipsToRangeStart]: Android's WebView skips to a range's start in the body itself, so the body of a ranged
@@ -37,16 +38,21 @@ class LocalApi(
     private val exported: (String) -> Boolean = { false },
     private val saveExport: (wav: File, rate: Int, name: String) -> Unit = { _, _, _ -> },
     private val sources: ((String) -> Pair<String, String>)? = null,
+    private val catalog: () -> List<JSONObject> = { emptyList() },
 ) {
     fun handle(method: String, path: String, query: Map<String, String> = emptyMap(), headers: Map<String, String> = emptyMap()): Answer {
         val parts = path.removePrefix("/api/v1/").split("/")
         val header = { name: String -> headers.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value }
-        val body = { header("X-Body")?.let { JSONObject(URLDecoder.decode(it, "UTF-8")) } ?: JSONObject() }
+        // a long text body comes as a file, as binary ones do (a header has no room for it)
+        val body = { (header("X-Body")?.let { URLDecoder.decode(it, "UTF-8") }
+            ?: header("X-Body-File")?.let(bodies)?.let { f -> f.readText().also { f.delete() } })?.let(::JSONObject) ?: JSONObject() }
         return when {
             method == "GET" && path == "/api/v1/health" -> json(JSONObject().put("status", "ok").put("process", PROCESS))
             method == "GET" && path == "/api/v1/projects" -> json(JSONArray(store.all().map(::listed)))
             method == "GET" && path == "/api/v1/queue" -> json(JSONArray(store.all().filter { active(it) }.map(::queueItem)))
-            method == "GET" && path == "/api/v1/plugins" -> json(JSONArray()) // shortcut: no plugins until stage 3
+            method == "GET" && path == "/api/v1/plugins" -> json(JSONArray(catalog().map { plugin(it) }))
+            parts[0] == "plugins" && parts.size in 2..3 -> pluginRoute(method, parts, body)
+            parts.size == 4 && parts[0] == "projects" && parts[2] == "plugins" -> pluginData(method, parts[1], parts[3], body)
             method == "GET" && path == "/api/v1/models" -> json(JSONArray().put(MODEL))
             method == "GET" && path == "/api/v1/storage" -> json(storage())
             method == "GET" && path == "/api/v1/reports/install" -> json(JSONObject().put("ask", false))
@@ -103,6 +109,73 @@ class LocalApi(
         }
         queued()
         return Answer(202, JSON, JSONObject().put("job_id", project.getJSONObject("job").getString("job_id")).toString().byteInputStream())
+    }
+
+    // Plugins (the desktop's version 22): page modules from the app's store; their state in plugins.json, a
+    // project's data for one in <project>/plugins/<id>.json.
+    private val installed = File(store.root, "plugins.json")
+
+    @Synchronized
+    private fun plugins(change: ((JSONObject) -> Unit)? = null): JSONObject {
+        val all = if (installed.isFile) JSONObject(installed.readText()) else JSONObject()
+        if (change != null) { change(all); installed.writeText(all.toString()) }
+        return all
+    }
+
+    private fun plugin(manifest: JSONObject): JSONObject {
+        val state = plugins().optJSONObject(manifest.getString("id"))
+        return JSONObject(manifest.toString()).put("installed", state != null).put("enabled", state?.optBoolean("enabled") == true)
+            .put("error", state?.opt("error") ?: JSONObject.NULL).put("settings", state?.optJSONObject("settings") ?: JSONObject())
+            .put("permissions", manifest.optJSONArray("permissions") ?: JSONArray())
+    }
+
+    private fun pluginRoute(method: String, parts: List<String>, body: () -> JSONObject): Answer {
+        val id = parts[1]
+        val manifest = catalog().firstOrNull { it.getString("id") == id } ?: return missing("Plugin not found")
+        val action = parts.getOrNull(2)
+        return when {
+            action == null && method == "PUT" -> { // install (the first time) and turn on, or turn off; on again clears an error
+                val enabled = body().optBoolean("enabled", false)
+                plugins { all -> all.put(id, (all.optJSONObject(id) ?: JSONObject().put("settings", JSONObject())).put("enabled", enabled).put("error", JSONObject.NULL)) }
+                json(plugin(manifest))
+            }
+            action == null && method == "DELETE" -> {
+                plugins { it.remove(id) }
+                store.all().forEach { p -> store.dir(p.getString("project_id"))?.let { File(it, "plugins/$id.json").delete() } }
+                empty()
+            }
+            action == "settings" && method == "PUT" -> {
+                val settings = body().optJSONObject("settings") ?: return invalid()
+                if (settings.toString().length > PLUGIN_DATA_BYTES) return error(413, "too_large", "The plugin data is too large")
+                if (!plugins().has(id)) return error(409, "plugin_not_installed", "The plugin is not installed")
+                plugins { it.getJSONObject(id).put("settings", settings) }
+                json(plugin(manifest))
+            }
+            action == "error" && method == "POST" -> { // the page caught an error in it: off, with the message for its card
+                val message = body().optString("message").trim().ifEmpty { "Unknown error" }
+                if (plugins().has(id)) plugins { it.getJSONObject(id).put("enabled", false).put("error", message) }
+                json(plugin(manifest))
+            }
+            else -> missing("Not found")
+        }
+    }
+
+    private fun pluginData(method: String, projectId: String, id: String, body: () -> JSONObject): Answer {
+        if (catalog().none { it.getString("id") == id }) return missing("Plugin not found")
+        val dir = store.read(projectId)?.let { store.dir(projectId) } ?: return missing("Project not found")
+        if (!plugins().has(id)) return error(409, "plugin_not_installed", "The plugin is not installed")
+        val file = File(dir, "plugins/$id.json")
+        return when (method) {
+            "GET" -> json(JSONObject().put("data", if (file.isFile) JSONObject(file.readText()) else JSONObject()))
+            "PUT" -> {
+                val data = body().optJSONObject("data") ?: return invalid()
+                if (data.toString().length > PLUGIN_DATA_BYTES) return error(413, "too_large", "The plugin data is too large")
+                file.parentFile.mkdirs()
+                File(dir, "plugins/$id.json.tmp").apply { writeText(data.toString()) }.let { if (!it.renameTo(file)) { file.delete(); it.renameTo(file) } }
+                empty()
+            }
+            else -> missing("Not found")
+        }
     }
 
     /** As the desktop's save_export: «<title> — mix.flac», then «… mix 2.flac»; a take «… raw take N.flac» with its
@@ -273,6 +346,7 @@ class LocalApi(
         const val JSON = "application/json"
         const val UPLOAD_LIMIT_MB = 500
         const val BATCH_LIMIT = 25 // the desktop's default
+        const val PLUGIN_DATA_BYTES = 64 * 1024 // as the desktop: trim bounds, EQ bands, edited chords
         private val WORKING = setOf("searching", "downloading", "downloaded", "separating")
         const val SECONDS_PER_AUDIO_SECOND = 4.7 // measured on the POCO C81 Pro, the floor phone
         private val RANGE = Regex("bytes=(\\d+)-(\\d*)")

@@ -92,7 +92,8 @@ release. Steps, one commit each with its tests:
 6. YouTube search and links in Kotlin, in a module a build flag leaves out. Done: `android/youtube` (the desktop's
    rules and pytubefix's clients, with its visitorData), the download phase before any separation, 3 tries;
    `./gradlew -Pyoutube=false` builds without it.
-7. Plugins: their store and routes, chords in JS, beat_this on the phone, metronome and grid.
+7. Plugins: their store and routes, chords in JS, beat_this on the phone, metronome and grid. Store, settings and
+   project data done; EQ, trim, zoom and tuner offered (MainActivity.PLUGINS); the others join with their analysis.
 8. «Improve quality» (BS-RoFormer) only if a memory test on the POCO passes.
 9. Reports, storage clean-up, the model choice in Settings.
 10. Release: signing, PRIVACY, THIRD_PARTY, store texts.

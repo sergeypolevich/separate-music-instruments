@@ -208,4 +208,29 @@ class LocalApiTest {
         assertEquals(listOf("Artist — Song", "https://youtu.be/x"), (0 until queue.length()).map { queue.getJSONObject(it).getString("title") })
         assertEquals(404, LocalApi(store).handle("POST", "/api/v1/batches", headers = body(JSONObject().put("inputs", JSONArray(listOf("Song"))))).status)
     }
+
+    @Test
+    fun `plugins are installed, switched, set and keep a project's data, as on the desktop`() {
+        val a = "00000000-0000-0000-0000-00000000000a"
+        project(a, "2026-01-01T00:00:00Z")
+        val manifests = listOf(JSONObject().put("id", "trim").put("name", "Trim").put("permissions", JSONArray().put("playback")))
+        val api = LocalApi(store, catalog = { manifests })
+        fun list() = JSONArray(text(api.handle("GET", "/api/v1/plugins"))).getJSONObject(0)
+        assertEquals(false, list().getBoolean("installed"))
+        assertEquals(409, api.handle("GET", "/api/v1/projects/$a/plugins/trim").status)
+        assertEquals(true, JSONObject(text(api.handle("PUT", "/api/v1/plugins/trim", headers = body(JSONObject().put("enabled", true))))).getBoolean("enabled"))
+        assertEquals(204, api.handle("PUT", "/api/v1/projects/$a/plugins/trim", headers = body(JSONObject().put("data", JSONObject().put("start", 2)))).status)
+        assertEquals(2, JSONObject(text(api.handle("GET", "/api/v1/projects/$a/plugins/trim"))).getJSONObject("data").getInt("start"))
+        val big = JSONObject().put("data", JSONObject().put("x", "y".repeat(70_000)))
+        assertEquals(413, api.handle("PUT", "/api/v1/projects/$a/plugins/trim", headers = body(big)).status)
+        api.handle("POST", "/api/v1/plugins/trim/error", headers = body(JSONObject().put("message", "broke")))
+        assertEquals(false, list().getBoolean("enabled"))
+        assertEquals("broke", list().getString("error"))
+        api.handle("PUT", "/api/v1/plugins/trim/settings", headers = body(JSONObject().put("settings", JSONObject().put("k", 1))))
+        assertEquals(1, list().getJSONObject("settings").getInt("k"))
+        assertEquals(404, api.handle("PUT", "/api/v1/plugins/other", headers = body(JSONObject().put("enabled", true))).status)
+        assertEquals(204, api.handle("DELETE", "/api/v1/plugins/trim").status)
+        assertEquals(false, list().getBoolean("installed"))
+        assertTrue(!File(store.dir(a), "plugins/trim.json").exists()) // its data in every project goes with it
+    }
 }
