@@ -25,6 +25,9 @@ import kotlin.math.pow
  * fetched before the first separation needs it. While [hot] (the phone reports severe heat) the separation waits
  * between chunks, with `paused` in the project, and still stops when cancelled.
  */
+/** A YouTube song's audio: the project, its folder and a progress callback (which throws when the user cancels). */
+typealias Fetch = (project: JSONObject, folder: File, progress: (Double) -> Unit) -> Worker.Fetched
+
 class Worker(
     private val store: ProjectStore,
     private val decode: (File, File) -> Int,
@@ -35,7 +38,15 @@ class Worker(
     private val model: ModelFile? = null,
     private val hot: () -> Boolean = { false },
     private val coolMillis: Long = 10_000,
+    private val fetch: Fetch? = null,
+    private val retryDelays: List<Long> = listOf(3_000, 6_000),
 ) {
+    /** A YouTube song's audio, from [fetch]: its video id, title and file (source.<ext> in the project's folder). */
+    class Fetched(val sourceId: String, val title: String, val file: File)
+
+    /** A download that failed with the desktop's message; [transient] ones are tried again (3 tries in all). */
+    class FetchFailed(message: String, val transient: Boolean, cause: Throwable? = null) : Exception(message, cause)
+
     private class Cancelled : Exception()
     private var network: Core? = null // built once for the songs in the queue, closed when it is empty
 
@@ -48,7 +59,7 @@ class Worker(
 
     /** After the app was stopped mid-run: a separation that was going on starts again, or ends cancelled when asked. */
     fun recover() {
-        for (project in store.all().filter { it.getJSONObject("job").getString("status") == "separating" }) {
+        for (project in store.all().filter { it.getJSONObject("job").getString("status") in setOf("separating", "searching", "downloading") }) {
             val id = project.getString("project_id")
             if (project.optBoolean("cancel_requested")) finish(id, "cancelled", null)
             else store.update(id) { it.getJSONObject("job").put("status", "queued").put("current_stage", JSONObject.NULL); it.put("progress", 0.0) }
@@ -58,6 +69,7 @@ class Worker(
     /** Separates the next queued project; false when none waits. */
     fun runNext(): Boolean {
         val project = store.nextQueued() ?: return false.also { release() }
+        if (!project.has("source")) return true.also { download(project) }
         val id = project.getString("project_id")
         val dir = store.dir(id)!!
         val work = File(dir, "work").apply { deleteRecursively(); mkdirs() }
@@ -92,6 +104,47 @@ class Worker(
             work.deleteRecursively()
         }
         return true
+    }
+
+    /** The desktop's download phase for a YouTube search or link: queued → searching/downloading → downloaded. */
+    private fun download(project: JSONObject) {
+        val id = project.getString("project_id")
+        val searching = project.getString("input_type") == "search_query"
+        val stats = mapOf("job_id" to project.getJSONObject("job").getString("job_id"), "input_type" to project.getString("input_type"))
+        val fetch = fetch ?: return finish(id, "failed", "Video audio download failed")
+        val stage = { status: String -> store.update(id) { it.getJSONObject("job").put("status", status).put("current_stage", "download") } }
+        stage(if (searching) "searching" else "downloading")
+        log?.write("audio_download_started", stats)
+        val started = System.nanoTime()
+        for (attempt in 1..retryDelays.size + 1) {
+            try {
+                var downloading = !searching
+                val got = fetch(store.read(id)!!, store.dir(id)!!) { share ->
+                    if (store.read(id)?.optBoolean("cancel_requested") != false) throw Cancelled()
+                    if (!downloading) { downloading = true; stage("downloading") }
+                    store.update(id) { it.put("progress", share) }
+                }
+                store.update(id) {
+                    it.put("title", got.title).put("source_id", got.sourceId).put("source", got.file.name).put("progress", 0.0)
+                        .put("disk_bytes", got.file.length())
+                    it.getJSONArray("assets").put(JSONObject().put("asset_id", UUID.randomUUID().toString()).put("asset_type", "source_audio")
+                        .put("stem_name", JSONObject.NULL).put("media_format", got.file.extension).put("byte_size", got.file.length()).put("available", true))
+                    it.getJSONObject("job").put("status", "downloaded")
+                }
+                log?.write("audio_download_completed", stats + mapOf("attempt" to attempt, "seconds" to seconds(started), "bytes" to got.file.length()))
+                return
+            } catch (_: Cancelled) {
+                finish(id, "cancelled", null)
+                return
+            } catch (e: Exception) {
+                val failed = e as? FetchFailed ?: FetchFailed("Video audio download failed", true, e)
+                log?.write("audio_download_failed", stats + mapOf("attempt" to attempt, "error" to failed.message,
+                    "error_type" to (failed.cause ?: failed).javaClass.name, "exception" to (failed.cause ?: failed).stackTraceToString().take(4000)), "ERROR", failed.message!!)
+                if (!failed.transient || attempt > retryDelays.size) return finish(id, "failed", failed.message)
+                Thread.sleep(retryDelays[attempt - 1])
+                if (store.read(id)?.optBoolean("cancel_requested") != false) return finish(id, "cancelled", null)
+            }
+        }
     }
 
     private fun separate(id: String, source: File, work: File, stats: MutableMap<String, Any?>): Map<String, File> {

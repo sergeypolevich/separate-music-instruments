@@ -439,5 +439,8 @@
 "Downloading the separation model: {percent}%": "מוריד את מודל ההפרדה: {percent}%",
 "Paused until the phone cools down: {title}": "מושהה עד שהטלפון יתקרר: {title}",
 "Separating: {title}": "מפריד: {title}",
-"Share stems": "שיתוף ערוצים"
+"Share stems": "שיתוף ערוצים",
+"Save the mix as FLAC": "שמירת המיקס כ-FLAC",
+"Saved to Music/Audio Stems: {name}": "נשמר ב-Music/Audio Stems: {name}",
+"Playback": "השמעה"
 }

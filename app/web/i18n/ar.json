@@ -445,5 +445,8 @@
 "Downloading the separation model: {percent}%": "جارٍ تنزيل نموذج الفصل: {percent}%",
 "Paused until the phone cools down: {title}": "متوقف مؤقتًا حتى يبرد الهاتف: {title}",
 "Separating: {title}": "جارٍ الفصل: {title}",
-"Share stems": "مشاركة المسارات"
+"Share stems": "مشاركة المسارات",
+"Save the mix as FLAC": "حفظ المزيج بصيغة FLAC",
+"Saved to Music/Audio Stems: {name}": "تم الحفظ في Music/Audio Stems: {name}",
+"Playback": "التشغيل"
 }

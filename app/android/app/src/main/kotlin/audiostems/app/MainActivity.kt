@@ -39,7 +39,13 @@ class MainActivity : Activity() {
     private val api by lazy {
         LocalApi(Projects.store(this), skipsToRangeStart = true,
             // a file the app may not read (a sender that granted no access) is a failed upload, not a crash
-            picked = { name -> picks[name]?.let(::next)?.let { runCatching { contentResolver.openInputStream(it) }.getOrNull() } }, queued = { Projects.separate(this) }, share = ::share)
+            picked = { name -> picks[name]?.let(::next)?.let { runCatching { contentResolver.openInputStream(it) }.getOrNull() } }, queued = { Projects.separate(this) }, share = ::share,
+            bodies = { id -> java.io.File(cacheDir, "bodies/$id").takeIf { BODY_ID.matches(id) && it.isFile } },
+            exported = { Exports.exists(this, it) }, sources = Sources.read, saveExport = { wav, rate, name ->
+                Exports.save(this, wav, rate, name)
+                val text = translate("Saved to Music/Audio Stems: {name}").replace("{name}", name)
+                runOnUiThread { android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show() }
+            })
     }
     // WebView does not hand request bodies to the app: an upload names the file, and the app reads the one picked;
     // files of one name (from different folders) wait in the order they were picked
@@ -76,6 +82,11 @@ class MainActivity : Activity() {
         }
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true // the page keeps its settings in localStorage
+        web.addJavascriptInterface(Bodies(), "AudioStemsBodies")
+        web.addJavascriptInterface(MediaBridge(), "AudioStemsMedia")
+        Media.act = { action, seconds ->
+            runOnUiThread { web.evaluateJavascript("window.audioStemsMediaAction&&audioStemsMediaAction(${org.json.JSONObject.quote(action)},$seconds)", null) }
+        }
         web.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                 val url = request.url
@@ -145,6 +156,36 @@ class MainActivity : Activity() {
                 web.reload()
             }
         }
+    }
+
+    /** A binary request body (the page's rendered WAV), written here in base64 parts: WebView gives the app none. */
+    private inner class Bodies {
+        @android.webkit.JavascriptInterface
+        fun append(id: String, part: String) {
+            if (!BODY_ID.matches(id)) return
+            val file = java.io.File(cacheDir, "bodies/$id").apply { parentFile!!.mkdirs() }
+            java.io.FileOutputStream(file, true).use { it.write(android.util.Base64.decode(part, android.util.Base64.DEFAULT)) }
+        }
+    }
+
+    /** What the page plays (app.js reportMedia), for [PlaybackService]; [stop] when no song is open. */
+    private inner class MediaBridge {
+        @android.webkit.JavascriptInterface
+        fun update(title: String, playing: Boolean, position: Double, duration: Double, rate: Double) {
+            Media.title = title; Media.playing = playing; Media.position = position; Media.duration = duration; Media.rate = rate
+            Media.update(this@MainActivity)
+        }
+
+        @android.webkit.JavascriptInterface
+        fun stop() {
+            Media.stop()
+        }
+    }
+
+    override fun onDestroy() {
+        Media.act = null
+        Media.stop()
+        super.onDestroy()
     }
 
     /** The phone's «Share» with the files, lent read-only through [StemsProvider]. */
@@ -229,7 +270,10 @@ class MainActivity : Activity() {
         private const val CHOOSE = 1
         private const val LOW_MEMORY_BYTES = 3L * 1024 * 1024 * 1024
         // WebView drops request bodies before the app sees them: text bodies travel URL-encoded in a header instead
-        private const val BODIES = """window.audioStemsPlatform="android";{const f=window.fetch;window.fetch=(input,init={})=>typeof init.body==="string"?f(input,{...init,headers:{...init.headers,"X-Body":encodeURIComponent(init.body)}}):f(input,init)}"""
+        private val BODY_ID = Regex("[0-9a-f-]{36}")
+        // WebView drops request bodies before the app sees them: text bodies travel URL-encoded in a header, binary
+        // ones (a rendered WAV, not a picked File, which the app reads itself) through AudioStemsBodies, by an id
+        private const val BODIES = """window.audioStemsPlatform="android";{const f=window.fetch;window.fetch=(input,init={})=>{const b=init.body;if(typeof b==="string")return f(input,{...init,headers:{...init.headers,"X-Body":encodeURIComponent(b)}});if(b instanceof ArrayBuffer||ArrayBuffer.isView(b)){const bytes=b instanceof ArrayBuffer?new Uint8Array(b):new Uint8Array(b.buffer,b.byteOffset,b.byteLength),id=crypto.randomUUID();for(let i=0;i<bytes.length;i+=393216){const part=bytes.subarray(i,i+393216);let s="";for(let j=0;j<part.length;j+=8192)s+=String.fromCharCode.apply(null,part.subarray(j,j+8192));AudioStemsBodies.append(id,btoa(s))}const{body,...rest}=init;return f(input,{...rest,headers:{...init.headers,"X-Body-File":id}})}return f(input,init)}}"""
         private val TYPES = mapOf("html" to "text/html", "js" to "text/javascript", "mjs" to "text/javascript",
             "css" to "text/css", "json" to "application/json", "svg" to "image/svg+xml", "md" to "text/markdown",
             "txt" to "text/plain", "png" to "image/png", "woff2" to "font/woff2")

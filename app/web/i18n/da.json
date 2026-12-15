@@ -437,5 +437,8 @@
 "Downloading the separation model: {percent}%": "Henter opdelingsmodellen: {percent} %",
 "Paused until the phone cools down: {title}": "Sat på pause, indtil telefonen er kølet af: {title}",
 "Separating: {title}": "Opdeler: {title}",
-"Share stems": "Del sporene"
+"Share stems": "Del sporene",
+"Save the mix as FLAC": "Gem mixet som FLAC",
+"Saved to Music/Audio Stems: {name}": "Gemt i Music/Audio Stems: {name}",
+"Playback": "Afspilning"
 }

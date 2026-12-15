@@ -441,5 +441,8 @@
 "Downloading the separation model: {percent}%": "Загрузка модели разделения: {percent}%",
 "Paused until the phone cools down: {title}": "Пауза, пока телефон не остынет: {title}",
 "Separating: {title}": "Разделение: {title}",
-"Share stems": "Поделиться дорожками"
+"Share stems": "Поделиться дорожками",
+"Save the mix as FLAC": "Сохранить микс в FLAC",
+"Saved to Music/Audio Stems: {name}": "Сохранено в Music/Audio Stems: {name}",
+"Playback": "Воспроизведение"
 }

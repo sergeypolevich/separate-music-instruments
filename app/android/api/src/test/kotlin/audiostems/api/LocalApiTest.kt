@@ -154,4 +154,58 @@ class LocalApiTest {
         assertEquals(listOf(File(store.dir(a), "$stem.flac") to "AC_DC_ Live_ - vocals.flac"), shared)
         assertEquals(409, api.handle("POST", "/api/v1/projects/$b/share").status)
     }
+
+    private fun wav(file: File, channels: Int = 2, rate: Int = 48000) = file.apply {
+        val head = java.nio.ByteBuffer.allocate(48).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        head.put("RIFF".toByteArray()).putInt(40).put("WAVEfmt ".toByteArray()).putInt(16).putShort(1).putShort(channels.toShort())
+            .putInt(rate).putInt(rate * channels * 2).putShort((channels * 2).toShort()).putShort(16).put("data".toByteArray()).putInt(4)
+        writeBytes(head.array())
+    }
+
+    @Test
+    fun `an export is kept as FLAC under the desktop's names, the next number when taken, and a non-WAV refused`() {
+        val a = "00000000-0000-0000-0000-00000000000a"
+        project(a, "2026-01-01T00:00:00Z")
+        store.update(a) { it.put("name", "Live: A/B") }
+        val saved = mutableListOf<Triple<String, Int, String>>()
+        val body = File(root, "body")
+        val api = LocalApi(store, bodies = { if (it == "b1") body else null }, exported = { it in saved.map { s -> s.third } },
+            saveExport = { wav, rate, name -> saved += Triple(wav.name, rate, name) })
+        fun post(query: Map<String, String>) = wav(body).let { api.handle("POST", "/api/v1/projects/$a/exports", query, mapOf("X-Body-File" to "b1")) }
+        val first = JSONObject(text(post(mapOf("kind" to "mix"))))
+        assertEquals("Live_ A_B — mix.flac", first.getString("name"))
+        assertEquals(1, first.getInt("number"))
+        assertTrue(!body.exists()) // the body file goes after the request
+        assertEquals("Live_ A_B — mix 2.flac", JSONObject(text(post(mapOf("kind" to "mix")))).getString("name"))
+        assertEquals("Live_ A_B — raw take 2.flac", JSONObject(text(post(mapOf("kind" to "raw", "number" to "2")))).getString("name"))
+        assertEquals(listOf(48000), saved.map { it.second }.distinct())
+        wav(body, channels = 1)
+        assertEquals(415, api.handle("POST", "/api/v1/projects/$a/exports", mapOf("kind" to "mix"), mapOf("X-Body-File" to "b1")).status)
+        assertEquals(415, api.handle("POST", "/api/v1/projects/$a/exports", mapOf("kind" to "mix")).status)
+        assertEquals(422, post(mapOf("kind" to "other")).status)
+    }
+
+    @Test
+    fun `typed songs and links become one batch of queued projects, and a refused link refuses the batch, with its message`() {
+        var started = 0
+        val sources = { line: String -> if (line.startsWith("http://")) throw IllegalArgumentException("Only credential-free HTTPS video URLs are supported")
+            else (if (line.startsWith("https://")) "video_url" else "search_query") to line.trim() }
+        val api = LocalApi(store, queued = { started++ }, sources = sources)
+        val refused = api.handle("POST", "/api/v1/batches", headers = body(JSONObject().put("inputs", JSONArray(listOf("Song", "http://youtu.be/x")))))
+        assertEquals(422, refused.status)
+        assertEquals("Only credential-free HTTPS video URLs are supported", JSONObject(text(refused)).getJSONObject("error").getString("message"))
+        assertEquals(emptyList(), ids(api))
+        val created = api.handle("POST", "/api/v1/batches", headers = body(JSONObject().put("inputs", JSONArray(listOf("Artist — Song", "https://youtu.be/x")))))
+        assertEquals(202, created.status)
+        assertEquals(1, started)
+        val receipt = JSONObject(text(created))
+        assertEquals(2, receipt.getJSONArray("job_ids").length())
+        val batch = JSONObject(text(api.handle("GET", "/api/v1/batches/${receipt.getString("batch_id")}")))
+        assertEquals("queued", batch.getString("status"))
+        assertEquals(2, batch.getJSONArray("jobs").length())
+        assertEquals(setOf("search_query", "video_url"), store.all().map { it.getString("input_type") }.toSet())
+        val queue = JSONArray(text(api.handle("GET", "/api/v1/queue")))
+        assertEquals(listOf("Artist — Song", "https://youtu.be/x"), (0 until queue.length()).map { queue.getJSONObject(it).getString("title") })
+        assertEquals(404, LocalApi(store).handle("POST", "/api/v1/batches", headers = body(JSONObject().put("inputs", JSONArray(listOf("Song"))))).status)
+    }
 }

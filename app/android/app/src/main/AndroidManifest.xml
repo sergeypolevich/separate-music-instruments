@@ -5,6 +5,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Only to fetch the separation model once (docs/ANDROID.md); the songs never leave the phone. -->
@@ -40,6 +41,12 @@
             android:authorities="${applicationId}.stems"
             android:exported="false"
             android:grantUriPermissions="true" />
+
+        <!-- the song playing, on the lock screen and for a headset's buttons; keeps playing with the screen off -->
+        <service
+            android:name=".PlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
 
         <!-- dataSync before Android 15, mediaProcessing from it on -->
         <service

@@ -437,5 +437,8 @@
 "Downloading the separation model: {percent}%": "Λήψη του μοντέλου διαχωρισμού: {percent}%",
 "Paused until the phone cools down: {title}": "Σε παύση μέχρι να κρυώσει το τηλέφωνο: {title}",
 "Separating: {title}": "Διαχωρισμός: {title}",
-"Share stems": "Κοινοποίηση κομματιών"
+"Share stems": "Κοινοποίηση κομματιών",
+"Save the mix as FLAC": "Αποθήκευση της μίξης ως FLAC",
+"Saved to Music/Audio Stems: {name}": "Αποθηκεύτηκε στο Music/Audio Stems: {name}",
+"Playback": "Αναπαραγωγή"
 }

@@ -219,4 +219,54 @@ class WorkerTest {
         Worker(store, decode, core, coolMillis = 1, hot = { store.update(other) { it.put("cancel_requested", true) }; true }).runNext()
         assertEquals("cancelled", store.read(other)!!.getJSONObject("job").getString("status"))
     }
+
+    @Test
+    fun `YouTube songs are all downloaded before any is separated, a failure is tried again, then reported`() {
+        val batch = "b"
+        val search = store.createRemote("search_query", "Artist — Song", batch).getString("project_id")
+        val link = store.createRemote("video_url", "https://youtu.be/abc", batch).getString("project_id")
+        val local = queued() // a picked file waits too, but the downloads go first
+        val order = mutableListOf<String>()
+        var linkTries = 0
+        val seen = mutableListOf<String>()
+        val fetch = { project: JSONObject, folder: File, progress: (Double) -> Unit ->
+            val id = project.getString("project_id")
+            order += "download $id"
+            if (id == link && ++linkTries < 3) throw IOException("reset")
+            progress(0.5)
+            seen += store.read(id)!!.getJSONObject("job").getString("status")
+            Worker.Fetched(if (id == link) "abc" else "found", "Title $id", File(folder, "source.webm").apply { writeText("webm") })
+        }
+        val worker = Worker(store, { s, o -> order += "separate ${s.parentFile.name}"; decode(s, o) }, core, log = EventLog(logFile), fetch = fetch, retryDelays = listOf(1, 1))
+        while (worker.runNext()) Unit
+        assertEquals(listOf("download $search", "download $link", "download $link", "download $link"), order.take(4))
+        assertEquals(listOf("separate $search", "separate $link", "separate $local"), order.drop(4))
+        assertEquals(listOf("downloading", "downloading"), seen) // a search shows «searching» until its audio comes
+        val done = store.read(search)!!
+        assertEquals("completed", done.getJSONObject("job").getString("status"))
+        assertEquals("Title $search", done.getString("title"))
+        assertEquals("found", done.getString("source_id"))
+        assertEquals("source_audio", done.getJSONArray("assets").getJSONObject(0).getString("asset_type"))
+        assertEquals(listOf(1, 2), events().filter { it.getString("event") == "audio_download_failed" }.map { it.getInt("attempt") })
+
+        val broken = store.createRemote("video_url", "https://youtu.be/gone", "c").getString("project_id")
+        var tries = 0
+        Worker(store, decode, core, fetch = { _, _, _ -> tries++; throw Worker.FetchFailed("Video has no audio-only stream", transient = false) }).runNext()
+        assertEquals(1, tries) // not tried again
+        assertEquals("Video has no audio-only stream", store.read(broken)!!.getJSONObject("job").getString("error_summary"))
+        val flaky = store.createRemote("video_url", "https://youtu.be/flaky", "d").getString("project_id")
+        Worker(store, decode, core, fetch = { _, _, _ -> throw IOException("reset") }, retryDelays = listOf(1, 1)).runNext()
+        assertEquals("Video audio download failed", store.read(flaky)!!.getJSONObject("job").getString("error_summary"))
+    }
+
+    @Test
+    fun `a download is cancelled at its next progress`() {
+        val id = store.createRemote("video_url", "https://youtu.be/abc", "b").getString("project_id")
+        Worker(store, decode, core, fetch = { _, folder, progress ->
+            store.update(id) { it.put("cancel_requested", true) }
+            progress(0.1)
+            Worker.Fetched("abc", "T", File(folder, "source.webm"))
+        }).runNext()
+        assertEquals("cancelled", store.read(id)!!.getJSONObject("job").getString("status"))
+    }
 }

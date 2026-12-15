@@ -61,7 +61,7 @@ object Projects {
 
     /** Starts the service when a project waits or was cut off mid-run. */
     fun separate(context: Context) {
-        if (store(context).all().any { it.getJSONObject("job").getString("status") in setOf("queued", "separating") }) {
+        if (store(context).all().any { it.getJSONObject("job").getString("status") in setOf("queued", "searching", "downloading", "downloaded", "separating") }) {
             context.startForegroundService(Intent(context, SeparationService::class.java))
         }
     }
@@ -105,7 +105,8 @@ class SeparationService : Service() {
         words = Projects.dictionary(this) // the user may have changed the language since the service started
         val power = getSystemService(PowerManager::class.java)
         val worker = Worker(store, ::decode, ::core, { Log.e("AudioStems", "separation failed", it) }, Projects.log(this),
-            { wav, flac -> encodeFlac(wav, flac) }, Projects.model(this), hot = { power.currentThermalStatus >= PowerManager.THERMAL_STATUS_SEVERE })
+            { wav, flac -> encodeFlac(wav, flac) }, Projects.model(this), hot = { power.currentThermalStatus >= PowerManager.THERMAL_STATUS_SEVERE },
+            fetch = Sources.fetch)
         var shown = 0L
         Projects.model(this).progress = { share ->
             downloading = share < 1.0
@@ -120,7 +121,7 @@ class SeparationService : Service() {
             try {
                 while (true) {
                     if (!downloading) api.handle("GET", "/api/v1/queue").body.use { JSONArray(String(it.readBytes())) }
-                        .let { queue -> (0 until queue.length()).map(queue::getJSONObject).firstOrNull { it.getString("status") == "separating" } }
+                        .let { queue -> (0 until queue.length()).map(queue::getJSONObject).firstOrNull { it.getString("status") in setOf("searching", "downloading", "separating") } }
                         ?.let(::showSong)
                     Thread.sleep(2000)
                 }
@@ -148,7 +149,7 @@ class SeparationService : Service() {
     private fun showSong(item: JSONObject) {
         val title = item.getString("title")
         val paused = store().read(item.getString("project_id"))?.optBoolean("paused") == true
-        val text = if (paused) translate("Paused until the phone cools down: {title}").replace("{title}", title) else {
+        val text = if (item.getString("status") != "separating") translate("Downloading audio") + ": " + title else if (paused) translate("Paused until the phone cools down: {title}").replace("{title}", title) else {
             val left = item.opt("eta_seconds") as? Number
             translate("Separating: {title}").replace("{title}", title) + (left?.let { " · " + translate("{time} left").replace("{time}", minutes(it.toLong())) } ?: "")
         }

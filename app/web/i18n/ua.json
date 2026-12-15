@@ -441,5 +441,8 @@
 "Downloading the separation model: {percent}%": "Завантаження моделі розділення: {percent}%",
 "Paused until the phone cools down: {title}": "Пауза, доки телефон не охолоне: {title}",
 "Separating: {title}": "Розділення: {title}",
-"Share stems": "Поділитися доріжками"
+"Share stems": "Поділитися доріжками",
+"Save the mix as FLAC": "Зберегти мікс у FLAC",
+"Saved to Music/Audio Stems: {name}": "Збережено в Music/Audio Stems: {name}",
+"Playback": "Відтворення"
 }

@@ -349,5 +349,8 @@
 "Downloading the separation model: {percent}%": "正在下载分离模型：{percent}%",
 "Paused until the phone cools down: {title}": "已暂停，等待手机降温：{title}",
 "Separating: {title}": "正在分离：{title}",
-"Share stems": "分享音轨"
+"Share stems": "分享音轨",
+"Save the mix as FLAC": "将混音保存为 FLAC",
+"Saved to Music/Audio Stems: {name}": "已保存到 Music/Audio Stems：{name}",
+"Playback": "播放"
 }

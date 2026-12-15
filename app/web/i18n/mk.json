@@ -294,5 +294,8 @@
 "Downloading the separation model: {percent}%": "Се презема моделот за раздвојување: {percent}%",
 "Paused until the phone cools down: {title}": "Паузирано додека телефонот не се олади: {title}",
 "Separating: {title}": "Раздвојување: {title}",
-"Share stems": "Сподели ги траките"
+"Share stems": "Сподели ги траките",
+"Save the mix as FLAC": "Зачувај го миксот како FLAC",
+"Saved to Music/Audio Stems: {name}": "Зачувано во Music/Audio Stems: {name}",
+"Playback": "Репродукција"
 }

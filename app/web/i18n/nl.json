@@ -294,5 +294,8 @@
 "Downloading the separation model: {percent}%": "Scheidingsmodel downloaden: {percent}%",
 "Paused until the phone cools down: {title}": "Gepauzeerd tot de telefoon is afgekoeld: {title}",
 "Separating: {title}": "Scheiden: {title}",
-"Share stems": "Sporen delen"
+"Share stems": "Sporen delen",
+"Save the mix as FLAC": "Mix opslaan als FLAC",
+"Saved to Music/Audio Stems: {name}": "Opgeslagen in Music/Audio Stems: {name}",
+"Playback": "Afspelen"
 }

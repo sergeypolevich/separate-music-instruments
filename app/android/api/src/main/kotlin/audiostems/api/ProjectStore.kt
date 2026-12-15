@@ -94,8 +94,27 @@ class ProjectStore(val root: File) {
         File(root, "order.json").writeText(JSONArray(ids).toString())
     }
 
-    /** The first queued project in the user's order, for the separation service. */
-    fun nextQueued(): JSONObject? = all().firstOrNull { it.getJSONObject("job").getString("status") == "queued" }
+    /** The next project with work for the service, in the user's order: first every song still to be downloaded (as
+     *  the desktop's batches, no separation starts while a download waits), then a downloaded or queued one. */
+    fun nextQueued(): JSONObject? {
+        val waiting = all().filter { it.getJSONObject("job").getString("status") in setOf("queued", "downloaded") }
+        return waiting.firstOrNull { !it.has("source") } ?: waiting.firstOrNull()
+    }
+
+    /** A queued project for a YouTube search or link (kind "search_query" or "video_url"): its audio comes later. */
+    fun createRemote(kind: String, value: String, batch: String): JSONObject {
+        val project = JSONObject()
+            .put("project_id", UUID.randomUUID().toString()).put("batch_id", batch)
+            .put("input_type", kind).put("input_value", value).put("source_id", JSONObject.NULL)
+            .put("title", value).put("name", JSONObject.NULL).put("created_at", Instant.now().toString())
+            .put("job", JSONObject().put("job_id", UUID.randomUUID().toString()).put("status", "queued")
+                .put("current_stage", JSONObject.NULL).put("retry_count", 0).put("error_summary", JSONObject.NULL)
+                .put("input_value", value)
+                .put("separation_options", JSONObject().put("model_name", "htdemucs").put("device", "cpu")))
+            .put("assets", JSONArray()).put("start_seconds", 0.0).put("disk_bytes", 0).put("shared_bytes", 0).put("progress", 0.0)
+        write(project)
+        return project
+    }
 
     companion object {
         val UUID_TEXT = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")

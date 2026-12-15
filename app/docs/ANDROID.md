@@ -85,9 +85,13 @@ release. Steps, one commit each with its tests:
 1. «Separate» again for a cancelled or failed project (`POST /projects/{id}/separate`). Done.
 2. Two picked files with one name; a warning under 4 GB of RAM. Done.
 3. The notification in the app's language with the time left; a pause on severe thermal status. Done.
-4. «Save as FLAC» for the mix; «Share» for the stems (done: a share button by the project's size, on the phone only).
-5. Lock-screen and headset controls (a media session).
-6. YouTube search and links in Kotlin, in a module a build flag leaves out.
+4. «Save as FLAC» for the mix; «Share» for the stems. Done: two buttons by the project's size, on the phone only; the
+   mix goes to Music/Audio Stems (MediaStore) under the desktop's export names.
+5. Lock-screen and headset controls (a media session). Done: the page reports to the browser's Media Session and to
+   the app, whose media-playback service shows it and keeps playing with the screen off.
+6. YouTube search and links in Kotlin, in a module a build flag leaves out. Done: `android/youtube` (the desktop's
+   rules and pytubefix's clients, with its visitorData), the download phase before any separation, 3 tries;
+   `./gradlew -Pyoutube=false` builds without it.
 7. Plugins: their store and routes, chords in JS, beat_this on the phone, metronome and grid.
 8. «Improve quality» (BS-RoFormer) only if a memory test on the POCO passes.
 9. Reports, storage clean-up, the model choice in Settings.

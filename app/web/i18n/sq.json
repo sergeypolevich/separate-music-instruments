@@ -294,5 +294,8 @@
 "Downloading the separation model: {percent}%": "Po shkarkohet modeli i ndarjes: {percent}%",
 "Paused until the phone cools down: {title}": "Në pauzë derisa telefoni të ftohet: {title}",
 "Separating: {title}": "Po ndahet: {title}",
-"Share stems": "Ndaj pistat"
+"Share stems": "Ndaj pistat",
+"Save the mix as FLAC": "Ruaje miksin si FLAC",
+"Saved to Music/Audio Stems: {name}": "U ruajt te Music/Audio Stems: {name}",
+"Playback": "Luajtja"
 }

@@ -3,6 +3,8 @@ plugins {
     kotlin("android")
 }
 
+val youtube = findProperty("youtube") != "false"
+
 android {
     namespace = "audiostems.app"
     compileSdk = 36
@@ -24,6 +26,8 @@ android {
 
     // The desktop's page as it is: app/web is the app's assets, nothing is copied.
     sourceSets["main"].assets.srcDir("../../web")
+    // YouTube songs and links, for testing on the phone; -Pyoutube=false leaves them out (the store build)
+    sourceSets["main"].java.srcDir(if (youtube) "src/youtube/kotlin" else "src/noyoutube/kotlin")
 
     buildFeatures { buildConfig = true }
 
@@ -40,5 +44,6 @@ kotlin {
 dependencies {
     implementation(project(":engine"))
     implementation(project(":api"))
+    if (youtube) implementation(project(":youtube"))
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
 }

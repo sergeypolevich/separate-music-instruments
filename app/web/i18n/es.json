@@ -439,5 +439,8 @@
 "Downloading the separation model: {percent}%": "Descargando el modelo de separación: {percent} %",
 "Paused until the phone cools down: {title}": "En pausa hasta que el teléfono se enfríe: {title}",
 "Separating: {title}": "Separando: {title}",
-"Share stems": "Compartir pistas"
+"Share stems": "Compartir pistas",
+"Save the mix as FLAC": "Guardar la mezcla como FLAC",
+"Saved to Music/Audio Stems: {name}": "Guardado en Music/Audio Stems: {name}",
+"Playback": "Reproducción"
 }

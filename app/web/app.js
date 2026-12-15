@@ -114,6 +114,7 @@ const detailSize = document.querySelector("#detail-size");
 let selectedProjectBytes = { disk: 0, shared: 0 };
 const deleteProjectButton = document.querySelector("#delete-project");
 const shareStemsButton = document.querySelector("#share-stems");
+const saveMixButton = document.querySelector("#save-mix");
 // The Android app (app/android) shows this page too and says so; files there are shared, not opened in a folder
 const onAndroid = window.audioStemsPlatform === "android";
 const confirmDialog = document.querySelector("#confirm-dialog");
@@ -1017,6 +1018,56 @@ async function drawWaveform(svg, assetId, points = 1024) {
 
 // Version 28: an export's WAV, written in a worker so the page does not freeze (seconds for a long song). The
 // channels' buffers are handed over, not copied: the rendered AudioBuffer is empty afterwards.
+// The song on the lock screen, in the system's media controls and for a headset's buttons: the browser's Media
+// Session. Android's WebView keeps that to itself, so the page tells the Android app too (AudioStemsMedia). Sent
+// when the state or the song changes, or the position is more than 1.5 s from where the last report puts it.
+let mediaSent = {};
+function reportMedia(title, playing, position, duration, rate) {
+  const now = performance.now();
+  const expected = mediaSent.position + (mediaSent.playing ? ((now - mediaSent.at) / 1000) * mediaSent.rate : 0);
+  if (playing === mediaSent.playing && title === mediaSent.title && rate === mediaSent.rate && Math.abs(position - expected) < 1.5) return;
+  mediaSent = { title, playing, position, rate, at: now };
+  if ("mediaSession" in navigator) {
+    navigator.mediaSession.metadata = new MediaMetadata({ title, artist: "Audio Stems" });
+    navigator.mediaSession.playbackState = playing ? "playing" : "paused";
+    try {
+      navigator.mediaSession.setPositionState({ duration, position: Math.min(position, duration), playbackRate: rate });
+    } catch (_error) {
+      // a zero duration before the stems load
+    }
+  }
+  if (window.AudioStemsMedia) window.AudioStemsMedia.update(title, playing, position, duration, rate);
+}
+
+function stopMedia() {
+  mediaSent = {};
+  if ("mediaSession" in navigator) {
+    navigator.mediaSession.metadata = null;
+    navigator.mediaSession.playbackState = "none";
+  }
+  if (window.AudioStemsMedia) window.AudioStemsMedia.stop();
+}
+
+// An action from the system's controls (the Android app calls this too): play, pause, seekto, seekbackward/forward.
+window.audioStemsMediaAction = (action, seconds) => {
+  const controls = activeControls;
+  if (!controls) return;
+  const playing = controls.snapshot().playing;
+  if ((action === "play" && !playing) || (action === "pause" && playing)) controls.togglePlayback();
+  else if (action === "seekto") controls.seekTo(seconds);
+  else if (action === "seekbackward") controls.seekBy(-10);
+  else if (action === "seekforward") controls.seekBy(10);
+};
+if ("mediaSession" in navigator) {
+  for (const action of ["play", "pause", "seekto", "seekbackward", "seekforward"]) {
+    try {
+      navigator.mediaSession.setActionHandler(action, (details) => window.audioStemsMediaAction(action, details.seekTime));
+    } catch (_error) {
+      // an action this browser does not offer
+    }
+  }
+}
+
 function encodeWav(channels, rate) {
   return new Promise((resolve, reject) => {
     const worker = new Worker("wav-worker.mjs", { type: "module" });
@@ -1029,6 +1080,8 @@ function encodeWav(channels, rate) {
 }
 
 function cleanupPlayback() {
+  saveMixButton.hidden = true;
+  stopMedia();
   stopPlugins();
   playbackSetupId += 1;
   if (activeTransport) activeTransport.stop();
@@ -1325,6 +1378,7 @@ async function setupProjectPlayback(assets, setupId, startOffset = 0, project = 
       playheadLayer.setAttribute("aria-valuenow", seconds.toFixed(1));
       playheadLayer.setAttribute("aria-valuetext", formatTime(seconds));
       time.textContent = `${formatTime(seconds)} / ${formatTime(duration)}`;
+      reportMedia(selectedProjectTitle, playing, seconds, duration, rate);
     };
     const play = document.createElement("button");
     play.type = "button";
@@ -2052,6 +2106,21 @@ async function setupProjectPlayback(assets, setupId, startOffset = 0, project = 
       return requestJson(`/api/v1/projects/${encodeURIComponent(projectId)}/exports?${query}`, {
         method: "POST", body, headers: { "Content-Type": "audio/wav" } });
     };
+    // The phone has no folder to open: the mix as heard is saved there by a button of its own (the app confirms it)
+    if (onAndroid && !original) {
+      saveMixButton.hidden = false;
+      saveMixButton.onclick = async () => {
+        saveMixButton.disabled = true;
+        try {
+          await exportMix({ kind: "mix" });
+        } catch (error) {
+          detailError.textContent = error.message;
+          detailError.hidden = false;
+        } finally {
+          saveMixButton.disabled = false;
+        }
+      };
+    }
     const trackListeners = new Set();
     // A plugin's track (version 24): a mixer row under stem `after` with the stems' controls; its sound goes into
     // `input`, then its volume, S and M, a plugin's effect (EQ) and the master. Hotkeys select stems only.

@@ -441,5 +441,8 @@
 "Downloading the separation model: {percent}%": "Stahuje se model pro rozdělení: {percent} %",
 "Paused until the phone cools down: {title}": "Pozastaveno, dokud telefon nevychladne: {title}",
 "Separating: {title}": "Rozdělování: {title}",
-"Share stems": "Sdílet stopy"
+"Share stems": "Sdílet stopy",
+"Save the mix as FLAC": "Uložit mix jako FLAC",
+"Saved to Music/Audio Stems: {name}": "Uloženo do Music/Audio Stems: {name}",
+"Playback": "Přehrávání"
 }

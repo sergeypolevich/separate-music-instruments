@@ -439,5 +439,8 @@
 "Downloading the separation model: {percent}%": "Preuzimanje modela za razdvajanje: {percent} %",
 "Paused until the phone cools down: {title}": "Pauzirano dok se telefon ne ohladi: {title}",
 "Separating: {title}": "Razdvajanje: {title}",
-"Share stems": "Podijeli trake"
+"Share stems": "Podijeli trake",
+"Save the mix as FLAC": "Spremi miks kao FLAC",
+"Saved to Music/Audio Stems: {name}": "Spremljeno u Music/Audio Stems: {name}",
+"Playback": "Reprodukcija"
 }

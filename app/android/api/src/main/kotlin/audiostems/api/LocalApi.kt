@@ -20,6 +20,10 @@ class Answer(val status: Int, val mime: String, val body: InputStream, val heade
  * - An upload's file is not in the body either: [picked] opens the file the user chose under that name.
  * - [queued] is called when a project waits to be separated (the service starts).
  * - [share] hands a project's stems (each file with the name it is shared under) to the phone's «Share».
+ * - A binary body (the page's rendered WAV) comes as a file the page wrote through the app: [bodies] finds it by
+ *   the X-Body-File header. [exported] tells whether an export of that name exists, [saveExport] keeps one as FLAC.
+ * - [sources] reads a typed line as the desktop's source adapter (kind and value; it throws with the desktop's
+ *   message for a link it does not take); without it (a build for the store) there are no YouTube batches.
  * - [skipsToRangeStart]: Android's WebView skips to a range's start in the body itself, so the body of a ranged
  *   answer then begins at the file's start (and still ends at the range's end); the headers stay those of the range.
  */
@@ -29,6 +33,10 @@ class LocalApi(
     private val picked: (String) -> InputStream? = { null },
     private val queued: () -> Unit = {},
     private val share: (List<Pair<File, String>>) -> Unit = {},
+    private val bodies: (String) -> File? = { null },
+    private val exported: (String) -> Boolean = { false },
+    private val saveExport: (wav: File, rate: Int, name: String) -> Unit = { _, _, _ -> },
+    private val sources: ((String) -> Pair<String, String>)? = null,
 ) {
     fun handle(method: String, path: String, query: Map<String, String> = emptyMap(), headers: Map<String, String> = emptyMap()): Answer {
         val parts = path.removePrefix("/api/v1/").split("/")
@@ -50,10 +58,13 @@ class LocalApi(
                 empty()
             }
             method == "GET" && parts.size == 2 && parts[0] == "batches" -> batch(parts[1])
+            method == "POST" && path == "/api/v1/batches" && sources != null -> createBatch(body(), sources)
             method == "POST" && parts.size == 3 && parts[0] == "jobs" && parts[2] == "cancel" -> cancel(parts[1])
             parts.size == 2 && parts[0] == "projects" -> project(method, parts[1], body)
             method == "POST" && parts.size == 3 && parts[0] == "projects" && parts[2] == "separate" -> separateAgain(parts[1])
             method == "POST" && parts.size == 3 && parts[0] == "projects" && parts[2] == "share" -> shareStems(parts[1])
+            method == "POST" && parts.size == 3 && parts[0] == "projects" && parts[2] == "exports" ->
+                header("X-Body-File")?.let(bodies).let { body -> try { export(parts[1], query, body) } finally { body?.delete() } }
             method == "GET" && parts.size == 2 && parts[0] == "assets" -> stem(parts[1], header("Range"))
             method == "GET" && parts.size == 3 && parts[0] == "assets" && parts[2] == "waveform" -> {
                 val points = query["points"] ?: "1024"
@@ -74,7 +85,7 @@ class LocalApi(
                 store.update(id) { it.put("name", name.ifEmpty { JSONObject.NULL }) }
                 empty()
             }
-            "DELETE" -> if (status(project) == "separating") error(409, "project_processing", "This project cannot be deleted while its batch is active")
+            "DELETE" -> if (status(project) in setOf("searching", "downloading", "separating")) error(409, "project_processing", "This project cannot be deleted while its batch is active")
                 else { store.delete(id); empty() }
             else -> missing("Not found")
         }
@@ -94,10 +105,25 @@ class LocalApi(
         return Answer(202, JSON, JSONObject().put("job_id", project.getJSONObject("job").getString("job_id")).toString().byteInputStream())
     }
 
+    /** As the desktop's save_export: «<title> — mix.flac», then «… mix 2.flac»; a take «… raw take N.flac» with its
+     *  mix's number. A file already there is never replaced, the next number is used. */
+    private fun export(id: String, query: Map<String, String>, wav: File?): Answer {
+        val project = store.read(id) ?: return missing("Project not found")
+        val kind = query["kind"]?.takeIf { it == "mix" || it == "raw" } ?: return invalid()
+        var number = query["number"]?.let { it.toIntOrNull()?.takeIf { n -> n in 1..100000 } ?: return invalid() } ?: 1
+        val rate = wav?.let(::wavRate) ?: return error(415, "unsupported_file", "The export is not a WAV file")
+        val title = safeName(if (project.isNull("name")) project.getString("title") else project.getString("name"))
+        fun named(what: String, at: Int) = "$title — $what${if (at == 1) "" else " $at"}.flac"
+        while (exported(named("raw take", number)) || (kind == "mix" && exported(named("mix", number)))) number++
+        val name = named(if (kind == "mix") "mix" else "raw take", number)
+        saveExport(wav, rate, name)
+        return json(JSONObject().put("name", name).put("number", number))
+    }
+
     /** «Share stems» (the phone only): the stems as «<project> - <stem>.flac». */
     private fun shareStems(id: String): Answer {
         val project = store.read(id) ?: return missing("Project not found")
-        val title = (if (project.isNull("name")) project.getString("title") else project.getString("name")).replace(Regex("[\\\\/:*?\"<>|]"), "_")
+        val title = safeName(if (project.isNull("name")) project.getString("title") else project.getString("name"))
         val assets = project.getJSONArray("assets")
         val stems = (0 until assets.length()).map(assets::getJSONObject).filter { it.getString("asset_type") == "stem" }
             .mapNotNull { a -> store.asset(a.getString("asset_id"))?.second?.takeIf { it.isFile }?.let { it to "$title - ${a.getString("stem_name")}.${it.extension}" } }
@@ -121,12 +147,36 @@ class LocalApi(
             .put("job_ids", JSONArray().put(project.getJSONObject("job").getString("job_id"))).toString().byteInputStream())
     }
 
+    /** As the desktop's POST /api/v1/batches: every line read first (one refused link refuses the batch), then a
+     *  queued project each, in one batch. */
+    private fun createBatch(body: JSONObject, sources: (String) -> Pair<String, String>): Answer {
+        val inputs = body.optJSONArray("inputs")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: return invalid()
+        if (inputs.isEmpty()) return invalid()
+        if (inputs.size > BATCH_LIMIT) return error(422, "batch_limit_exceeded", "Batch exceeds the configured item limit")
+        val read = try {
+            inputs.map(sources)
+        } catch (e: IllegalArgumentException) {
+            return error(422, "invalid_source", e.message ?: "Request data is invalid")
+        }
+        val batch = java.util.UUID.randomUUID().toString()
+        val jobs = read.map { (kind, value) -> store.createRemote(kind, value, batch).getJSONObject("job").getString("job_id") }
+        queued()
+        return Answer(202, JSON, JSONObject().put("batch_id", batch).put("job_ids", JSONArray(jobs)).toString().byteInputStream())
+    }
+
     private fun batch(id: String): Answer {
-        val project = store.all().firstOrNull { it.optString("batch_id") == id } ?: return missing("Batch not found")
-        val job = project.getJSONObject("job")
-        val state = when (val s = job.getString("status")) { "queued" -> "queued"; "separating" -> "processing"; else -> s }
+        val projects = store.all().filter { it.optString("batch_id") == id }.ifEmpty { return missing("Batch not found") }
+        val statuses = projects.map(::status)
+        val state = when {
+            statuses.all { it == "queued" } -> "queued"
+            statuses.any { it in WORKING } -> "processing"
+            statuses.all { it == "completed" } -> "completed"
+            statuses.any { it == "completed" } -> "partial"
+            statuses.all { it == "cancelled" } -> "cancelled"
+            else -> "failed"
+        }
         return json(JSONObject().put("batch_id", id).put("status", state).put("result_summary", JSONObject.NULL)
-            .put("created_at", project.getString("created_at")).put("jobs", JSONArray().put(job)))
+            .put("created_at", projects[0].getString("created_at")).put("jobs", JSONArray(projects.map { it.getJSONObject("job") })))
     }
 
     /** Not started: the project goes; separating: the service stops it at its next chunk and keeps the source. */
@@ -135,7 +185,8 @@ class LocalApi(
         val id = project.getString("project_id")
         return when (status(project)) {
             "queued" -> { store.delete(id); json(JSONObject().put("state", "deleted")) }
-            "separating" -> { store.update(id) { it.put("cancel_requested", true) }; json(JSONObject().put("state", "cancelling")) }
+            "downloaded" -> { store.update(id) { it.getJSONObject("job").put("status", "cancelled") }; json(JSONObject().put("state", "cancelled")) }
+            "searching", "downloading", "separating" -> { store.update(id) { it.put("cancel_requested", true) }; json(JSONObject().put("state", "cancelling")) }
             else -> error(409, "job_finished", "The job has already finished")
         }
     }
@@ -153,7 +204,7 @@ class LocalApi(
     }
 
     private fun queueItem(p: JSONObject) = JSONObject().put("kind", "job").put("job_id", p.getJSONObject("job").getString("job_id"))
-        .put("project_id", p.getString("project_id")).put("title", p.optString("name").ifEmpty { p.getString("title") })
+        .put("project_id", p.getString("project_id")).put("title", if (p.isNull("name")) p.getString("title") else p.getString("name")) // optString turns null into "null"
         .put("status", status(p)).put("progress", p.optDouble("progress", 0.0)).put("eta_seconds", eta(p) ?: JSONObject.NULL)
 
     /** As the desktop: the usual length before separation, then what the progress says is left. */
@@ -167,7 +218,7 @@ class LocalApi(
     }
 
     private fun status(p: JSONObject) = p.getJSONObject("job").getString("status")
-    private fun active(p: JSONObject) = status(p) == "queued" || status(p) == "separating"
+    private fun active(p: JSONObject) = status(p) == "queued" || status(p) in WORKING
 
     private fun storage() = JSONObject()
         .put("projects_bytes", store.root.walkTopDown().filter { it.isFile }.sumOf { it.length() })
@@ -198,17 +249,31 @@ class LocalApi(
         return Answer(if (asked != null) 206 else 200, type, body, headers)
     }
 
+    private fun safeName(text: String) = text.replace(Regex("[\\\\/:*?\"<>|]"), "_")
+
+    /** The rate of a 16-bit stereo PCM WAV with the 44-byte header the page writes (playback.mjs wavFile), else null. */
+    private fun wavRate(file: File): Int? {
+        if (file.length() < 48) return null
+        val head = java.nio.ByteBuffer.wrap(ByteArray(44).also { b -> java.io.DataInputStream(file.inputStream()).use { it.readFully(b) } }).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        val text = { at: Int -> String(ByteArray(4) { head.get(at + it) }, Charsets.US_ASCII) }
+        val ok = text(0) == "RIFF" && text(8) == "WAVE" && text(12) == "fmt " && head.getShort(20).toInt() == 1 &&
+            head.getShort(22).toInt() == 2 && head.getShort(34).toInt() == 16 && text(36) == "data"
+        return head.getInt(24).takeIf { ok && it in 8000..192000 }
+    }
+
     private fun json(value: Any) = Answer(200, JSON, value.toString().byteInputStream())
     private fun empty() = Answer(204, "text/plain", ByteArray(0).inputStream())
     private fun missing(message: String) = error(404, "not_found", message)
     private fun invalid() = error(422, "invalid_request", "Request data is invalid")
 
     private fun error(status: Int, code: String, message: String) = Answer(status, JSON,
-        JSONObject().put("detail", JSONObject().put("code", code).put("message", message)).toString().byteInputStream())
+        JSONObject().put("error", JSONObject().put("code", code).put("message", message)).toString().byteInputStream())
 
     companion object {
         const val JSON = "application/json"
         const val UPLOAD_LIMIT_MB = 500
+        const val BATCH_LIMIT = 25 // the desktop's default
+        private val WORKING = setOf("searching", "downloading", "downloaded", "separating")
         const val SECONDS_PER_AUDIO_SECOND = 4.7 // measured on the POCO C81 Pro, the floor phone
         private val RANGE = Regex("bytes=(\\d+)-(\\d*)")
         private val PROCESS = System.currentTimeMillis() // a new number tells the page the app has restarted

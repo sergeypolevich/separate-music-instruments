@@ -298,5 +298,8 @@
 "Downloading the separation model: {percent}%": "Atsisiunčiamas atskyrimo modelis: {percent} %",
 "Paused until the phone cools down: {title}": "Pristabdyta, kol telefonas atvės: {title}",
 "Separating: {title}": "Atskiriama: {title}",
-"Share stems": "Bendrinti takelius"
+"Share stems": "Bendrinti takelius",
+"Save the mix as FLAC": "Įrašyti miksą kaip FLAC",
+"Saved to Music/Audio Stems: {name}": "Įrašyta į Music/Audio Stems: {name}",
+"Playback": "Atkūrimas"
 }

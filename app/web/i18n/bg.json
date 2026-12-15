@@ -437,5 +437,8 @@
 "Downloading the separation model: {percent}%": "Изтегляне на модела за разделяне: {percent}%",
 "Paused until the phone cools down: {title}": "Пауза, докато телефонът изстине: {title}",
 "Separating: {title}": "Разделяне: {title}",
-"Share stems": "Споделяне на пистите"
+"Share stems": "Споделяне на пистите",
+"Save the mix as FLAC": "Запазване на микса като FLAC",
+"Saved to Music/Audio Stems: {name}": "Запазено в Music/Audio Stems: {name}",
+"Playback": "Възпроизвеждане"
 }
