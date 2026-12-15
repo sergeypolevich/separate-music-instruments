@@ -435,5 +435,8 @@
 "Save as FLAC": "שמירה כ-FLAC",
 "Save the song with your take, and your take alone as recorded, as FLAC files": "שמירת השיר עם ההקלטה שלך, ובנפרד ההקלטה בלבד כפי שהוקלטה, כקובצי FLAC",
 "Add songs": "הוספת שירים",
-"This phone has less than 4 GB of memory: separation may fail.": "בטלפון הזה פחות מ-4 GB זיכרון: ההפרדה עלולה להיכשל."
+"This phone has less than 4 GB of memory: separation may fail.": "בטלפון הזה פחות מ-4 GB זיכרון: ההפרדה עלולה להיכשל.",
+"Downloading the separation model: {percent}%": "מוריד את מודל ההפרדה: {percent}%",
+"Paused until the phone cools down: {title}": "מושהה עד שהטלפון יתקרר: {title}",
+"Separating: {title}": "מפריד: {title}"
 }

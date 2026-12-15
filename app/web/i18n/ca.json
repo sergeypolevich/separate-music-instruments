@@ -435,5 +435,8 @@
 "Save as FLAC": "Desa com a FLAC",
 "Save the song with your take, and your take alone as recorded, as FLAC files": "Desa la cançó amb la teva presa i, a part, només la presa tal com s'ha enregistrat, com a fitxers FLAC",
 "Add songs": "Afegeix cançons",
-"This phone has less than 4 GB of memory: separation may fail.": "Aquest telèfon té menys de 4 GB de memòria: la separació pot fallar."
+"This phone has less than 4 GB of memory: separation may fail.": "Aquest telèfon té menys de 4 GB de memòria: la separació pot fallar.",
+"Downloading the separation model: {percent}%": "S'està baixant el model de separació: {percent}%",
+"Paused until the phone cools down: {title}": "En pausa fins que el telèfon es refredi: {title}",
+"Separating: {title}": "Separant: {title}"
 }

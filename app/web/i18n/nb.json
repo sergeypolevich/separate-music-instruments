@@ -290,5 +290,8 @@
 "Save the song with your take, and your take alone as recorded, as FLAC files": "Lagre sangen med opptaket ditt og opptaket alene slik det ble tatt opp, som FLAC-filer",
 "Start": "Start",
 "Add songs": "Legg til sanger",
-"This phone has less than 4 GB of memory: separation may fail.": "Denne telefonen har mindre enn 4 GB minne: separasjonen kan mislykkes."
+"This phone has less than 4 GB of memory: separation may fail.": "Denne telefonen har mindre enn 4 GB minne: separasjonen kan mislykkes.",
+"Downloading the separation model: {percent}%": "Laster ned separasjonsmodellen: {percent} %",
+"Paused until the phone cools down: {title}": "Satt på pause til telefonen har kjølt seg ned: {title}",
+"Separating: {title}": "Separerer: {title}"
 }

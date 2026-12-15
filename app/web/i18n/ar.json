@@ -441,5 +441,8 @@
 "Save as FLAC": "حفظ بصيغة FLAC",
 "Save the song with your take, and your take alone as recorded, as FLAC files": "حفظ الأغنية مع تسجيلك، وتسجيلك وحده كما سُجّل، كملفات FLAC",
 "Add songs": "إضافة أغانٍ",
-"This phone has less than 4 GB of memory: separation may fail.": "ذاكرة هذا الهاتف أقل من 4 غيغابايت: قد يفشل الفصل."
+"This phone has less than 4 GB of memory: separation may fail.": "ذاكرة هذا الهاتف أقل من 4 غيغابايت: قد يفشل الفصل.",
+"Downloading the separation model: {percent}%": "جارٍ تنزيل نموذج الفصل: {percent}%",
+"Paused until the phone cools down: {title}": "متوقف مؤقتًا حتى يبرد الهاتف: {title}",
+"Separating: {title}": "جارٍ الفصل: {title}"
 }

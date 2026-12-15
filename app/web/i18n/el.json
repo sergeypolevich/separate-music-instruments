@@ -433,5 +433,8 @@
 "Save as FLAC": "Αποθήκευση ως FLAC",
 "Save the song with your take, and your take alone as recorded, as FLAC files": "Αποθήκευση του τραγουδιού με τη λήψη σας και μόνο της λήψης, όπως ηχογραφήθηκε, ως αρχεία FLAC",
 "Add songs": "Προσθήκη τραγουδιών",
-"This phone has less than 4 GB of memory: separation may fail.": "Αυτό το τηλέφωνο έχει λιγότερα από 4 GB μνήμης: ο διαχωρισμός μπορεί να αποτύχει."
+"This phone has less than 4 GB of memory: separation may fail.": "Αυτό το τηλέφωνο έχει λιγότερα από 4 GB μνήμης: ο διαχωρισμός μπορεί να αποτύχει.",
+"Downloading the separation model: {percent}%": "Λήψη του μοντέλου διαχωρισμού: {percent}%",
+"Paused until the phone cools down: {title}": "Σε παύση μέχρι να κρυώσει το τηλέφωνο: {title}",
+"Separating: {title}": "Διαχωρισμός: {title}"
 }

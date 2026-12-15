@@ -84,7 +84,7 @@ release. Steps, one commit each with its tests:
 
 1. «Separate» again for a cancelled or failed project (`POST /projects/{id}/separate`). Done.
 2. Two picked files with one name; a warning under 4 GB of RAM. Done.
-3. The notification in the app's language with the time left; a pause on severe thermal status.
+3. The notification in the app's language with the time left; a pause on severe thermal status. Done.
 4. «Save as FLAC» for the mix; «Share» for the stems.
 5. Lock-screen and headset controls (a media session).
 6. YouTube search and links in Kotlin, in a module a build flag leaves out.

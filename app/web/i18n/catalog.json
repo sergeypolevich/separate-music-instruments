@@ -3144,6 +3144,54 @@
      "widget": "Message",
      "text": "This phone has less than 4 GB of memory: separation may fail.",
      "index": 2
+    },
+    {
+     "id": "e3",
+     "widget": "Message",
+     "text": "Separation",
+     "index": 3
+    },
+    {
+     "id": "e4",
+     "widget": "Message",
+     "text": "Separating stems",
+     "index": 4
+    },
+    {
+     "id": "e5",
+     "widget": "Message",
+     "text": "Downloading the separation model: {percent}%",
+     "index": 5
+    },
+    {
+     "id": "e6",
+     "widget": "Message",
+     "text": "Paused until the phone cools down: {title}",
+     "index": 6
+    },
+    {
+     "id": "e7",
+     "widget": "Message",
+     "text": "Separating: {title}",
+     "index": 7
+    },
+    {
+     "id": "e8",
+     "widget": "Message",
+     "text": "{time} left",
+     "index": 8
+    },
+    {
+     "id": "e9",
+     "widget": "Message",
+     "text": "less than a minute",
+     "index": 9
+    },
+    {
+     "id": "e10",
+     "widget": "Message",
+     "text": "~{n} min",
+     "index": 10
     }
    ]
   }

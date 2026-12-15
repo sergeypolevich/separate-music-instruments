@@ -290,5 +290,8 @@
 "Save the song with your take, and your take alone as recorded, as FLAC files": "Ruaj këngën me regjistrimin tënd dhe veçmas vetëm regjistrimin siç u regjistrua, si skedarë FLAC",
 "Start": "Fillo",
 "Add songs": "Shto këngë",
-"This phone has less than 4 GB of memory: separation may fail.": "Ky telefon ka më pak se 4 GB memorie: ndarja mund të dështojë."
+"This phone has less than 4 GB of memory: separation may fail.": "Ky telefon ka më pak se 4 GB memorie: ndarja mund të dështojë.",
+"Downloading the separation model: {percent}%": "Po shkarkohet modeli i ndarjes: {percent}%",
+"Paused until the phone cools down: {title}": "Në pauzë derisa telefoni të ftohet: {title}",
+"Separating: {title}": "Po ndahet: {title}"
 }

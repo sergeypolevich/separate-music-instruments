@@ -200,4 +200,23 @@ class WorkerTest {
         assertEquals("queued", store.read(stopped)!!.getJSONObject("job").getString("status"))
         assertNull(store.read(stopped)!!.getJSONObject("job").opt("current_stage").takeIf { it != JSONObject.NULL })
     }
+
+    @Test
+    fun `a hot phone pauses the separation until it cools, and cancelling still works while it waits`() {
+        val id = queued()
+        var checks = 0
+        val seen = mutableListOf<Boolean>()
+        Worker(store, decode, core, log = EventLog(logFile), coolMillis = 1,
+            hot = { (checks++ < 3).also { if (checks > 1) seen += store.read(id)!!.optBoolean("paused") } }).runNext()
+        assertEquals(listOf(true, true, true), seen)
+        val project = store.read(id)!!
+        assertEquals("completed", project.getJSONObject("job").getString("status"))
+        assertFalse(project.has("paused"))
+        assertTrue(events().last().getDouble("paused_seconds") >= 0)
+        assertTrue("separation_paused" in events().map { it.getString("event") })
+
+        val other = queued()
+        Worker(store, decode, core, coolMillis = 1, hot = { store.update(other) { it.put("cancel_requested", true) }; true }).runNext()
+        assertEquals("cancelled", store.read(other)!!.getJSONObject("job").getString("status"))
+    }
 }

@@ -294,5 +294,8 @@
 "Save the song with your take, and your take alone as recorded, as FLAC files": "Išsaugoti dainą su jūsų įrašu ir atskirai tik įrašą, kaip jis įrašytas, FLAC failais",
 "Start": "Pradėti",
 "Add songs": "Pridėti dainas",
-"This phone has less than 4 GB of memory: separation may fail.": "Šiame telefone mažiau nei 4 GB atminties: atskyrimas gali nepavykti."
+"This phone has less than 4 GB of memory: separation may fail.": "Šiame telefone mažiau nei 4 GB atminties: atskyrimas gali nepavykti.",
+"Downloading the separation model: {percent}%": "Atsisiunčiamas atskyrimo modelis: {percent} %",
+"Paused until the phone cools down: {title}": "Pristabdyta, kol telefonas atvės: {title}",
+"Separating: {title}": "Atskiriama: {title}"
 }

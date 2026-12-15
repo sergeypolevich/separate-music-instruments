@@ -22,7 +22,8 @@ import kotlin.math.pow
  * The project's status goes queued → separating → completed, cancelled (when the user asked; the source stays) or
  * failed (with the desktop's message, which the page translates). Temporary files go with the run. [encode] turns a
  * stored 16-bit WAV stem into FLAC (the second file); without it, or should it fail, the stem stays WAV. [model] is
- * fetched before the first separation needs it.
+ * fetched before the first separation needs it. While [hot] (the phone reports severe heat) the separation waits
+ * between chunks, with `paused` in the project, and still stops when cancelled.
  */
 class Worker(
     private val store: ProjectStore,
@@ -32,6 +33,8 @@ class Worker(
     private val log: EventLog? = null,
     private val encode: ((File, File) -> Unit)? = null,
     private val model: ModelFile? = null,
+    private val hot: () -> Boolean = { false },
+    private val coolMillis: Long = 10_000,
 ) {
     private class Cancelled : Exception()
     private var network: Core? = null // built once for the songs in the queue, closed when it is empty
@@ -130,6 +133,7 @@ class Worker(
             try {
                 WavStemSink(work, NETWORK_ORDER).use { sink ->
                     Separator(network).separate(frames, input, sink) { done ->
+                        coolDown(id, stats)
                         val project = store.read(id)
                         if (project == null || project.optBoolean("cancel_requested")) throw Cancelled()
                         store.update(id) { it.put("progress", done) }
@@ -144,6 +148,22 @@ class Worker(
         }
         raw.delete()
         return NETWORK_ORDER.associateWith { File(work, "$it.wav") }
+    }
+
+    private fun coolDown(id: String, stats: MutableMap<String, Any?>) {
+        if (!hot()) return
+        val pausing = System.nanoTime()
+        store.update(id) { it.put("paused", true) }
+        log?.write("separation_paused", mapOf("job_id" to stats["job_id"], "reason" to "thermal"))
+        try {
+            while (hot()) {
+                if (store.read(id)?.optBoolean("cancel_requested") != false) throw Cancelled()
+                Thread.sleep(coolMillis)
+            }
+        } finally {
+            store.update(id) { it.remove("paused") }
+            stats["paused_seconds"] = (stats["paused_seconds"] as? Double ?: 0.0) + seconds(pausing)
+        }
     }
 
     /** As the desktop's save_stems, music_start and waveform_data; the stems end as 16-bit FLAC. */

@@ -149,10 +149,7 @@ class MainActivity : Activity() {
 
     private fun keep(name: String, uri: Uri) = picks.computeIfAbsent(name) { ConcurrentLinkedQueue() }.add(uri)
 
-    private fun translate(text: String): String {
-        val code = Page.choose(cookie(), resources.configuration.locales.toLanguageTags(), Page.offered(::read))
-        return read("i18n/$code.json")?.let { org.json.JSONObject(it).optString(text, text) } ?: text
-    }
+    private fun translate(text: String) = Projects.dictionary(this).optString(text, text)
 
     /** Once: a phone under the 4 GB the network needs is told so (a «4 GB» phone reports about 3.6 GB). */
     private fun lowMemoryWarning() {

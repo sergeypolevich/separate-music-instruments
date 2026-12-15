@@ -437,5 +437,8 @@
 "Save as FLAC": "Зберегти у FLAC",
 "Save the song with your take, and your take alone as recorded, as FLAC files": "Зберегти пісню з вашим дублем і окремо лише дубль, як записано, у файли FLAC",
 "Add songs": "Додати пісні",
-"This phone has less than 4 GB of memory: separation may fail.": "У цього телефона менше ніж 4 ГБ пам’яті: розділення може не вдатися."
+"This phone has less than 4 GB of memory: separation may fail.": "У цього телефона менше ніж 4 ГБ пам’яті: розділення може не вдатися.",
+"Downloading the separation model: {percent}%": "Завантаження моделі розділення: {percent}%",
+"Paused until the phone cools down: {title}": "Пауза, доки телефон не охолоне: {title}",
+"Separating: {title}": "Розділення: {title}"
 }
