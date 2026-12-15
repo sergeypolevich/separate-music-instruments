@@ -73,4 +73,33 @@ class WeightsTest {
         assertContentEquals(values(first, "k"), values(Weights.cached(small(), recipes, cut), "k")) // built again
         assertEquals(cache.length(), cut.length())
     }
+
+    @Test
+    fun `a checkpoint's float32 tensors are read from their zip entry and offset, transposed and cached`() {
+        val dir = Files.createTempDirectory("checkpoint").toFile()
+        val checkpoint = File(dir, "model.ckpt")
+        // one storage holding a (3,) tensor 100..102 then a (2, 3) one 0..5, as torch writes tensors that share one
+        val data = ByteBuffer.allocate(9 * 4).order(ByteOrder.LITTLE_ENDIAN).apply { for (v in listOf(100f, 101f, 102f, 0f, 1f, 2f, 3f, 4f, 5f)) putFloat(v) }.array()
+        java.util.zip.ZipOutputStream(checkpoint.outputStream()).use { zip ->
+            val entry = java.util.zip.ZipEntry("model/data/0").apply {
+                method = java.util.zip.ZipEntry.STORED; size = data.size.toLong(); crc = java.util.zip.CRC32().also { it.update(data) }.value
+            }
+            zip.putNextEntry(entry); zip.write(data); zip.closeEntry()
+        }
+        val weights = JSONObject().put("tensors", JSONObject()
+            .put("bias", JSONObject().put("entry", "model/data/0").put("offset", 0).put("shape", org.json.JSONArray(listOf(3))))
+            .put("w", JSONObject().put("entry", "model/data/0").put("offset", 3).put("shape", org.json.JSONArray(listOf(2, 3)))))
+            .put("constants", JSONObject()
+                .put("onnx::MatMul_1", JSONObject().put("key", "w").put("transpose", true).put("shape", org.json.JSONArray(listOf(3, 2))))
+                .put("b", JSONObject().put("key", "bias").put("scale", 2.0).put("shape", org.json.JSONArray(listOf(3)))))
+        val cache = File(dir, "weights.cache")
+        repeat(2) { // built, then read from the cache
+            val built = Weights.fromCheckpoint(checkpoint, weights, cache)
+            fun values(name: String) = built.getValue(name).values.let { b -> FloatArray(b.remaining()) { b.get(it) } }
+            assertContentEquals(floatArrayOf(0f, 3f, 1f, 4f, 2f, 5f), values("onnx::MatMul_1"))
+            assertContentEquals(longArrayOf(3, 2), built.getValue("onnx::MatMul_1").shape)
+            assertContentEquals(floatArrayOf(200f, 202f, 204f), values("b"))
+        }
+        assertEquals(9L * 4, cache.length())
+    }
 }

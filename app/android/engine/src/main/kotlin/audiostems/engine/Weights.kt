@@ -7,6 +7,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
 import java.nio.channels.FileChannel
+import java.util.zip.ZipFile
 
 /**
  * The network's constants built from the author's float16 safetensors file by the recipes
@@ -81,6 +82,66 @@ object Weights {
                 return built
             }
         }
+        return mapped(cache, shapes, bytes)
+    }
+
+    /**
+     * BS-RoFormer's constants from audio-separator's float32 checkpoint (a torch zip whose tensors are stored
+     * uncompressed), by the recipes split_weights.py wrote: `tensors` (key → zip entry, element offset, shape) and
+     * `constants` (name → key, rows, transpose, scale, shape). Written to [cache] one constant at a time, then mapped
+     * as [cached] does; a cache that cannot be written (a full disk) throws.
+     */
+    fun fromCheckpoint(checkpoint: File, weights: JSONObject, cache: File): Map<String, Constant> {
+        val recipes = weights.getJSONObject("constants")
+        val tensors = weights.getJSONObject("tensors")
+        val shapes = recipes.keys().asSequence().associateWith { name ->
+            recipes.getJSONObject(name).getJSONArray("shape").let { s -> LongArray(s.length()) { s.getLong(it) } }
+        }
+        val bytes = shapes.values.sumOf { shape -> shape.fold(4L) { a, b -> a * b } }
+        if (!cache.isFile || cache.length() != bytes) {
+            val partial = File(cache.path + ".part")
+            try {
+                ZipFile(checkpoint).use { zip ->
+                    RandomAccessFile(partial, "rw").use { file ->
+                        file.setLength(0)
+                        for (name in shapes.keys) {
+                            val recipe = recipes.getJSONObject(name)
+                            val tensor = tensors.getJSONObject(recipe.getString("key"))
+                            val dims = tensor.getJSONArray("shape").let { s -> IntArray(s.length()) { s.getInt(it) } }
+                            val rowSize = dims.drop(1).fold(1) { a, b -> a * b }
+                            val rows = recipe.optJSONArray("rows")
+                            val first = rows?.getInt(0) ?: 0
+                            val count = (rows?.getInt(1) ?: dims.firstOrNull() ?: 1) - first
+                            val size = count * rowSize
+                            val raw = ByteArray(size * 4)
+                            zip.getInputStream(zip.getEntry(tensor.getString("entry"))).use { input ->
+                                var skip = (tensor.getLong("offset") + first.toLong() * rowSize) * 4
+                                while (skip > 0) skip -= input.skip(skip).also { if (it <= 0) throw java.io.EOFException(name) }
+                                var at = 0
+                                while (at < raw.size) at += input.read(raw, at, raw.size - at).also { if (it < 0) throw java.io.EOFException(name) }
+                            }
+                            val values = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer()
+                            val transpose = recipe.optBoolean("transpose")
+                            val scale = recipe.optDouble("scale", 1.0).toFloat()
+                            val out = ByteBuffer.allocate(size * 4).order(ByteOrder.nativeOrder())
+                            val floats = out.asFloatBuffer()
+                            for (i in 0 until size) floats.put(if (transpose) (i % rowSize) * count + i / rowSize else i, values.get(i) * scale)
+                            require(shapes.getValue(name).fold(1L) { a, b -> a * b } == size.toLong()) { "$name: the recipe's shape does not hold $size values" }
+                            file.channel.write(out)
+                        }
+                    }
+                }
+                cache.delete()
+                if (!partial.renameTo(cache)) throw java.io.IOException("the weights cache could not be renamed")
+            } catch (e: Exception) {
+                partial.delete()
+                throw e
+            }
+        }
+        return mapped(cache, shapes, bytes)
+    }
+
+    private fun mapped(cache: File, shapes: Map<String, LongArray>, bytes: Long): Map<String, Constant> {
         RandomAccessFile(cache, "r").use { file ->
             val mapped = file.channel.map(FileChannel.MapMode.READ_ONLY, 0, bytes)
             var offset = 0
