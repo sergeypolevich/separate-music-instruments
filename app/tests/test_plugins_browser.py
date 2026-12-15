@@ -263,12 +263,20 @@ def test_plugins_from_the_store_on_a_project(tmp_path):
             # Trim: cut the start at the playhead (2 s); the bounds are saved and playback stays inside them.
             page.evaluate("activeTransport.seek(2)")
             page.locator('[data-action="trim-start"]').click()
+            for _ in range(40):  # the save is a request of its own, after the click
+                if state["data"].get("trim"):
+                    break
+                page.wait_for_timeout(50)
             assert state["data"]["trim"] == {"start": 2, "end": pytest.approx(5, abs=0.05)}
             page.wait_for_function("activeTransport.currentTime >= 2")
             page.evaluate("activeTransport.seek(0.5)")
             page.wait_for_function("activeTransport.currentTime >= 1.99")  # moved back into the bounds
             assert page.locator('[data-action="trim-restore"]').is_visible()
             page.locator('[data-action="trim-restore"]').click()
+            for _ in range(40):
+                if state["data"]["trim"] == {}:
+                    break
+                page.wait_for_timeout(50)
             assert state["data"]["trim"] == {}
 
             # EQ: a band dragged up makes the stem's EQ active (its button lit) and is saved for the project.
