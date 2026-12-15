@@ -114,4 +114,24 @@ class LocalApiTest {
         assertEquals(409, api.handle("POST", "/api/v1/jobs/job-$b/cancel").status)
         assertEquals(404, api.handle("POST", "/api/v1/jobs/none/cancel").status)
     }
+
+    @Test
+    fun `a cancelled or failed project with its source is queued again, others are refused`() {
+        val a = "00000000-0000-0000-0000-00000000000a"; val b = "00000000-0000-0000-0000-00000000000b"; val c = "00000000-0000-0000-0000-00000000000c"
+        project(a, "2026-01-01T00:00:00Z", status = "cancelled"); project(b, "2026-01-02T00:00:00Z", status = "failed"); project(c, "2026-01-03T00:00:00Z")
+        store.update(a) { it.put("source", "source.mp3").put("cancel_requested", true).put("progress", 0.4) }
+        File(store.dir(a), "source.mp3").writeText("audio")
+        var started = 0
+        val api = LocalApi(store, queued = { started++ })
+        assertEquals(202, api.handle("POST", "/api/v1/projects/$a/separate").status)
+        val queued = store.read(a)!!
+        assertEquals("queued", queued.getJSONObject("job").getString("status"))
+        assertEquals(0.0, queued.getDouble("progress"))
+        assertNull(queued.opt("cancel_requested"))
+        assertEquals(1, started)
+        assertEquals(409, api.handle("POST", "/api/v1/projects/$a/separate").status) // already queued
+        assertEquals(409, api.handle("POST", "/api/v1/projects/$b/separate").status) // no source
+        assertEquals(409, api.handle("POST", "/api/v1/projects/$c/separate").status) // completed
+        assertEquals(404, api.handle("POST", "/api/v1/projects/00000000-0000-0000-0000-00000000000d/separate").status)
+    }
 }

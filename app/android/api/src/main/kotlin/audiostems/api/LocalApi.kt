@@ -50,6 +50,7 @@ class LocalApi(
             method == "GET" && parts.size == 2 && parts[0] == "batches" -> batch(parts[1])
             method == "POST" && parts.size == 3 && parts[0] == "jobs" && parts[2] == "cancel" -> cancel(parts[1])
             parts.size == 2 && parts[0] == "projects" -> project(method, parts[1], body)
+            method == "POST" && parts.size == 3 && parts[0] == "projects" && parts[2] == "separate" -> separateAgain(parts[1])
             method == "GET" && parts.size == 2 && parts[0] == "assets" -> stem(parts[1], header("Range"))
             method == "GET" && parts.size == 3 && parts[0] == "assets" && parts[2] == "waveform" -> {
                 val points = query["points"] ?: "1024"
@@ -74,6 +75,20 @@ class LocalApi(
                 else { store.delete(id); empty() }
             else -> missing("Not found")
         }
+    }
+
+    /** «Separate»: a cancelled or failed project with its source goes back into the queue, in a batch of its own. */
+    private fun separateAgain(id: String): Answer {
+        val project = store.read(id) ?: return missing("Project not found")
+        if (status(project) != "cancelled" && status(project) != "failed") return error(409, "not_separable", "Project is not stopped")
+        if (!File(store.dir(id), project.optString("source", "-")).isFile) return error(409, "not_separable", "Project has no stored source audio")
+        store.update(id) {
+            it.getJSONObject("job").put("status", "queued").put("current_stage", JSONObject.NULL).put("error_summary", JSONObject.NULL)
+            it.put("batch_id", java.util.UUID.randomUUID().toString()).put("progress", 0.0).remove("cancel_requested")
+            it.remove("separation_started_at")
+        }
+        queued()
+        return Answer(202, JSON, JSONObject().put("job_id", project.getJSONObject("job").getString("job_id")).toString().byteInputStream())
     }
 
     private fun upload(encoded: String?): Answer {

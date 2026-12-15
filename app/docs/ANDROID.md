@@ -76,3 +76,19 @@ app/tools/android_models — Python scripts that export and verify the models (r
 | 2. Separation | Import, queue, progress, cancel, foreground service, memory and disk errors | a song is separated on the phone from start to end |
 | 3. Beats and plugins | beat_this on the phone, metronome, grid, chords in JS, the other plugins | all desktop features but Practice |
 | 4. Release | Store texts in 25 languages, PRIVACY and THIRD_PARTY, signed APK on GitHub, then Google Play | a public version |
+
+## Everything the desktop has (agreed on 2026-12-15)
+
+The user asked for every desktop feature on the phone, YouTube included; YouTube is taken out before the store
+release. Steps, one commit each with its tests:
+
+1. «Separate» again for a cancelled or failed project (`POST /projects/{id}/separate`). Done.
+2. Two picked files with one name; a warning under 4 GB of RAM.
+3. The notification in the app's language with the time left; a pause on severe thermal status.
+4. «Save as FLAC» for the mix; «Share» for the stems.
+5. Lock-screen and headset controls (a media session).
+6. YouTube search and links in Kotlin, in a module a build flag leaves out.
+7. Plugins: their store and routes, chords in JS, beat_this on the phone, metronome and grid.
+8. «Improve quality» (BS-RoFormer) only if a memory test on the POCO passes.
+9. Reports, storage clean-up, the model choice in Settings.
+10. Release: signing, PRIVACY, THIRD_PARTY, store texts.
