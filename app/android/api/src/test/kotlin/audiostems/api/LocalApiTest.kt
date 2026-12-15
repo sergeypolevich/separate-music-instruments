@@ -123,7 +123,9 @@ class LocalApiTest {
         File(store.dir(a), "source.mp3").writeText("audio")
         var started = 0
         val small = LocalApi(store, queued = { started++ }, memory = { 3_900_000_000L }) // the POCO: 3.6 GiB
-        assertEquals("none", JSONObject(text(small.handle("GET", "/api/v1/projects/$a"))).getJSONObject("upgrade").getString("status"))
+        val offered = JSONObject(text(small.handle("GET", "/api/v1/projects/$a"))).getJSONObject("upgrade")
+        assertEquals("none", offered.getString("status"))
+        assertTrue(offered.isNull("estimate_seconds")) // no time for what cannot run here
         val refused = small.handle("POST", "/api/v1/projects/$a/upgrade")
         assertEquals(409, refused.status)
         assertEquals("This phone has 4 GB of memory; improving the quality needs 8 GB",

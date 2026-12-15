@@ -129,7 +129,7 @@ class LocalApi(
         val status = job.optString("status", "none")
         val best = p.getJSONObject("job").optJSONObject("separation_options")?.optString("model_name") == UPGRADE_MODEL
         val seconds = p.optDouble("audio_seconds", 0.0)
-        val estimate = if (seconds > 0) Math.round(seconds * UPGRADE_SECONDS_PER_AUDIO_SECOND) else null
+        val estimate = if (seconds > 0 && gigabytes(memory()) >= UPGRADE_MEMORY_GB) Math.round(seconds * UPGRADE_SECONDS_PER_AUDIO_SECOND) else null
         val done = job.optDouble("progress", 0.0)
         val started = job.optString("started_at")
         val eta = when {
@@ -158,12 +158,12 @@ class LocalApi(
             "POST" -> when {
                 status == "queued" || status == "running" -> Answer(202, JSON, state.toString().byteInputStream())
                 state.getBoolean("best") -> error(409, "already_best", "The project is already separated with the best model")
-                status(project) != "completed" || !File(store.dir(id), project.optString("source", "-")).isFile ->
-                    error(409, "source_unavailable", "Improving needs the source audio of a finished project")
-                // before anything is queued or downloaded: a phone without the memory never fetches the model
+                // first, before anything is queued or downloaded: a phone without the memory never fetches the model
                 gigabytes(memory()) < UPGRADE_MEMORY_GB -> error(409, "not_enough_memory",
                     "This phone has {have} GB of memory; improving the quality needs {need} GB"
                         .replace("{have}", gigabytes(memory()).toString()).replace("{need}", UPGRADE_MEMORY_GB.toString()))
+                status(project) != "completed" || !File(store.dir(id), project.optString("source", "-")).isFile ->
+                    error(409, "source_unavailable", "Improving needs the source audio of a finished project")
                 else -> {
                     store.update(id) { it.put("upgrade_job", JSONObject().put("status", "queued").put("progress", 0.0)) }
                     queued()
