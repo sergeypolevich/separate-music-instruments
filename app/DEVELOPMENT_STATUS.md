@@ -718,11 +718,22 @@ and links (`android/youtube`, left out with `-Pyoutube=false`), the plugin store
   (6.4 s and 5 s, 44.1 kHz mono with the room's sound) were stored, and «Save» wrote the mix and the raw take as
   FLAC to Music/Audio Stems (both decode, the song's length); the plugin's message said Music/Exports there, so the
   phone's export answer names its folder (`:api:test` 34 passed, `test_plugins_browser.py -k practice` 7 passed).
-- **Not done:** «Improve quality» (step 8: by the desktop's measurements, 4.4 GB and 8.4x the song's length, it would
-  not fit the POCO; the memory test waits for the author's decision); the release key and the Play Console (the
-  author's). Ready for them: release signing from `android/keystore.properties` (checked with a throwaway key:
-  `assembleRelease -Pyoutube=false` 122 MB, `bundleRelease` 69 MB) and the store listing in 26 languages with the
-  Play Console answers (`docs/ANDROID_STORE.md`).
-- **Tests:** `:api:test` 34 passed (with the parallel decoding's clean-up test), `:engine:test` passed (the beat_this model test with
+- **«Improve quality»** (`api/LocalApi.kt`, `api/Worker.kt`, `engine/Roformer.kt`, `OrtMasks`): BS-RoFormer SW on phones
+  with 8 GB or more. On the POCO (4 GB) the press is refused before anything is queued or downloaded, the message
+  shows above the button for three seconds and the button gives no time (checked on the phone's screen). On the
+  computer the network built as the app builds it matches the export. **Not verified:** a whole run on Android. On an
+  emulator the 700 MB checkpoint was fetched and the weights cache built, but Windows crashed (0xA, C: full, 7 GB
+  emulator beside the browser tests) before a result was seen. It needs a phone with 8 GB; the time shown there
+  (40 s per audio second) is a guess.
+- **Not done:** the release key and the Play Console (the author's). Ready for them: release signing from
+  `android/keystore.properties` (checked with a throwaway key: `assembleRelease -Pyoutube=false` 122 MB,
+  `bundleRelease` 69 MB) and the store listing in 26 languages with the Play Console answers
+  (`docs/ANDROID_STORE.md`). A stable microphone latency in Practice needs a person: headphones held to the phone's
+  microphone and the media volume up (the measurement itself ran: 16 clicks, median 165 ms, «Not stable»).
+- **Tests after «Improve quality»:** `:api:test` 36 passed, `:engine:test` 19 passed, `RoformerTest` 4 passed with the
+  real weights. Desktop suite: 329 passed, 4 skipped, 1 failed (`test_run.py`, pip's quiet line, a timing test run
+  beside the emulator; it passed alone). It ran before the message moved above the button; after that only the
+  mixer's browser test was run (2 passed).
+- **Tests before it:** `:api:test` 34 passed (with the parallel decoding's clean-up test), `:engine:test` passed (the beat_this model test with
   `AUDIO_STEMS_ANDROID_MODELS` pointing at the export), `test_receiver.mjs` 3 passed. `tests/test_reports.py` and
   `tests/test_reports_browser.py`: 6 passed after the one-word change in `reportText` (Android's name).
