@@ -3190,32 +3190,38 @@
     {
      "id": "e8",
      "widget": "Message",
-     "text": "Paused until the phone cools down: {title}",
+     "text": "Downloading audio",
      "index": 8
     },
     {
      "id": "e9",
      "widget": "Message",
-     "text": "Separating: {title}",
+     "text": "Paused until the phone cools down: {title}",
      "index": 9
     },
     {
      "id": "e10",
      "widget": "Message",
-     "text": "{time} left",
+     "text": "Separating: {title}",
      "index": 10
     },
     {
      "id": "e11",
      "widget": "Message",
-     "text": "less than a minute",
+     "text": "{time} left",
      "index": 11
     },
     {
      "id": "e12",
      "widget": "Message",
-     "text": "~{n} min",
+     "text": "less than a minute",
      "index": 12
+    },
+    {
+     "id": "e13",
+     "widget": "Message",
+     "text": "~{n} min",
+     "index": 13
     }
    ]
   }
