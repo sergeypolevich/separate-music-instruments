@@ -241,7 +241,7 @@ class LocalApi(
         while (exported(named("raw take", number)) || (kind == "mix" && exported(named("mix", number)))) number++
         val name = named(if (kind == "mix") "mix" else "raw take", number)
         saveExport(wav, rate, name)
-        return json(JSONObject().put("name", name).put("number", number))
+        return json(JSONObject().put("name", name).put("number", number).put("folder", "Music/Audio Stems")) // Exports.FOLDER
     }
 
     /** As the desktop's beats and chords routes: GET the state; POST asks for it once (again when failed or outdated).

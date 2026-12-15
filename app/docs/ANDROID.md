@@ -119,4 +119,5 @@ release. Steps, one commit each with its tests:
    wait for the author.
 11. Practice (recording a take), last: the plugin's files routes (takes in <project>/plugins/practice/, within its
    storage_mb, removed with the plugin) and the microphone (RECORD_AUDIO, asked when recording starts, then given to
-   the page's getUserMedia). Android's question showed on the POCO; a recorded take is not yet checked there.
+   the page's getUserMedia). Checked on the POCO: takes recorded while the song plays are
+   stored, and «Save» puts the mix and the raw take into Music/Audio Stems, which the plugin's message now names.

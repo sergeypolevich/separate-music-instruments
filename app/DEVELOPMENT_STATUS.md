@@ -714,8 +714,10 @@ and links (`android/youtube`, left out with `-Pyoutube=false`), the plugin store
   «Send report» with the desktop's cleaning. The receiver accepts `android` (`node --test tests/test_receiver.mjs`:
   3 passed), deployed on 2026-12-15 (checked with a request rejected after the platform check, so nothing was stored).
 - **Practice**: the plugin's files routes (takes within storage_mb, removed with the plugin) and the microphone
-  (RECORD_AUDIO asked when recording starts). Android's question appeared on the POCO; a recorded take is not checked
-  yet (HyperOS blocks adb taps and `pm grant`).
+  (RECORD_AUDIO asked when recording starts). With the microphone allowed by the author, two takes on the POCO
+  (6.4 s and 5 s, 44.1 kHz mono with the room's sound) were stored, and «Save» wrote the mix and the raw take as
+  FLAC to Music/Audio Stems (both decode, the song's length); the plugin's message said Music/Exports there, so the
+  phone's export answer names its folder (`:api:test` 34 passed, `test_plugins_browser.py -k practice` 7 passed).
 - **Not done:** «Improve quality» (step 8: by the desktop's measurements, 4.4 GB and 8.4x the song's length, it would
   not fit the POCO; the memory test waits for the author's decision); the release key and the Play Console (the
   author's). Ready for them: release signing from `android/keystore.properties` (checked with a throwaway key:

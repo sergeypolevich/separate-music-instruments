@@ -583,7 +583,8 @@ export async function project(ctx) {
       const mix = await ctx.exportMix({ kind: "mix", track: track.index, parts: lastRuns, show: false });
       const raw = await ctx.exportMix({ kind: "raw", track: track.index, parts: lastRuns, number: mix.number });
       ctx.log("exported", { runs: lastRuns.length, number: mix.number });
-      if (ctx.current) say(ctx.t("Saved in Music/Exports: {name}", { name: `${mix.name}, ${raw.name}` }));
+      if (ctx.current) say(ctx.t("Saved in Music/Exports: {name}", { name: `${mix.name}, ${raw.name}` })
+        .replace("Music/Exports", mix.folder || "Music/Exports"));  // the phone saves to Music/Audio Stems
     } catch (error) {
       ctx.log("export_failed", { message: String((error && error.message) || error) }, "error");
       if (ctx.current) say(ctx.t("Not saved: {error}", { error: (error && error.message) || error }));
