@@ -19,6 +19,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import audiostems.api.Analyses
 import audiostems.api.LocalApi
 import audiostems.api.Page
 import audiostems.api.next
@@ -41,7 +42,11 @@ class MainActivity : Activity() {
             // a file the app may not read (a sender that granted no access) is a failed upload, not a crash
             picked = { name -> picks[name]?.let(::next)?.let { runCatching { contentResolver.openInputStream(it) }.getOrNull() } }, queued = { Projects.separate(this) }, share = ::share,
             bodies = { id -> java.io.File(cacheDir, "bodies/$id").takeIf { BODY_ID.matches(id) && it.isFile } },
-            exported = { Exports.exists(this, it) }, sources = Sources.read, catalog = ::plugins, saveExport = { wav, rate, name ->
+            exported = { Exports.exists(this, it) }, sources = Sources.read, catalog = ::plugins,
+            // a FLAC stem is read through a decoded WAV in the cache, deleted after
+            analyses = Analyses(Projects.store(this), { stem -> if (stem.extension == "wav") stem
+                else java.io.File.createTempFile("analysis", ".wav", cacheDir).also { f -> runCatching { decode(stem, f) }.onFailure { f.delete(); throw it } } }, Projects.log(this)),
+            saveExport = { wav, rate, name ->
                 Exports.save(this, wav, rate, name)
                 val text = translate("Saved to Music/Audio Stems: {name}").replace("{name}", name)
                 runOnUiThread { android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show() }
@@ -276,7 +281,7 @@ class MainActivity : Activity() {
         // WebView drops request bodies before the app sees them: text bodies travel URL-encoded in a header instead
         private val BODY_ID = Regex("[0-9a-f-]{36}")
         // the plugins that work on the phone so far; the others join as their parts come (docs/ANDROID.md)
-        private val PLUGINS = setOf("eq", "trim", "zoom", "tuner")
+        private val PLUGINS = setOf("zoom", "trim", "eq", "chords", "tuner") // the manifests' order
         // WebView drops request bodies before the app sees them: text bodies travel URL-encoded in a header, binary
         // ones (a rendered WAV, not a picked File, which the app reads itself) through AudioStemsBodies, by an id
         private const val BODIES = """window.audioStemsPlatform="android";{const f=window.fetch;window.fetch=(input,init={})=>{let b=init.body;if(typeof b==="string"&&b.length>2000)b=new TextEncoder().encode(b);if(typeof b==="string")return f(input,{...init,headers:{...init.headers,"X-Body":encodeURIComponent(b)}});if(b instanceof ArrayBuffer||ArrayBuffer.isView(b)){const bytes=b instanceof ArrayBuffer?new Uint8Array(b):new Uint8Array(b.buffer,b.byteOffset,b.byteLength),id=crypto.randomUUID();for(let i=0;i<bytes.length;i+=393216){const part=bytes.subarray(i,i+393216);let s="";for(let j=0;j<part.length;j+=8192)s+=String.fromCharCode.apply(null,part.subarray(j,j+8192));AudioStemsBodies.append(id,btoa(s))}const{body,...rest}=init;return f(input,{...rest,headers:{...init.headers,"X-Body-File":id}})}return f(input,init)}}"""

@@ -25,6 +25,7 @@ class Answer(val status: Int, val mime: String, val body: InputStream, val heade
  * - [catalog]: the manifests of the plugins the phone offers (web/plugins/<id>/manifest.json), in the store's order.
  * - [sources] reads a typed line as the desktop's source adapter (kind and value; it throws with the desktop's
  *   message for a link it does not take); without it (a build for the store) there are no YouTube batches.
+ * - [analyses] runs a project's chords in the background, as the desktop's analysis process.
  * - [skipsToRangeStart]: Android's WebView skips to a range's start in the body itself, so the body of a ranged
  *   answer then begins at the file's start (and still ends at the range's end); the headers stay those of the range.
  */
@@ -39,6 +40,7 @@ class LocalApi(
     private val saveExport: (wav: File, rate: Int, name: String) -> Unit = { _, _, _ -> },
     private val sources: ((String) -> Pair<String, String>)? = null,
     private val catalog: () -> List<JSONObject> = { emptyList() },
+    private val analyses: Analyses? = null,
 ) {
     fun handle(method: String, path: String, query: Map<String, String> = emptyMap(), headers: Map<String, String> = emptyMap()): Answer {
         val parts = path.removePrefix("/api/v1/").split("/")
@@ -71,6 +73,7 @@ class LocalApi(
             method == "POST" && parts.size == 3 && parts[0] == "projects" && parts[2] == "share" -> shareStems(parts[1])
             method == "POST" && parts.size == 3 && parts[0] == "projects" && parts[2] == "exports" ->
                 header("X-Body-File")?.let(bodies).let { body -> try { export(parts[1], query, body) } finally { body?.delete() } }
+            parts.size == 3 && parts[0] == "projects" && parts[2] == "chords" && analyses != null -> chords(method, parts[1], analyses)
             method == "GET" && parts.size == 2 && parts[0] == "assets" -> stem(parts[1], header("Range"))
             method == "GET" && parts.size == 3 && parts[0] == "assets" && parts[2] == "waveform" -> {
                 val points = query["points"] ?: "1024"
@@ -191,6 +194,27 @@ class LocalApi(
         val name = named(if (kind == "mix") "mix" else "raw take", number)
         saveExport(wav, rate, name)
         return json(JSONObject().put("name", name).put("number", number))
+    }
+
+    /** As the desktop's chords routes: GET the state; POST asks for it once (again when failed or outdated). */
+    private fun chords(method: String, id: String, analyses: Analyses): Answer {
+        val project = store.read(id) ?: return missing("Project not found")
+        val state = analyses.state(id, "chords")
+        if (method == "GET") return json(state)
+        if (method != "POST") return missing("Not found")
+        val status = state.getString("status")
+        val outdated = status == "done" && state.optJSONObject("result")?.optInt("algorithm") != Chords.ALGORITHM
+        if (status != "none" && status != "failed" && !outdated) return Answer(if (status == "done") 200 else 202, JSON, state.toString().byteInputStream())
+        val assets = project.getJSONArray("assets").let { a -> (0 until a.length()).map(a::getJSONObject) }
+        val stems = assets.filter { it.getString("asset_type") == "stem" && it.optString("stem_name") !in setOf("vocals", "drums") }
+            .map { store.asset(it.getString("asset_id"))?.second }
+        if (status(project) != "completed" || stems.isEmpty() || stems.any { it == null || !it.isFile })
+            return error(409, "source_unavailable", "Chords need the stems of a finished project")
+        val beats = analyses.state(id, "beats").takeIf { it.getString("status") == "done" }?.optJSONObject("result")
+            ?.optJSONArray("beats")?.let { b -> (0 until b.length()).map(b::getDouble) }.orEmpty()
+        val start = project.optDouble("start_seconds", 0.0)
+        analyses.queue(id, "chords", { progress -> analyses.chords(stems.map { it!! }, start, beats, progress) }, "Could not find the chords of this song")
+        return Answer(202, JSON, analyses.state(id, "chords").toString().byteInputStream())
     }
 
     /** «Share stems» (the phone only): the stems as «<project> - <stem>.flac». */
