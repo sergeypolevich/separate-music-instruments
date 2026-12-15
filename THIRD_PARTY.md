@@ -23,6 +23,16 @@ time it is needed; none of it is redistributed here.
 | BS-RoFormer SW | Improve quality, 6 stems | jarredou | GitHub releases used by [audio-separator](https://github.com/nomadkaraoke/python-audio-separator) | no license published |
 | beat_this `final0` | beats for the metronome | CPJKU, Johannes Kepler University Linz | [github.com/CPJKU/beat_this](https://github.com/CPJKU/beat_this), weights from cloud.cp.jku.at | MIT (code and published weights) |
 
+## In the Android app
+
+The Android app (`app/android`, not yet released) carries in its APK, besides the page and the two files above:
+
+| Component | Author | License | Note |
+|---|---|---|---|
+| ONNX Runtime for Android 1.32.0 (`com.microsoft.onnxruntime:onnxruntime-android`) | Microsoft | MIT | runs the networks |
+| beat_this `final0` as ONNX (`beat_this.onnx`, float16 weights) | CPJKU, Johannes Kepler University Linz | MIT | made by `app/tools/android_models/export_beat_this.py` |
+| the htdemucs network's structure, without weights (`htdemucs_graph.onnx`) | Alexandre Défossez (Meta AI) | MIT (code) | the phone fetches the weights, as in the table above |
+
 Some of these models were trained on MUSDB18 and other datasets whose terms allow research and non-commercial
 use. Every weights file is checked against a pinned SHA-256 before it runs (`app/audio_stems/separator.py`,
 `app/audio_stems/analysis.py`, `app/android/app/src/main/kotlin/audiostems/app/SeparationService.kt`).

@@ -11,6 +11,11 @@ it records, what it can send, and what happens to it. Questions and deletion req
   errors the app met, with a random number for this folder (not linked to you). It is never sent anywhere; you can
   read it with any SQLite tool or delete the file at any time.
 
+On a phone (the Android app) the same holds: the projects and the app's log (`app.jsonl`: what was separated, how long
+each step took and what failed; no audio, no song titles) stay in the app's folder, and nothing is sent without Send.
+The phone app downloads the separation model's weights from Hugging Face on the first separation, as the desktop app
+does; a build with YouTube search talks to YouTube only when you search or paste a link.
+
 ## What is sent, and only when you press Send
 
 The app asks before it sends anything, shows the exact text, and sends nothing if you decline or close the window:
