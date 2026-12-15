@@ -1,7 +1,6 @@
 package audiostems.engine
 
 import ai.onnxruntime.OnnxTensor
-import ai.onnxruntime.OrtEnvironment
 import org.json.JSONObject
 import java.io.File
 import java.nio.FloatBuffer
@@ -57,13 +56,12 @@ class RoformerTest {
         for (p in 0 until check.getJSONArray("spec_points").length()) check.getJSONArray("spec_points").getJSONArray(p).let {
             assertEquals(it.getDouble(2), probe[it.getInt(0) * Roformer.FEATURES + it.getInt(1)].toDouble(), 1e-2)
         }
-        val env = OrtEnvironment.getEnvironment()
-        env.createSession(File(dir, "bs_roformer_core_g${check.getInt("group")}.onnx").path).use { session ->
-            val masks: (FloatArray) -> FloatArray = { features ->
-                OnnxTensor.createTensor(env, FloatBuffer.wrap(features), longArrayOf(1, Roformer.FRAMES.toLong(), Roformer.FEATURES.toLong())).use { input ->
-                    session.run(mapOf("features" to input)).use { (it.get(0) as OnnxTensor).floatBuffer.let { b -> FloatArray(b.remaining()).also(b::get) } }
-                }
-            }
+        // the network as the app builds it: the graph and recipes of its assets, the constants from the checkpoint
+        val assets = File("../app/src/main/assets")
+        val cache = File.createTempFile("bs_roformer", ".f32").apply { delete(); deleteOnExit() }
+        val weights = Weights.fromCheckpoint(File(System.getenv("AUDIO_STEMS_ROFORMER_CKPT") ?: File(dir, "BS-Roformer-SW.ckpt").path),
+            JSONObject(File(assets, "bs_roformer_weights.json").readText()), cache)
+        OrtMasks(File(assets, "bs_roformer_graph.onnx").readBytes(), weights).use { masks ->
             val frames = 882000
             val (l, r) = testSignal(frames)
             val sink = ArraySink(frames, Roformer.STEMS)
@@ -71,10 +69,10 @@ class RoformerTest {
             Roformer(masks).separate(frames, ArraySource(l, r), sink)
             println("20 s separated in %.1f s on this computer".format((System.nanoTime() - started) / 1e9))
             val expected = check.getJSONObject("separation_20s")
-            for (s in 0 until Roformer.STEMS) {
-                val sum = (0 until 2).sumOf { c -> sink.stems[s][c].sumOf { abs(it).toDouble() } }
-                assertEquals(expected.getJSONArray("sum_abs").getDouble(s), sum, sum * 1e-3)
-            }
+            val sums = (0 until Roformer.STEMS).map { s -> (0 until 2).sumOf { c -> sink.stems[s][c].sumOf { abs(it).toDouble() } } }
+            println("sums $sums")
+            // float32 rounding is magnified in near-silent stems (RMSNorm of empty bands): measured against the loudest
+            for (s in 0 until Roformer.STEMS) assertEquals(expected.getJSONArray("sum_abs").getDouble(s), sums[s], maxOf(sums[s] * 1e-3, sums.max() * 1e-5))
             for (p in 0 until expected.getJSONArray("points").length()) expected.getJSONArray("points").getJSONArray(p).let {
                 assertEquals(it.getDouble(3), sink.stems[it.getInt(0)][it.getInt(1)][it.getInt(2)].toDouble(), 2e-3)
             }

@@ -20,7 +20,7 @@ time it is needed; none of it is redistributed here.
 | Demucs `hdemucs_mmi` | fast separation, 4 stems | Alexandre Défossez (Meta AI) | [huggingface.co/adefossez/Demucs-hdemucs_mmi](https://huggingface.co/adefossez/Demucs-hdemucs_mmi) | Demucs code: MIT; the model card names no license for the weights |
 | Demucs `htdemucs_6s` | re-separating projects made before version 13 | Alexandre Défossez (Meta AI) | [huggingface.co/adefossez/HTDemucs-6s](https://huggingface.co/adefossez/HTDemucs-6s) | as above |
 | Demucs `htdemucs` (the Android app, which keeps only the network's structure, `app/android/app/src/main/assets/htdemucs_graph.onnx`, and builds it with these weights on the phone) | separation on the phone, 4 stems | Alexandre Défossez (Meta AI) | [huggingface.co/adefossez/HTDemucs](https://huggingface.co/adefossez/HTDemucs), `955717e8.safetensors` at a pinned revision | as above; the author writes that the weights' license is not clear |
-| BS-RoFormer SW | Improve quality, 6 stems | jarredou | GitHub releases used by [audio-separator](https://github.com/nomadkaraoke/python-audio-separator) | no license published |
+| BS-RoFormer SW (the Android app too, on a phone with the memory: it fetches `BS-Roformer-SW.ckpt`, SHA-256 checked, and builds the network from it) | Improve quality, 6 stems | jarredou | GitHub releases used by [audio-separator](https://github.com/nomadkaraoke/python-audio-separator) | no license published |
 | beat_this `final0` | beats for the metronome | CPJKU, Johannes Kepler University Linz | [github.com/CPJKU/beat_this](https://github.com/CPJKU/beat_this), weights from cloud.cp.jku.at | MIT (code and published weights) |
 
 ## In the Android app
@@ -32,6 +32,7 @@ The Android app (`app/android`, not yet released) carries in its APK, besides th
 | ONNX Runtime for Android 1.32.0 (`com.microsoft.onnxruntime:onnxruntime-android`) | Microsoft | MIT | runs the networks |
 | beat_this `final0` as ONNX (`beat_this.onnx`, float16 weights) | CPJKU, Johannes Kepler University Linz | MIT | made by `app/tools/android_models/export_beat_this.py` |
 | the htdemucs network's structure, without weights (`htdemucs_graph.onnx`) | Alexandre Défossez (Meta AI) | MIT (code) | the phone fetches the weights, as in the table above |
+| the BS-RoFormer network's structure, without weights (`bs_roformer_graph.onnx`) | Phil Wang (lucidrains, `BS-RoFormer`), as packaged by audio-separator | MIT (code) | the phone fetches the weights, as in the table above |
 
 Some of these models were trained on MUSDB18 and other datasets whose terms allow research and non-commercial
 use. Every weights file is checked against a pinned SHA-256 before it runs (`app/audio_stems/separator.py`,

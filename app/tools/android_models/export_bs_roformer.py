@@ -145,6 +145,31 @@ def core(model, group: int):
     return Core().eval()
 
 
+def merge_constants(path: Path) -> None:
+    """One Constant node per distinct value: the time attention run by groups repeats the rotary tables (801 x 64) in
+    every group of every layer, 39 MB of copies in the graph and in memory."""
+    import hashlib
+    import onnx
+
+    model = onnx.load(str(path))
+    first, renamed, kept = {}, {}, []
+    for node in model.graph.node:
+        if node.op_type == "Constant" and len(node.attribute) == 1 and node.attribute[0].name == "value":
+            digest = hashlib.sha1(node.attribute[0].t.SerializeToString()).hexdigest()
+            if digest in first:
+                renamed[node.output[0]] = first[digest]
+                continue
+            first[digest] = node.output[0]
+        kept.append(node)
+    for node in kept:
+        for i, name in enumerate(node.input):
+            if name in renamed:
+                node.input[i] = renamed[name]
+    del model.graph.node[:]
+    model.graph.node.extend(kept)
+    onnx.save(model, str(path))
+
+
 def private_peak() -> int:
     """This process's peak private bytes (Windows)."""
     class Counters(ctypes.Structure):
@@ -153,7 +178,8 @@ def private_peak() -> int:
                                                  "QuotaPagedPoolUsage", "QuotaPeakNonPagedPoolUsage",
                                                  "QuotaNonPagedPoolUsage", "PagefileUsage", "PeakPagefileUsage")]
     counters = Counters(cb=ctypes.sizeof(Counters))
-    ctypes.windll.psapi.GetProcessMemoryInfo(ctypes.windll.kernel32.GetCurrentProcess(), ctypes.byref(counters), counters.cb)
+    # the current process's pseudo-handle is -1, which ctypes would pass as a 32-bit int
+    ctypes.windll.psapi.GetProcessMemoryInfo(ctypes.c_void_p(-1), ctypes.byref(counters), counters.cb)
     return counters.PeakPagefileUsage
 
 
@@ -201,8 +227,10 @@ def main() -> None:
     print("numpy STFT and inverse: equal to the model's")
 
     # 2. The model on one window, then the core alone exported.
+    # Noise has energy in every band; on the test signal's empty bands RMSNorm magnifies float32 rounding (6e-3).
+    noise = (np.random.default_rng(0).standard_normal((2, CHUNK)) * 0.1).astype(np.float32)
     with torch.no_grad():
-        reference = model(torch.from_numpy(chunk)[None])[0].numpy()  # (6, 2, CHUNK)
+        reference = model(torch.from_numpy(noise)[None])[0].numpy()  # (6, 2, CHUNK)
     features = torch.from_numpy(spec(chunk)[None])
     exported = {}
     for group in sorted({args.group, 62, 16, 8, 4}):
@@ -210,16 +238,17 @@ def main() -> None:
         with torch.no_grad():
             torch.onnx.export(core(model, group), (features,), str(path), opset_version=17, dynamo=False,
                               input_names=["features"], output_names=["masks"], do_constant_folding=True)
+        merge_constants(path)
         exported[group] = path
     print(f"exported, {exported[args.group].stat().st_size / 2**20:.0f} MB each")
 
     # 3. ONNX through the numpy STFT equals the model, for every grouping.
     for group, path in exported.items():
         session = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
-        masks = session.run(None, {"features": spec(chunk)[None]})[0][0]
-        diff = float(np.abs(ispec(spec(chunk), masks) - reference).max())
-        print(f"group {group}: max difference to PyTorch {diff:.2e} (peak {np.abs(reference).max():.2f})")
-        assert diff < 2e-3
+        masks = session.run(None, {"features": spec(noise)[None]})[0][0]
+        diff = float(np.abs(ispec(spec(noise), masks) - reference).max())
+        print(f"group {group}: max difference to PyTorch {diff:.2e} on noise (peak {np.abs(reference).max():.2f})")
+        assert diff < 1e-5
 
     # 4. Peak memory and time per grouping, each in a fresh process as the phone opens the model.
     rows = {}

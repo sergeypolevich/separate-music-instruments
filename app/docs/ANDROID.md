@@ -23,7 +23,7 @@ Version 1:
 10. The 25 languages, both themes, no accounts, no ads.
 
 Later: the other plugins (chords, EQ, trim, zoom, tuner) in version 2; Practice with recording in version 3;
-BS-RoFormer only if a test shows it fits in a phone's memory. Not planned: YouTube, cloud, accounts, sync.
+BS-RoFormer on phones with 8 GB of memory (step 8). Not planned: YouTube, cloud, accounts, sync.
 
 ## Technical requirements
 
@@ -103,7 +103,15 @@ release. Steps, one commit each with its tests:
    parallel (Android's own FLAC decoding is about 6 of the 10 s each stem takes; a non-debuggable build is only 10% faster).
    Beats done (metronome, count-in, beat grid): the same 136 s song takes 100 s on the POCO (34 s decoding and
    resampling the source, 64 s beat_this) and 620 MB above the app's own; the desktop takes about 30 s.
-8. «Improve quality» (BS-RoFormer) only if a memory test on the POCO passes.
+8. «Improve quality» (BS-RoFormer SW) done, for phones with 8 GB or more: the page's button asks the local API, which
+   answers a smaller phone at once ("This phone has 4 GB of memory; improving the quality needs 8 GB") before
+   anything is queued or downloaded (checked on the POCO). Otherwise the service fetches the author's float32
+   checkpoint (700 MB, SHA-256 checked) once, builds the constants into a 700 MB cache (`Weights.fromCheckpoint`), runs
+   the network without weights from the assets (`bs_roformer_graph.onnx`, 3.3 MB, time attention in groups of 8
+   bands) through `engine/Roformer.kt` (the desktop's windows, Tukey join and input level), and replaces the four
+   stems by six. Measured on the desktop's CPU (`export_bs_roformer.py`): one 9.3 s window peaks at 4.1 GB in ONNX
+   Runtime (6.2 GB without the band groups), and the Kotlin path takes 245 s for 20 s of audio; its stems match the
+   exported model's. Not yet run on a phone with 8 GB: the time estimate (40 s per audio second) is a guess.
 9. Reports, storage clean-up, the model choice in Settings. Storage done: files no project lists, folders without a
    project.json (untouched for a minute: an upload writes its file first), work folders, partial files and the app's
    cache are counted and cleaned on confirmation, never while a separation or an analysis runs. Reports done on the
@@ -112,7 +120,7 @@ release. Steps, one commit each with its tests:
    (step 8), so Settings shows the one.
 8a. Step 8 estimate (2026-12-15), from the desktop's measurements: BS-RoFormer SW peaked at 4.4 GB for a 4.4-minute
    song and ran 8.4x the song's length on the laptop; its float32 weights alone are 0.7 GB, and the POCO has about
-   1.4 GB free and runs htdemucs 5x slower than its length. The memory test is not run until the author decides.
+   1.4 GB free and runs htdemucs 5x slower than its length. Hence the 8 GB threshold of step 8.
 10. Release: signing, PRIVACY, THIRD_PARTY, store texts. PRIVACY and THIRD_PARTY done (what the phone keeps, fetches
    and carries); the release build signs with the author's key from `keystore.properties` and the
    store texts in the 26 languages are written: both in `docs/ANDROID_STORE.md`. The key itself and the Play Console

@@ -570,7 +570,8 @@ class LocalApi(
         private val WORKING = setOf("searching", "downloading", "downloaded", "separating")
         const val SECONDS_PER_AUDIO_SECOND = 4.7 // measured on the POCO C81 Pro, the floor phone
         const val UPGRADE_MODEL = "bs_roformer_sw" // the desktop's BEST_MODEL
-        const val UPGRADE_MEMORY_GB = 8
+        const val UPGRADE_MEMORY_GB = 8 // one window peaks at 4.1 GB in ONNX Runtime (export_bs_roformer.py), 1 GB of it weights
+        // shortcut: 12 s per audio second on the desktop's CPU, about 3x that on a phone; measure on an 8 GB phone when one is at hand
         const val UPGRADE_SECONDS_PER_AUDIO_SECOND = 40.0
 
         /** The memory a phone is sold with: Android reports less (the kernel's share), 3.6 GiB for a 4 GB phone. */
