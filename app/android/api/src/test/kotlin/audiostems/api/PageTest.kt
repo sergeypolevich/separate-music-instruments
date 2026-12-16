@@ -23,7 +23,7 @@ class PageTest {
         val ru = Page.render("ru", read)
         assertTrue("<html lang=\"ru\" class=\"i18n-pending\">" in ru)
         val dictionary = Regex("window.AUDIO_STEMS_I18N = (.*);\n").find(ru)!!.groupValues[1]
-        assertEquals(JSONObject(read("i18n/ru.json")).toMap(), JSONObject(dictionary).toMap())
+        assertEquals(JSONObject(read("i18n/ru.json")!!).toMap(), JSONObject(dictionary).toMap())
         val languages = JSONArray(Regex("window.AUDIO_STEMS_LANGUAGES = (.*);").find(ru)!!.groupValues[1])
         assertEquals(Page.offered(read), (0 until languages.length()).map { languages.getJSONArray(it).getString(0) })
         assertTrue("ru" in Page.offered(read) && "en" in Page.offered(read))

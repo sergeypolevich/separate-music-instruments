@@ -30,16 +30,14 @@ class ProjectStore(val root: File) {
         return found.sortedWith(compareBy({ order.indexOf(it.getString("project_id")).let { i -> if (i < 0) Int.MAX_VALUE else i } }, { it.getString("created_at") }))
     }
 
-    @Synchronized
-    fun write(project: JSONObject) {
+    fun write(project: JSONObject) = synchronized(this) {
         val dir = dir(project.getString("project_id"))!!.apply { mkdirs() }
         val temporary = File(dir, "project.json.tmp")
         temporary.writeText(project.toString(1))
         check(temporary.renameTo(File(dir, "project.json")) || run { File(dir, "project.json").delete(); temporary.renameTo(File(dir, "project.json")) })
     }
 
-    @Synchronized
-    fun update(id: String, change: (JSONObject) -> Unit): JSONObject? = read(id)?.also { change(it); write(it) }
+    fun update(id: String, change: (JSONObject) -> Unit): JSONObject? = synchronized(this) { read(id)?.also { change(it); write(it) } }
 
     /** A queued project for the user's file `name`, its content copied from `content`. */
     fun create(name: String, content: InputStream): JSONObject {
@@ -84,10 +82,9 @@ class ProjectStore(val root: File) {
         return null
     }
 
-    @Synchronized
-    fun delete(id: String): Boolean {
+    fun delete(id: String): Boolean = synchronized(this) {
         val dir = dir(id)?.takeIf { it.isDirectory } ?: return false
-        return dir.deleteRecursively()
+        dir.deleteRecursively()
     }
 
     fun order(ids: List<String>) {

@@ -10,8 +10,7 @@ import java.time.Instant
  * Nothing leaves the phone; it holds no audio and no file names, only sizes, formats and times.
  */
 class EventLog(private val file: File) {
-    @Synchronized
-    fun write(event: String, fields: Map<String, Any?> = emptyMap(), level: String = "INFO", message: String = event) {
+    fun write(event: String, fields: Map<String, Any?> = emptyMap(), level: String = "INFO", message: String = event) = synchronized(this) {
         val line = JSONObject().put("timestamp", Instant.now().toString()).put("level", level).put("module", "android")
             .put("event", event).put("ClientID", JSONObject.NULL).put("message", message)
         for ((key, value) in fields) line.put(key, value ?: JSONObject.NULL)

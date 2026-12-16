@@ -66,7 +66,7 @@ class YouTubeTest {
         val ranges = mutableListOf<String>()
         fun youtube(answer: JSONObject) = YouTube { url -> Fake(url) { u, sent ->
             if (u.path.endsWith("/player")) (if (sent.contains("\"WEB\"")) "{\"responseContext\":{\"visitorData\":\"v1\"}}" else answer.toString().also { assertTrue("\"visitorData\":\"v1\"" in sent) }).toByteArray()
-            else { val r = u.query.substringAfter("range=").split('-').map(String::toInt); ranges += "${u.host}:${r[0]}-${r[1]}"; bytes.copyOfRange(r[0], r[1] + 1) }
+            else { val r = u.query!!.substringAfter("range=").split('-').map(String::toInt); ranges += "${u.host}:${r[0]}-${r[1]}"; bytes.copyOfRange(r[0], r[1] + 1) }
         } }
         val folder = Files.createTempDirectory("youtube").toFile()
         val (title, file) = youtube(player(format("video/webm", 9000, "https://v/x?a=1"), format("audio/webm; codecs=\"opus\"", 50, "https://low/x?a=1"),

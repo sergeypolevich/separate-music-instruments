@@ -25,8 +25,7 @@ class ModelFile(
     @Volatile var progress: ((Double) -> Unit)? = null
     @Volatile private var checked = false // hashing 174 MB takes a moment: once per process
 
-    @Synchronized
-    fun ensure(): File {
+    fun ensure(): File = synchronized(this) {
         if (checked && file.isFile) return file
         if (file.isFile && hash(file.inputStream()) == sha256) return file.also { checked = true }
         if (file.absoluteFile.parentFile.usableSpace < size) throw NoSpace()
@@ -55,7 +54,7 @@ class ModelFile(
             partial.delete()
         }
         checked = true
-        return file
+        file
     }
 
     private fun hash(input: InputStream): String {

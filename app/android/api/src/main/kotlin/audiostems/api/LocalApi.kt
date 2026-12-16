@@ -197,11 +197,10 @@ class LocalApi(
     // project's data for one in <project>/plugins/<id>.json.
     private val installed = File(store.root, "plugins.json")
 
-    @Synchronized
-    private fun plugins(change: ((JSONObject) -> Unit)? = null): JSONObject {
+    private fun plugins(change: ((JSONObject) -> Unit)? = null): JSONObject = synchronized(this) {
         val all = if (installed.isFile) JSONObject(installed.readText()) else JSONObject()
         if (change != null) { change(all); installed.writeText(all.toString()) }
-        return all
+        all
     }
 
     private fun plugin(manifest: JSONObject): JSONObject {

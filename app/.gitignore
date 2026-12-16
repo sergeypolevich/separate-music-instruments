@@ -63,6 +63,10 @@ soft-checks/
 /android/.kotlin/
 /android/**/build/
 /android/local.properties
+# the same for the iPhone app (app/ios)
+/ios/.gradle/
+/ios/.kotlin/
+/ios/build/
 # the release key and its passwords (the author's)
 /android/keystore.properties
 *.jks
