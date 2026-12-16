@@ -36,7 +36,7 @@ test("a valid report is stored with the day only and its fields", async () => {
 
 test("the phone app's reports are taken too", async () => {
   const env = { DB: fakeDb() };
-  assert.equal((await receiver.fetch(post({ ...report, version: "1", platform: "android" }), env)).status, 204);
+  for (const platform of ["android", "ios"]) assert.equal((await receiver.fetch(post({ ...report, version: "1", platform }), env)).status, 204);
 });
 
 test("invalid reports, other paths and methods, big bodies and a full day are refused and nothing is stored", async () => {

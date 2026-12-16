@@ -29,6 +29,7 @@ class Answer(val status: Int, val mime: String, val body: InputStream, val heade
  * - [temp] is the app's cache (request bodies, decoded copies), cleaned with the storage; [models] the size of the
  *   downloaded separation weights.
  * - [sendReport] posts a report the user chose to send (the desktop's receiver); it throws when not accepted.
+ * - [platform] is what a report says; [exportFolder] where [saveExport] keeps the files, as the page shows it.
  * - [memory]: the phone's total memory in bytes, which decides whether «Improve quality» can run here.
  * - [skipsToRangeStart]: Android's WebView skips to a range's start in the body itself, so the body of a ranged
  *   answer then begins at the file's start (and still ends at the range's end); the headers stay those of the range.
@@ -50,6 +51,8 @@ class LocalApi(
     private val version: String = "1",
     private val sendReport: (JSONObject) -> Unit = { throw java.io.IOException("no receiver") },
     private val memory: () -> Long = { Long.MAX_VALUE },
+    private val platform: String = "android",
+    private val exportFolder: String = "Music/Audio Stems", // Exports.FOLDER
 ) {
     fun handle(method: String, path: String, query: Map<String, String> = emptyMap(), headers: Map<String, String> = emptyMap()): Answer {
         val parts = path.removePrefix("/api/v1/").split("/")
@@ -301,7 +304,7 @@ class LocalApi(
         while (exported(named("raw take", number)) || (kind == "mix" && exported(named("mix", number)))) number++
         val name = named(if (kind == "mix") "mix" else "raw take", number)
         saveExport(wav, rate, name)
-        return json(JSONObject().put("name", name).put("number", number).put("folder", "Music/Audio Stems")) // Exports.FOLDER
+        return json(JSONObject().put("name", name).put("number", number).put("folder", exportFolder))
     }
 
     /** As the desktop's beats and chords routes: GET the state; POST asks for it once (again when failed or outdated).
@@ -336,7 +339,7 @@ class LocalApi(
     private fun answers() = if (answered.isFile) JSONObject(answered.readText()) else JSONObject()
 
     private fun report(kind: String, stage: String = "", message: String = "") = JSONObject().put("kind", kind)
-        .put("version", version).put("platform", "android").put("stage", stage).put("message", message)
+        .put("version", version).put("platform", platform).put("stage", stage).put("message", message)
 
     /** A failed project's stage and error summary, without its title, link or file names; null when it has not failed. */
     private fun errorReport(project: JSONObject): Answer? {

@@ -11,7 +11,7 @@ import java.time.Instant
  */
 class EventLog(private val file: File) {
     fun write(event: String, fields: Map<String, Any?> = emptyMap(), level: String = "INFO", message: String = event) = synchronized(this) {
-        val line = JSONObject().put("timestamp", Instant.now().toString()).put("level", level).put("module", "android")
+        val line = JSONObject().put("timestamp", Instant.now().toString()).put("level", level).put("module", module)
             .put("event", event).put("ClientID", JSONObject.NULL).put("message", message)
         for ((key, value) in fields) line.put(key, value ?: JSONObject.NULL)
         file.parentFile?.mkdirs()
@@ -23,9 +23,11 @@ class EventLog(private val file: File) {
     companion object {
         private const val MAX_BYTES = 10L * 1024 * 1024
 
-        /** The process's peak memory in MB (Linux and Android), or null elsewhere. */
-        fun peakMemoryMb(): Long? = runCatching {
-            File("/proc/self/status").readLines().first { it.startsWith("VmHWM:") }.split(Regex("\\s+"))[1].toLong() / 1024
-        }.getOrNull()
+        var module = "android" // the iPhone app says "ios"
+
+        /** The process's peak memory in MB (Linux and Android; the iPhone app sets its own), or null elsewhere. */
+        var peakMemoryMb: () -> Long? = {
+            runCatching { File("/proc/self/status").readLines().first { it.startsWith("VmHWM:") }.split(Regex("\\s+"))[1].toLong() / 1024 }.getOrNull()
+        }
     }
 }

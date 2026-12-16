@@ -1,5 +1,5 @@
-# The iPhone app (app/ios): the logic it shares with the Android app, tested in a simulator. Runs on pushes to the
-# throwaway branch ios-check and by hand.
+# The iPhone app (app/ios): the logic it shares with the Android app and the app itself, tested in a simulator. Runs
+# on pushes to the throwaway branch ios-check and by hand; leaves the app unsigned as an artifact (sign it to install).
 name: iOS
 
 on:
@@ -12,6 +12,32 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # beat_this as ONNX: not in git, made from the desktop's checked checkpoint
+  beats:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: model
+        with:
+          path: beats
+          key: beat-this-${{ hashFiles('app/tools/android_models/export_beat_this.py') }}
+      - uses: actions/setup-python@v5
+        if: steps.model.outputs.cache-hit != 'true'
+        with:
+          python-version: "3.12"
+      - if: steps.model.outputs.cache-hit != 'true'
+        working-directory: app
+        run: |
+          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install -q -r requirements.txt onnx
+          python tools/android_models/export_beat_this.py --out ../beats
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beat_this
+          path: beats/beat_this.onnx
+
   shared:
     runs-on: macos-15
     timeout-minutes: 60
@@ -31,3 +57,65 @@ jobs:
       - name: The shared logic's tests in a simulator
         working-directory: app
         run: sh android/gradlew -p ios --no-daemon iosSimulatorArm64Test
+
+  app:
+    needs: beats
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app # the iOS 26 SDK (BGContinuedProcessingTask)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.konan
+            ~/.gradle/caches
+          key: konan-app-${{ hashFiles('app/ios/build.gradle.kts') }}
+          restore-keys: konan-
+      - uses: actions/download-artifact@v4
+        with:
+          name: beat_this
+          path: app/android/app/src/main/assets
+      - name: The shared framework, ONNX Runtime and the Xcode project
+        working-directory: app/ios
+        run: |
+          sh ../android/gradlew -p . --no-daemon linkReleaseFrameworkIosSimulatorArm64 linkReleaseFrameworkIosArm64
+          sh prepare.sh
+          brew install xcodegen
+          xcodegen
+      - name: The app in a simulator, from a file to playing stems
+        working-directory: app/ios
+        env:
+          TEST_RUNNER_SCREENSHOTS: ${{ runner.temp }}/screenshots
+        run: |
+          mkdir -p "$TEST_RUNNER_SCREENSHOTS"
+          device=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS-26' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          set -o pipefail
+          xcodebuild test -project AudioStems.xcodeproj -scheme AudioStems -destination "id=$device" -derivedDataPath build/xcode 2>&1 |
+            grep -vE '^(    (cd|export|builtin|/Applications)|$|(Copy|Process|Compile|Emit|Swift|Write|Create|Register|Touch|Validate|Generate|Extract|Link|Ld|CpResource))'
+      - name: The app for iPhones, unsigned
+        if: ${{ !cancelled() }}
+        working-directory: app/ios
+        run: |
+          xcodebuild build -quiet -project AudioStems.xcodeproj -scheme AudioStems -configuration Release -destination generic/platform=iOS -derivedDataPath build/xcode CODE_SIGNING_ALLOWED=NO
+          mkdir -p build/ipa/Payload
+          cp -R build/xcode/Build/Products/Release-iphoneos/AudioStems.app build/ipa/Payload/
+          (cd build/ipa && zip -qr ../AudioStems-unsigned.ipa Payload)
+          ls -la build/AudioStems-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: AudioStems-unsigned
+          path: app/ios/build/AudioStems-unsigned.ipa
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: screenshots
+          path: ${{ runner.temp }}/screenshots
+          if-no-files-found: ignore

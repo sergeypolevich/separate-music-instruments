@@ -28,7 +28,8 @@ kotlin {
     sourceSets {
         iosMain {
             kotlin.srcDirs("../android/engine/src/main/kotlin", "../android/api/src/main/kotlin")
-            if (youtube) kotlin.srcDirs("../android/youtube/src/main/kotlin", "src/youtube/kotlin") else kotlin.srcDir("src/noyoutube/kotlin")
+            kotlin.srcDir("../android/app/src/${if (youtube) "youtube" else "noyoutube"}/kotlin") // Sources.kt
+            if (youtube) kotlin.srcDir("../android/youtube/src/main/kotlin")
         }
         iosTest {
             kotlin.srcDir(sharedTests)

@@ -1,0 +1,75 @@
+# The Xcode project, made by XcodeGen (`xcodegen` in this folder; the .xcodeproj is not in git). Before a build:
+# ./prepare.sh (ONNX Runtime) and ../android/gradlew -p . linkReleaseFrameworkIosArm64 (or …IosSimulatorArm64).
+name: AudioStems
+options:
+  bundleIdPrefix: io.github.sergeypolevich
+  deploymentTarget: { iOS: "16.0" }
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1"
+    CURRENT_PROJECT_VERSION: "1"
+    EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64
+    FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]: $(SRCROOT)/build/bin/iosArm64/releaseFramework
+    FRAMEWORK_SEARCH_PATHS[sdk=iphonesimulator*]: $(SRCROOT)/build/bin/iosSimulatorArm64/releaseFramework
+targets:
+  AudioStems:
+    type: application
+    platform: iOS
+    sources:
+      - path: app
+      - path: ../web # the desktop's page as it is
+        type: folder
+        buildPhase: resources
+      - path: ../android/app/src/main/assets # the networks, as the Android app's
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - framework: build/onnxruntime.xcframework
+        embed: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.sergeypolevich.audiostems
+        SWIFT_OBJC_BRIDGING_HEADER: app/OrtBridge.h
+        OTHER_LDFLAGS: $(inherited) -framework Shared -lc++ -weak_framework CoreML -weak_framework BackgroundTasks
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_ENTITLEMENTS: app/AudioStems.entitlements
+    entitlements:
+      path: app/AudioStems.entitlements
+      properties:
+        com.apple.developer.kernel.increased-memory-limit: true
+    info:
+      path: app/Info.plist
+      properties:
+        CFBundleDisplayName: Audio Stems
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIBackgroundModes: [audio, processing]
+        BGTaskSchedulerPermittedIdentifiers: [io.github.sergeypolevich.audiostems.separation]
+        NSMicrophoneUsageDescription: Practice records you playing along with the song. The recording stays on this device.
+        UIFileSharingEnabled: true # the exports, in the Files app
+        LSSupportsOpeningDocumentsInPlace: true
+        ITSAppUsesNonExemptEncryption: false
+        CFBundleDocumentTypes: # «Open in» from other apps: audio, or video whose sound is taken
+          - CFBundleTypeName: Audio or video
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.audio, public.movie]
+  AudioStemsTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [tests]
+    dependencies: [{ target: AudioStems }]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  AudioStems:
+    build: { targets: { AudioStems: all, AudioStemsTests: [test] } }
+    test:
+      config: Debug
+      targets: [AudioStemsTests]

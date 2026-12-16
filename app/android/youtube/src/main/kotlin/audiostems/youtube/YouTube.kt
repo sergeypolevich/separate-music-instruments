@@ -23,11 +23,12 @@ class NoAudio : IOException("No audio stream offered")
 
 /**
  * The desktop's YouTube adapter (youtube.py, pytubefix) for the phone, through YouTube's own InnerTube API: a search
- * takes the first result; the audio is the audio-only webm of the highest bitrate, else another audio-only stream,
+ * takes the first result; the audio is the audio-only webm (or [preferred]: an iPhone opens no webm) of the highest
+ * bitrate, else another audio-only stream,
  * fetched in 10 MB parts (YouTube slows whole-file requests). Only public videos; nothing is deciphered or bypassed:
  * a video whose streams are not plainly offered fails with «Audio download failed».
  */
-class YouTube(private val open: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection }) {
+class YouTube(private val preferred: String = "audio/webm", private val open: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection }) {
 
     fun search(query: String): List<Video> {
         val answer = post("search", JSONObject().put("context", context(WEB)).put("query", query), WEB)
@@ -63,7 +64,7 @@ class YouTube(private val open: (URL) -> HttpURLConnection = { it.openConnection
         val formats = player.getJSONObject("streamingData").getJSONArray("adaptiveFormats")
         val audio = (0 until formats.length()).map(formats::getJSONObject)
             .filter { it.optString("mimeType").startsWith("audio/") && it.has("url") && !it.optBoolean("isDrc") }
-        val chosen = audio.filter { it.getString("mimeType").startsWith("audio/webm") }.maxByOrNull { it.optLong("bitrate") }
+        val chosen = audio.filter { it.getString("mimeType").startsWith(preferred) }.maxByOrNull { it.optLong("bitrate") }
             ?: audio.maxByOrNull { it.optLong("bitrate") } ?: throw NoAudio()
         val extension = if (chosen.getString("mimeType").startsWith("audio/webm")) "webm" else "m4a"
         val size = chosen.optString("contentLength").toLongOrNull() ?: throw IOException("Stream size unknown")

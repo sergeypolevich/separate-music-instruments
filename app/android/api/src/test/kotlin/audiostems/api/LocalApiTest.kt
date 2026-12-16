@@ -345,7 +345,7 @@ class LocalApiTest {
         assertEquals(400, put("Take.WAV", 10).status)
         val listed = JSONObject(text(api.handle("GET", files)))
         assertEquals(1048576, listed.getLong("limit_bytes"))
-        assertEquals("[{\"bytes\":700000,\"name\":\"take-1-0.wav\"}]", listed.getJSONArray("files").toString())
+        assertEquals(mapOf<String, Any?>("name" to "take-1-0.wav", "bytes" to 700_000), listed.getJSONArray("files").let { assertEquals(1, it.length()); it.getJSONObject(0).toMap() })
         assertEquals(700_000, api.handle("GET", "$files/take-1-0.wav").body.use { it.readBytes().size })
         assertEquals(404, api.handle("GET", "$files/take-9-0.wav").status)
         assertEquals(204, api.handle("DELETE", "$files/take-1-0.wav").status)

@@ -115,8 +115,9 @@ let selectedProjectBytes = { disk: 0, shared: 0 };
 const deleteProjectButton = document.querySelector("#delete-project");
 const shareStemsButton = document.querySelector("#share-stems");
 const saveMixButton = document.querySelector("#save-mix");
-// The Android app (app/android) shows this page too and says so; files there are shared, not opened in a folder
-const onAndroid = window.audioStemsPlatform === "android";
+// The Android and iPhone apps (app/android, app/ios) show this page too and say so; files there are shared, not
+// opened in a folder
+const onPhone = ["android", "ios"].includes(window.audioStemsPlatform);
 const confirmDialog = document.querySelector("#confirm-dialog");
 const confirmError = document.querySelector("#confirm-error");
 const confirmButton = document.querySelector("#confirm-action");
@@ -1019,7 +1020,7 @@ async function drawWaveform(svg, assetId, points = 1024) {
 // Version 28: an export's WAV, written in a worker so the page does not freeze (seconds for a long song). The
 // channels' buffers are handed over, not copied: the rendered AudioBuffer is empty afterwards.
 // The song on the lock screen, in the system's media controls and for a headset's buttons: the browser's Media
-// Session. Android's WebView keeps that to itself, so the page tells the Android app too (AudioStemsMedia). Sent
+// Session. A phone app's web view keeps that to itself, so the page tells the app too (AudioStemsMedia). Sent
 // when the state or the song changes, or the position is more than 1.5 s from where the last report puts it.
 let mediaSent = {};
 function reportMedia(title, playing, position, duration, rate) {
@@ -1190,7 +1191,7 @@ function renderProject(project) {
   sendReportButton.hidden = project.job.status !== "failed" || !project.job.error_summary || reportedProjects.has(project.project_id);
   deleteProjectButton.dataset.projectId = project.project_id;
   shareStemsButton.dataset.projectId = project.project_id;
-  shareStemsButton.hidden = !onAndroid || !project.assets.some((asset) => asset.asset_type === "stem" && asset.available);
+  shareStemsButton.hidden = !onPhone || !project.assets.some((asset) => asset.asset_type === "stem" && asset.available);
   selectedProjectBytes = { disk: project.disk_bytes || 0, shared: project.shared_bytes || 0 };
   detailSize.textContent = formatBytes(selectedProjectBytes.disk + selectedProjectBytes.shared);
   detailSize.title = t("Disk space: source audio and stems");
@@ -2119,7 +2120,7 @@ async function setupProjectPlayback(assets, setupId, startOffset = 0, project = 
         method: "POST", body, headers: { "Content-Type": "audio/wav" } });
     };
     // The phone has no folder to open: the mix as heard is saved there by a button of its own (the app confirms it)
-    if (onAndroid && !original) {
+    if (onPhone && !original) {
       saveMixButton.hidden = false;
       saveMixButton.onclick = async () => {
         saveMixButton.disabled = true;
@@ -3373,7 +3374,7 @@ const sendReportButton = document.querySelector("#send-report");
 const reportedProjects = new Set();
 
 function reportText(report) {
-  const system = { windows: "Windows", macos: "macOS", android: "Android" }[report.platform] || report.platform;
+  const system = { windows: "Windows", macos: "macOS", android: "Android", ios: "iOS" }[report.platform] || report.platform;
   const parts = [t("Only this is sent: version {version}, {system}.", { version: report.version, system })];
   if (report.stage) parts.push(t("Stage: {stage}.", { stage: report.stage }));
   if (report.message) parts.push(t("Error: {message}", { message: report.message }));
