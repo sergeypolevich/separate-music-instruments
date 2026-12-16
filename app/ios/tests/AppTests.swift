@@ -47,6 +47,7 @@ final class AppTests: XCTestCase {
         XCTAssertEqual(trusted?["worklet"] as? Bool, true)
         XCTAssertEqual(trusted?["microphone"] as? Bool, true)
         await picture("start")
+        try await js("document.querySelector('#confirm-cancel').click()") // «Tell the author it works?»
 
         // 12 s of a chord with a click every half second, as a WAV through the page's own file field
         try await js("""

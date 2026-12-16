@@ -34,6 +34,11 @@ The Android app (`app/android`, not yet released) carries in its APK, besides th
 | the htdemucs network's structure, without weights (`htdemucs_graph.onnx`) | Alexandre Défossez (Meta AI) | MIT (code) | the phone fetches the weights, as in the table above |
 | the BS-RoFormer network's structure, without weights (`bs_roformer_graph.onnx`) | Phil Wang (lucidrains, `BS-RoFormer`), as packaged by audio-separator | MIT (code) | the phone fetches the weights, as in the table above |
 
+## In the iPhone app
+
+The iPhone app (`app/ios`, not yet released) carries the same networks and ONNX Runtime 1.32.0 for iOS (Microsoft, MIT;
+the framework in the NuGet package `Microsoft.ML.OnnxRuntime`, SHA-256 checked by `app/ios/prepare.sh`).
+
 Some of these models were trained on MUSDB18 and other datasets whose terms allow research and non-commercial
 use. Every weights file is checked against a pinned SHA-256 before it runs (`app/audio_stems/separator.py`,
 `app/audio_stems/analysis.py`, `app/android/app/src/main/kotlin/audiostems/app/SeparationService.kt`).

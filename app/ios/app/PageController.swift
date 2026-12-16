@@ -27,6 +27,7 @@ final class PageController: UIViewController, WKURLSchemeHandler, WKScriptMessag
     /// names (WebKit gives a scheme handler no file bodies). The language cookie goes to the app: WebKit keeps none here.
     private static let script = """
     window.audioStemsPlatform = "ios";
+    navigator.sendBeacon = undefined; // refuses the app's scheme; the page then uses fetch
     {
       const send = (message) => window.webkit.messageHandlers.app.postMessage(message);
       const base64 = (bytes) => { let s = ""; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192)); return btoa(s); };

@@ -736,3 +736,16 @@ and links (`android/youtube`, left out with `-Pyoutube=false`), the plugin store
 - **Tests before it:** `:api:test` 34 passed (with the parallel decoding's clean-up test), `:engine:test` passed (the beat_this model test with
   `AUDIO_STEMS_ANDROID_MODELS` pointing at the export), `test_receiver.mjs` 3 passed. `tests/test_reports.py` and
   `tests/test_reports_browser.py`: 6 passed after the one-word change in `reportText` (Android's name).
+
+## The iPhone app (`docs/IOS.md`), branch `ios-check`
+
+- **Runs in an iPhone simulator** (iOS 26.2, GitHub run 49746655126, 2026-12-16): a 12 s file through the page, the real htdemucs,
+  four FLAC stems, playback, chords (A) and beats (120 bpm) as they should be, the mix exported to the app's
+  Documents, the page in Russian; the system's FLAC keeps every 16-bit sample. The page's own scheme is a secure context (microphone and AudioWorklet there).
+  The job also makes an unsigned IPA (50 MB). Separation peaked at 857 MB; the simulator's speed says nothing about a phone.
+- **ONNX Runtime's uploader:** its Mac (1.31), Android and iOS (1.32) builds send usage events to Microsoft by default;
+  the Windows wheel has no uploader. `ORT_DISABLE_TELEMETRY=1` is now set before it loads on every platform, and Android's
+  `TelemetryInitializer` is out of the manifest. Found by reading the binaries and Microsoft's Privacy.md; no traffic was captured.
+  Version 30 on a Mac still has it on until a new version is released.
+- **Not verified:** anything on a real iPhone: speed, memory («Improve quality» may be ended by iOS at about 4 GB), work in the
+  background, the lock screen, the microphone, sharing, YouTube. The receiver is not deployed with platform `ios`, so it refuses iPhone reports until then.

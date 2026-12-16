@@ -11,10 +11,13 @@ it records, what it can send, and what happens to it. Questions and deletion req
   errors the app met, with a random number for this folder (not linked to you). It is never sent anywhere; you can
   read it with any SQLite tool or delete the file at any time.
 
-On a phone (the Android app) the same holds: the projects and the app's log (`app.jsonl`: what was separated, how long
+On a phone (the Android and iPhone apps) the same holds: the projects and the app's log (`app.jsonl`: what was separated, how long
 each step took and what failed; no audio, no song titles) stay in the app's folder, and nothing is sent without Send.
 The phone app downloads the separation model's weights from Hugging Face on the first separation, and BS-RoFormer's
 from GitHub on the first «Improve quality», as the desktop app does; a build with YouTube search talks to YouTube only when you search or paste a link.
+
+ONNX Runtime, the Microsoft library that runs some of the models, can send usage events to Microsoft. The app turns
+that off before the library starts. Version 30 and earlier did not turn it off: on a Mac the library in them may have sent such events.
 
 ## What is sent, and only when you press Send
 
@@ -22,7 +25,7 @@ The app asks before it sends anything, shows the exact text, and sends nothing i
 
 | When | What is sent |
 |---|---|
-| Once, after the installation | the app version and the system (Windows, macOS or Android) |
+| Once, after the installation | the app version and the system (Windows, macOS, Android or iOS) |
 | When the setup fails (in the setup window) | the version, the system, the setup step and the error text |
 | «Send report» on a failed project | the version, the system, the stage that failed and the error text |
 
