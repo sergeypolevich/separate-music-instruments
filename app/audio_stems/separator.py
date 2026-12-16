@@ -97,8 +97,11 @@ _SMOOTH_WINDOWS = (
 )
 # Runs audio-separator in its own process so its memory is freed after every song. It writes the stems with soundfile
 # (float, like its float WAV input) and reads only that WAV, so it needs no system ffmpeg: its check for one is skipped.
+# ONNX Runtime for Windows ignores ORT_DISABLE_TELEMETRY (it hands its events to Windows): the call turns them off.
 _AUDIO_SEPARATOR = (
     "import json, sys\n"
+    "import onnxruntime\n"
+    "onnxruntime.disable_telemetry_events()\n"
     "from audio_separator.separator import Separator\n"
     "Separator.check_ffmpeg_installed = lambda self: None\n"
     "a = json.loads(sys.argv[1])\n"

@@ -17,7 +17,8 @@ The phone app downloads the separation model's weights from Hugging Face on the 
 from GitHub on the first «Improve quality», as the desktop app does; a build with YouTube search talks to YouTube only when you search or paste a link.
 
 ONNX Runtime, the Microsoft library that runs some of the models, can send usage events to Microsoft. The app turns
-that off before the library starts. Version 30 and earlier did not turn it off: on a Mac the library in them may have sent such events.
+that off as the library starts. Version 30 and earlier did not turn it off: on a Mac the library in them
+may have sent such events; on Windows it handed them to Windows, which may have sent them if its diagnostic data settings allow it.
 
 ## What is sent, and only when you press Send
 

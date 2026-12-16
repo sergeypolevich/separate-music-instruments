@@ -530,6 +530,8 @@ def test_a_cancel_from_the_progress_callback_stops_the_model_process():
 def test_onnx_runtime_sends_nothing_to_microsoft() -> None:
     """PRIVACY.md: its builds upload usage events unless this is set before it loads, in the separating process too."""
     result = subprocess.run([sys.executable, "-c", "import audio_stems, subprocess, sys; print(subprocess.check_output("
-                             "[sys.executable, '-c', 'import os; print(os.environ[\"ORT_DISABLE_TELEMETRY\"])']).decode())"],
+                             "[sys.executable, '-c', 'import os; print(os.environ[\"ORT_DISABLE_TELEMETRY\"], os.environ[\"HF_HUB_DISABLE_TELEMETRY\"])']).decode())"],
                             capture_output=True, text=True, check=True, cwd=Path(__file__).parents[1])
-    assert result.stdout.strip() == "1"
+    assert result.stdout.strip() == "1 1"
+    script = separator_module._AUDIO_SEPARATOR  # Windows: before anything else uses the library
+    assert script.index("onnxruntime.disable_telemetry_events()") < script.index("import Separator")
