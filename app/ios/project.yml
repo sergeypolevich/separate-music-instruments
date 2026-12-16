@@ -31,7 +31,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.sergeypolevich.audiostems
         SWIFT_OBJC_BRIDGING_HEADER: app/OrtBridge.h
-        OTHER_LDFLAGS: $(inherited) -framework Shared -lc++ -weak_framework CoreML -weak_framework BackgroundTasks
+        OTHER_LDFLAGS: $(inherited) -framework Shared -lc++ -lsqlite3 -weak_framework CoreML -weak_framework BackgroundTasks
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1,2"
         CODE_SIGN_ENTITLEMENTS: app/AudioStems.entitlements
