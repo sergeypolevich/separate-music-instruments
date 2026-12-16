@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- The separation runs as a foreground service, with the screen off too, and shows its notification. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -15,6 +16,7 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
     <application
+        android:name=".App"
         android:label="Audio Stems"
         android:largeHeap="true"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
@@ -44,6 +46,12 @@
             android:authorities="${applicationId}.stems"
             android:exported="false"
             android:grantUriPermissions="true" />
+
+        <!-- ONNX Runtime's uploader of usage events (App.kt) -->
+        <provider
+            android:name="ai.onnxruntime.TelemetryInitializer"
+            android:authorities="${applicationId}.onnxruntime_telemetry_initializer"
+            tools:node="remove" />
 
         <!-- the song playing, on the lock screen and for a headset's buttons; keeps playing with the screen off -->
         <service

@@ -525,3 +525,11 @@ def test_a_cancel_from_the_progress_callback_stops_the_model_process():
     with pytest.raises(OperationCancelled):
         run_with_progress([sys.executable, "-c", script], 1, cancel)
     assert time.monotonic() - started < 10
+
+
+def test_onnx_runtime_sends_nothing_to_microsoft() -> None:
+    """PRIVACY.md: its builds upload usage events unless this is set before it loads, in the separating process too."""
+    result = subprocess.run([sys.executable, "-c", "import audio_stems, subprocess, sys; print(subprocess.check_output("
+                             "[sys.executable, '-c', 'import os; print(os.environ[\"ORT_DISABLE_TELEMETRY\"])']).decode())"],
+                            capture_output=True, text=True, check=True, cwd=Path(__file__).parents[1])
+    assert result.stdout.strip() == "1"

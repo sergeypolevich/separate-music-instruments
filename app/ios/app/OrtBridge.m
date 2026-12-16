@@ -112,6 +112,7 @@ static NSString *tensor(SharedNativeTensor *from, OrtValue **value) {
     self = [super init];
     static dispatch_once_t once;
     dispatch_once(&once, ^{
+        setenv("ORT_DISABLE_TELEMETRY", "1", 1); // its builds send usage events to Microsoft unless told not to
         ort = OrtGetApiBase()->GetApi(ORT_API_VERSION);
         NSString *error = failure(ort->CreateEnv(ORT_LOGGING_LEVEL_WARNING, "AudioStems", &environment));
         if (!error) error = failure(ort->CreateCpuMemoryInfo(OrtDeviceAllocator, OrtMemTypeDefault, &memory));
