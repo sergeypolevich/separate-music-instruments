@@ -2,6 +2,7 @@ package java.util
 
 import platform.Foundation.NSUUID
 
+@kotlin.native.HiddenFromObjC // Swift has its own UUID
 class UUID private constructor(private val text: String) {
     override fun toString() = text
     companion object { fun randomUUID() = UUID(NSUUID().UUIDString.lowercase()) }

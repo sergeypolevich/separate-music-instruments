@@ -92,6 +92,7 @@ class URI(text: String) {
     }
 }
 
+@kotlin.native.HiddenFromObjC // Swift has its own URL
 class URL(private val text: String) {
     private val parts = URI(text)
     val host: String get() = parts.host ?: ""

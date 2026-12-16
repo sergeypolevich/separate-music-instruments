@@ -22,7 +22,7 @@ kotlin {
     }
     compilerOptions {
         freeCompilerArgs.add("-Xallow-kotlin-package") // src/iosMain/kotlin/kotlin: the names Kotlin/JVM sees unimported
-        optIn.addAll("kotlin.time.ExperimentalTime", "kotlinx.cinterop.ExperimentalForeignApi", "kotlinx.cinterop.BetaInteropApi",
+        optIn.addAll("kotlin.experimental.ExperimentalObjCRefinement", "kotlin.time.ExperimentalTime", "kotlinx.cinterop.ExperimentalForeignApi", "kotlinx.cinterop.BetaInteropApi",
             "kotlin.experimental.ExperimentalNativeApi", "kotlin.native.runtime.NativeRuntimeApi", "kotlin.concurrent.atomics.ExperimentalAtomicApi")
     }
     sourceSets {
