@@ -540,6 +540,7 @@ export async function project(ctx) {
   function showLatency() {
     const value = measuredKey && latencyOf(settings, measuredKey);
     measure.innerHTML = ICONS.latency;
+    measure.toggleAttribute("data-measured", Boolean(value));
     if (value) measure.append(`${ctx.formatDecimal(Math.round(value * 10000) / 10)} ms`);
     measure.title = ctx.t("Measure the delay of your input and output");
     measure.setAttribute("aria-label", value

@@ -1013,8 +1013,8 @@ OVERFLOWING = """() => [...document.querySelectorAll('.mixer-row')].filter(row =
 def test_the_tracks_controls_stay_off_the_waveforms_with_plugins(plugins):
     """Practice's button on every stem reached over the waveforms on a phone (the POCO is 360 px wide)."""
     sync_playwright = pytest.importorskip("playwright.sync_api").sync_playwright
-    state = {"installed": {plugin: {"enabled": True} for plugin in plugins}, "data": {"practice": {"stem": "bass"}}, "requests": [],
-             "chords": {"status": "none", "progress": 0, "error": None, "result": None}}
+    state = {"installed": {plugin: {"enabled": True, "settings": {"lastLatency": 0.1874} if plugin == "practice" else {}} for plugin in plugins},
+             "data": {"practice": {"stem": "bass"}}, "requests": [], "chords": {"status": "none", "progress": 0, "error": None, "result": None}}
     server = _serve(ROOT / "web", state)
     try:
         with sync_playwright() as playwright:
@@ -1025,6 +1025,8 @@ def test_the_tracks_controls_stay_off_the_waveforms_with_plugins(plugins):
             page.goto(f"http://127.0.0.1:{server.server_port}", wait_until="load")
             for button in [{"practice": ".practice-target", "eq": ".eq-toggle"}[plugin] for plugin in plugins]:
                 page.locator(f".mixer-row[data-stem='bass'] {button}").wait_for()
+            if "practice" in plugins:
+                page.locator("[data-action='practice-latency']", has_text="187.4 ms").wait_for()
             found = {}
             for width in (320, 360, 412, 1365):
                 page.set_viewport_size({"width": width, "height": 740})
@@ -1034,6 +1036,9 @@ def test_the_tracks_controls_stay_off_the_waveforms_with_plugins(plugins):
                 layer = page.locator(".playhead-layer").bounding_box()
                 wave = page.locator(".mixer-row[data-stem='bass'] .mixer-waveform").bounding_box()
                 assert abs(layer["x"] - wave["x"]) < 1 and abs(layer["width"] - wave["width"]) < 1, width
+                if "practice" in plugins:  # the row «You»: Record and the measured latency on one line
+                    tops = [page.locator(f"[data-action='practice-{name}']").bounding_box()["y"] for name in ("record", "latency")]
+                    assert tops[0] == tops[1], width
                 if over := page.evaluate(OVERFLOWING):
                     found[width] = over
             # Turned off again: the column is as narrow as it was without them.
