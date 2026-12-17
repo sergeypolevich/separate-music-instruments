@@ -668,3 +668,10 @@ From the measured runs of 2026-12-12 (a 31-minute song: the separator took up to
 
 - **The search dialog's button reads «Add songs»** with a list-and-plus icon (the task goes to the queue; «Start separation» before), translated into the 24 languages; the tuner's «Start» got its missing translations (lt, mk, nb, nl, sk, sl, sq, sr, zh) on the way. The user picked the icon from five drawn variants (▶, magnifier, wave splitting into stems, list with a plus, ⏎). Not a 29.1: the report receiver accepts whole version numbers only, so a point release would lose its reports.
 - **Parts only for songs longer than 5 minutes** (`PARTS_FROM_SECONDS`, `StemSeparator(parts_from_seconds=...)`): a song up to 5 minutes is separated whole again, with no part seams; a longer one still runs in 2-minute parts that overlap by 10 s (version 29 split everything longer than 2 minutes 10 seconds). Memory of a whole 5-minute song is not measured; the whole 4.4-minute Dreams peaked at 4.4 GB.
+
+## Version 31 — no usage events to Microsoft
+
+- **ONNX Runtime's usage events are off.** Its builds send them by default; the app loads it for «Improve quality» only (audio-separator imports it; the model itself runs on PyTorch). The Mac wheel 1.31.0 has an uploader of its own, turned off by `ORT_DISABLE_TELEMETRY=1` in `audio_stems/__init__.py`, which the separating process inherits. The Windows wheel 1.31.0 has no uploader and ignores the variable: it hands events to Windows (ETW), so the separating process calls `onnxruntime.disable_telemetry_events()` first. An event about the library's start may still reach Windows before the call.
+- **Model downloads tell Hugging Face less:** `HF_HUB_DISABLE_TELEMETRY=1` leaves the PyTorch version out of the request's user agent.
+- `PRIVACY.md` says so, for version 30 and earlier too.
+- Found by reading the libraries' files and Microsoft's Privacy.md; no network traffic was captured.

@@ -11,6 +11,10 @@ it records, what it can send, and what happens to it. Questions and deletion req
   errors the app met, with a random number for this folder (not linked to you). It is never sent anywhere; you can
   read it with any SQLite tool or delete the file at any time.
 
+ONNX Runtime, a Microsoft library that «Improve quality» loads, can send usage events to Microsoft. The app turns
+that off as the library starts. Version 30 and earlier did not turn it off: on a Mac the library in them
+may have sent such events; on Windows it handed them to Windows, which may have sent them if its diagnostic data settings allow it.
+
 ## What is sent, and only when you press Send
 
 The app asks before it sends anything, shows the exact text, and sends nothing if you decline or close the window:
