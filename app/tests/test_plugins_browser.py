@@ -1,6 +1,7 @@
 """The plugins in a real browser (version 22): the store, the five plugins on a project, a broken plugin, removal."""
 import io
 import json
+import os
 import math
 import re
 import shutil
@@ -997,3 +998,45 @@ def test_practice_plays_the_last_take_in_time(start):
     assert abs(lag) < 1, lag  # milliseconds
     heard, _ = _song_grid(recording, 1.2, 1.9)
     assert len(recording["blocks"]) > 100 and np.dot(heard, heard) < 1e-3 * np.dot(b, b)  # silent while recording
+
+
+# The controls that reach over the waveform beside them or out of their own column, at the window's present width.
+OVERFLOWING = """() => [...document.querySelectorAll('.mixer-row')].filter(row => !row.hidden).flatMap(row => {
+    const column = row.querySelector('.mixer-left').getBoundingClientRect(), wave = row.querySelector('.mixer-waveform').getBoundingClientRect();
+    return [...row.querySelectorAll('.mixer-left button, .mixer-left .icon')].map(e => [e, e.getBoundingClientRect()])
+        .filter(([e, box]) => (e.matches('.mixer-name .icon') && box.width < 17) || box.width && (box.right > column.right + .5 || box.right > wave.left || box.left < column.left - .5))
+        .map(([e, box]) => `${row.dataset.stem || row.dataset.track}: ${e.dataset.control || e.dataset.action || e.getAttribute('class')} ${Math.round(box.left)}-${Math.round(box.right)} of ${Math.round(column.left)}-${Math.round(column.right)}`);
+})"""
+
+
+@pytest.mark.parametrize("plugins", [("practice",), ("eq",), ("practice", "eq")], ids="+".join)
+def test_the_tracks_controls_stay_off_the_waveforms_with_plugins(plugins):
+    """Practice's button on every stem reached over the waveforms on a phone (the POCO is 360 px wide)."""
+    sync_playwright = pytest.importorskip("playwright.sync_api").sync_playwright
+    state = {"installed": {plugin: {"enabled": True} for plugin in plugins}, "data": {"practice": {"stem": "bass"}}, "requests": [],
+             "chords": {"status": "none", "progress": 0, "error": None, "result": None}}
+    server = _serve(ROOT / "web", state)
+    try:
+        with sync_playwright() as playwright:
+            browser, launch_error = _launch_browser(playwright)
+            if browser is None:
+                pytest.skip(f"No browser: {launch_error}")
+            page = browser.new_page(viewport={"width": 360, "height": 740}, device_scale_factor=2)
+            page.goto(f"http://127.0.0.1:{server.server_port}", wait_until="load")
+            for button in [{"practice": ".practice-target", "eq": ".eq-toggle"}[plugin] for plugin in plugins]:
+                page.locator(f".mixer-row[data-stem='bass'] {button}").wait_for()
+            found = {}
+            for width in (320, 360, 412, 1365):
+                page.set_viewport_size({"width": width, "height": 740})
+                if shots := os.getenv("LAYOUT_SHOTS"):
+                    page.screenshot(path=f"{shots}/{'-'.join(plugins)}-{width}.png")
+                # The playhead's layer covers the waveforms exactly, whatever the controls need.
+                layer = page.locator(".playhead-layer").bounding_box()
+                wave = page.locator(".mixer-row[data-stem='bass'] .mixer-waveform").bounding_box()
+                assert abs(layer["x"] - wave["x"]) < 1 and abs(layer["width"] - wave["width"]) < 1, width
+                if over := page.evaluate(OVERFLOWING):
+                    found[width] = over
+            browser.close()
+        assert not found, found
+    finally:
+        server.shutdown()

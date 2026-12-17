@@ -424,7 +424,12 @@ button[aria-busy="true"] { cursor: progress; }
   .project-tabs-shell { padding: 7px 9px 0; }
   .tabs-popover { top: 47px; right: 9px; }
   .project-workspace { padding: 4px 0 0; }
-  .project-detail { --columns: minmax(92px, 26%) minmax(0, 1fr); --column-gap: 7px; padding: 6px 9px 52px; }
+  .project-detail { --controls: 92px; --columns: minmax(var(--controls), 26%) minmax(0, 1fr); --column-gap: 7px; padding: 6px 9px 52px; }
+  /* A plugin's button beside S and M (EQ, Practice): the column grows by it and the waveforms give way. */
+  .project-detail:has(.mixer-switches > :nth-child(3)) { --controls: 106px; }
+  .project-detail:has(.mixer-switches > :nth-child(4)) { --controls: 133px; }
+  .project-detail:has(.mixer-switches > :nth-child(3)) .mixer-switches { gap: 4px; }
+  .project-detail:has(.mixer-switches > :nth-child(3)) .mixer-toggle { width: 23px; }
   /* Only the stem's icon (version 23; the name stays for screen readers), a larger one; the first letter (the
      stem's hotkey) only where a stem has no icon. The controls column can be narrower. */
   .mixer-label { font-size: 0; }
@@ -450,11 +455,17 @@ button[aria-busy="true"] { cursor: progress; }
   .form-footer button { width: 100%; }
 }
 
+/* The header keeps its place over a grown column, or the timer would wrap under the buttons. */
+@media (max-width: 390px) {
+  .project-detail > .detail-controls { margin-right: calc(var(--controls) - 92px); }
+  .project-detail > .detail-titlebar { margin-left: calc(92px - var(--controls)); }
+}
+
 @media (max-width: 360px) {
   .top-nav { gap: 6px; }
   .top-nav a { font-size: 10px; }
   .brand > span:last-child { display: none; }
-  .project-detail { --columns: minmax(92px, 28%) minmax(0, 1fr); }
+  .project-detail { --columns: minmax(var(--controls), 28%) minmax(0, 1fr); }
 }
 
 /* Plugins (version 22): the store, the ⚠ in the header, the layer over the waveforms for the plugins. */
