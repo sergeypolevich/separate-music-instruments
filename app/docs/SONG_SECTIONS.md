@@ -54,6 +54,8 @@ The model ran on ten of the user's songs (their six-stem projects, desktop CPU),
 - A song of 4 minutes takes 80-100 s and 1.2 GB with eight models, one of 6.5 minutes 175 s and 1.8 GB.
 - One model instead of eight takes an eighth of the model's time; 87 % of its boundaries and 88 % of its labels agree
   with the eight; two models 92 % and 93 %, four 95 % and 96 %. This matters for phones (stage 3).
+- Boundaries put on the nearest bar of the app's own beats: 102 of 109 were already there within a tenth of a beat, the
+  other 7 moved by one or two beats, none onto another. Outside the bar grid a boundary stays where the model put it.
 
 ## Risks
 
