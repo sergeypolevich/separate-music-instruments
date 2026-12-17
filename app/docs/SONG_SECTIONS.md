@@ -1,6 +1,6 @@
 # Song sections plugin — plan
 
-Planned on 2026-12-17, not started. The plugin finds the parts of a song (Intro, Verse 1, Chorus, Verse 2, Bridge, Outro)
+Planned on 2026-12-17; stage 0 has run and waits for the user's verdict. The plugin finds the parts of a song (Intro, Verse 1, Chorus, Verse 2, Bridge, Outro)
 and shows them as coloured blocks in a row over the tracks.
 
 ## Method
@@ -42,6 +42,18 @@ Not in the first version: looping a section, moving boundaries by hand, one's ow
 | 4 | Texts in every language, the plugin's README, `THIRD_PARTY.md`, `PRIVACY.md` (a new download), `FUNCTIONALITY.md` | The full suite, the live tests and macOS |
 
 Stage 0 decides: if the sections are not useful, the plugin stops there or goes on with the fallback.
+
+## Stage 0, measured on 2026-12-17
+
+The model ran on ten of the user's songs (their six-stem projects, desktop CPU), rewritten on plain torch and numpy.
+
+- "Complicated", with the fold that by the training code's split had not seen it: all 11 published boundaries within
+  0.5 s, 3 extra ones. The eight models together: 10 of 11, 2 extra. The recordings differ by a constant 0.28 s.
+- Labels are weaker than boundaries: in "Complicated" the second pre-chorus came out as a chorus, the bridge as a chorus
+  and the verse after it as a bridge. The model has no label for a pre-chorus.
+- A song of 4 minutes takes 80-100 s and 1.2 GB with eight models, one of 6.5 minutes 175 s and 1.8 GB.
+- One model instead of eight takes an eighth of the model's time; 87 % of its boundaries and 88 % of its labels agree
+  with the eight; two models 92 % and 93 %, four 95 % and 96 %. This matters for phones (stage 3).
 
 ## Risks
 
