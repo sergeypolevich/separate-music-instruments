@@ -81,6 +81,7 @@ should be caught by the plugin and shown on its own button.
 | `add(parent, element)` | Appends a plugin element, removed when the plugin stops |
 | `addFooter(element)` | Into the plugins' row under the footer (the metronome, quality and speed row stays the app's) |
 | `addHeader(element)` | Into the header, before the shortcuts' "?" (an icon button, like the tuner's) |
+| `setTitleNote(text)` | A few characters after the project's name (on a phone in its tab), like the chords' key; `""` takes it away. One note, the last plugin to set it wins |
 | `addLane(element)` | A row over the stems, exactly as wide as the waveforms (give it a height); hidden while all its elements are `hidden` |
 | `addStemControl(index, element)` | Before the S and M buttons of a stem row |
 | `addTrack({name, label, after})` | Version 24: a mixer row of its own right under stem `after`, with the stems' volume, S and M (one more mixer channel: its solo silences the stems, theirs silence it). Returns `{index, row, left, wave, input, place(stem), remove()}`: `left` is the row's left side (name, S, M, volume; a plugin may add its own line of buttons there), draw into `wave` (the waveform cell, on the stems' time scale `ctx.view`; the playhead layer lies over it, so give clickable elements `z-index: 3`), connect sound to `input` (an AudioNode: then the row's volume, a plugin effect and the master), `place(-1)` hides the row. Removed when the plugin stops |

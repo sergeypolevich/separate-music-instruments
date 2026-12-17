@@ -179,6 +179,9 @@ button { cursor: pointer; }
 .project-detail > .detail-titlebar { grid-column: 2; grid-row: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
 .detail-time { flex: none; margin-left: auto; color: var(--text); font: 300 15px/1.2 Manrope, sans-serif; white-space: nowrap; font-variant-numeric: tabular-nums; }
 h1, h2, h3, p { margin-top: 0; }
+/* A plugin's note after the name (the key): outside the field, so renaming never takes it, and whole when a long name is cut. */
+.detail-name { flex: 0 1 auto; min-width: 2ch; display: flex; align-items: center; gap: .4em; font: 650 clamp(18px, 2.5vw, 24px)/1.2 Manrope, sans-serif; letter-spacing: -.55px; }
+.detail-name::after { flex: none; color: var(--muted); content: var(--title-note, none); }
 /* As wide as the name: a click beside it does not start renaming. */
 #detail-title { flex: 0 1 auto; min-width: 2ch; max-height: 2.4em; margin: 0; overflow: hidden; overflow-wrap: anywhere; font: 650 clamp(18px, 2.5vw, 24px)/1.2 Manrope, sans-serif; letter-spacing: -.55px; }
 /* Cut after two lines: the first line stays whole, the second fades out toward its end. */
@@ -446,7 +449,8 @@ button[aria-busy="true"] { cursor: progress; }
   .transport-button { height: 46px; font-size: 24px; }
   .upgrade-wrap { margin-inline: 0; }  /* wrapped under the metronome: left, like the other footer rows */
   /* No title: the tab above names the project, and the header keeps one line (buttons, timer). */
-  #detail-title { display: none; }
+  .detail-name { display: none; }
+  .project-tab[aria-selected="true"]::after { flex: none; margin-left: -3px; color: var(--muted); content: var(--title-note, none); }
   .project-detail > .detail-controls { align-self: start; height: 46px; }
   .search-overlay { padding: 14px 10px; }
   .search-dialog { min-height: calc(100dvh - 28px); padding: 20px 16px; border-radius: 13px; }

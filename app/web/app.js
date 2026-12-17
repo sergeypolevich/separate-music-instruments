@@ -2930,6 +2930,11 @@ function pluginContext(id, permissions, host) {
       undo.push(() => element.remove());
       return element;
     },
+    setTitleNote: (note) => {  // a few characters after the project's name, on a phone in its tab (the chords' key); "" takes it away
+      const set = (value) => document.querySelector("#screen-project").style.setProperty("--title-note", value ? JSON.stringify(value) : "none");
+      restoreOnStop("titleNote", () => set(""));
+      set(note);
+    },
     addLane: (element) => ctx.add(host.lanes, element),  // a row over the stems, as wide as the waveforms
     addTrack: (options) => {  // a mixer row of its own under a stem (version 24): {index, row, left, wave, input, place, remove}
       const track = host.addTrack(options);

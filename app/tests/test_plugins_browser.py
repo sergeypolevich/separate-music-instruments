@@ -309,10 +309,13 @@ def test_plugins_from_the_store_on_a_project(tmp_path):
             saved = state["data"]["eq"]["stems"]["bass"]
             assert saved[2]["gain"] > 5 and list(state["data"]["eq"]["stems"]) == ["bass"] and state["data"]["eq"]["off"] == []
 
-            # Chords: found in the background, shown over the waveforms, corrected by hand.
+            # Chords: found in the background, shown over the waveforms, corrected by hand; the key they make after the name.
+            note = "(selector) => getComputedStyle(document.querySelector(selector), '::after').content"
+            assert page.evaluate(note, ".detail-name") == "none"
             page.locator('[data-action="chords"]').click()
             page.wait_for_function("document.querySelectorAll('.chord-layer .chord-label').length === 2")
             assert page.locator(".chord-layer .chord-label").all_text_contents() == ["C", "Am"]
+            assert page.evaluate(note, ".detail-name") == '"(C)"' and page.locator("#detail-title").text_content() == "Song"
             # In a row of their own over the stems, over the waveforms' column.
             lane, waves = page.locator(".chord-layer").bounding_box(), page.locator(".playhead-layer").bounding_box()
             assert lane["y"] + lane["height"] <= waves["y"] and abs(lane["x"] - waves["x"]) < 1 and abs(lane["width"] - waves["width"]) < 1
@@ -321,6 +324,11 @@ def test_plugins_from_the_store_on_a_project(tmp_path):
             page.keyboard.type("Dm")
             page.keyboard.press("Enter")
             page.wait_for_function("document.querySelectorAll('.chord-layer .chord-label')[1].textContent === 'Dm'")
+            assert page.evaluate(note, ".detail-name") == '"(Dm)"'
+            desktop = page.viewport_size
+            page.set_viewport_size({"width": 360, "height": 740})  # a phone hides the title: in the project's tab
+            assert not page.locator(".detail-name").is_visible() and page.evaluate(note, ".project-tab[aria-selected='true']") == '"(Dm)"'
+            page.set_viewport_size(desktop)
             for _ in range(40):  # the save is a request of its own, after the name changes
                 if "chords" in state["data"]:
                     break
@@ -431,6 +439,13 @@ def test_plugins_from_the_store_on_a_project(tmp_path):
             assert "Broken on purpose" in page.locator("#plugin-alert-list").text_content()
             page.locator('#plugin-alert-list [data-action="open-plugin"]').click()
             assert page.locator("#store-overlay").is_visible()
+
+            # Chords turned off: no key after the name; on again, it is back without a new analysis.
+            chords_card = page.locator('.store-card[data-plugin="chords"]')
+            chords_card.locator('[data-action="disable"]').click()
+            page.wait_for_function("getComputedStyle(document.querySelector('.detail-name'), '::after').content === 'none'")
+            chords_card.locator('[data-action="enable"]').click()
+            page.wait_for_function("getComputedStyle(document.querySelector('.detail-name'), '::after').content === '\"(Dm)\"'")
 
             # Removing the EQ asks first, then its buttons go and the stem plays without it.
             page.locator('.store-card[data-plugin="eq"] [data-action="remove"]').click()

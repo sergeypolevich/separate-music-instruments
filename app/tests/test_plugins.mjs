@@ -10,7 +10,7 @@ import { findClick, settle } from "../web/plugins/practice/tuner.mjs";
 import { readmeHtml } from "../web/readme.mjs";
 import { addToRuns, blockTimes, columnPeaks, samplesOf, wavBytes, wavSamples } from "../web/plugins/practice/plugin.mjs";
 import { readBands, defaultBands, flat, xOfFrequency, frequencyOfX, yOfGain, gainOfY } from "../web/plugins/eq/plugin.mjs";
-import { applyEdits, visibleLabels, LABEL_SPACE } from "../web/plugins/chords/plugin.mjs";
+import { applyEdits, keyOf, visibleLabels, LABEL_SPACE } from "../web/plugins/chords/plugin.mjs";
 import { TUNINGS, frequency, choice } from "../web/plugins/tuner/plugin.mjs";
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
@@ -230,3 +230,13 @@ test("a plugin's README: headings, paragraphs, lists, bold and code; HTML stays 
   assert.equal(readmeHtml("<script>alert(1)</script>"), "<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>");
 });
 
+test("chords: the song's key from its chords, weighed by how long they sound", () => {
+  const song = (...names) => names.map((chord, i) => ({ start: i * 2, end: i * 2 + 2, chord }));
+  assert.equal(keyOf(song("C", "Am", "F", "G", "C")), "C");
+  assert.equal(keyOf(song("Am", "F", "C", "G", "Am", "Dm", "E", "Am")), "Am");  // the same notes, the tonic decides
+  assert.equal(keyOf(song("F#m7", "Bm", "C#7", "F#m")), "F#m");  // names typed by hand
+  assert.equal(keyOf(song("Bbmaj7", "Eb", "F/A", "Bb")), "Bb");
+  assert.equal(keyOf(song("Cb", "Gb", "E", "B")), "B");  // a flat below C
+  assert.equal(keyOf([{ start: 0, end: 30, chord: "D" }, ...song("C", "F")]), "D");
+  assert.equal(keyOf([]) + keyOf(song("?")), "");
+});

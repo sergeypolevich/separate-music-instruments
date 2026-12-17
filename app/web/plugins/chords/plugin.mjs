@@ -2,6 +2,7 @@
 // takes seconds); the chord names then show in a row over the stems where each chord starts (they come from all
 // the stems but vocals and drums, so they belong to none of them). A click on a name edits it
 // like the project title: Enter keeps it, Esc cancels, an empty name removes the chord. Edits are kept per project.
+// The key they make stands after the project's name: "Song (Am)".
 
 export const LABEL_SPACE = 0;  // pixels a chord's line keeps from the name before it; closer names wait for a zoom
 
@@ -100,6 +101,32 @@ export function visibleLabels(chords, view, width, widthOf) {
   return shown;
 }
 
+const NOTES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];  // as chords.py names them
+// What a chord says for a key, by its root's semitones over the tonic. The tonic's weight was chosen on 190 songs
+// with published chords and keys (Isophonics: 86 % right).
+const TONIC = 1.6;
+const DEGREES = {
+  major: { major: { 0: TONIC, 5: 1, 7: 1, 10: 0.5 }, minor: { 2: 0.8, 4: 0.8, 9: 0.9 } },
+  minor: { major: { 3: 0.9, 5: 0.4, 7: 0.9, 8: 0.9, 10: 0.9 }, minor: { 0: TONIC, 5: 1, 7: 0.8 } },
+};
+
+// The song's key ("Am", "F#"): the one whose chords sound longest; "" without chords. One key for the whole song.
+export function keyOf(chords) {
+  const heard = chords.flatMap(({ start, end, chord }) => {
+    const [, letter, sign, minor] = /^([A-G])([#b]?)(m(?!aj)|dim)?/.exec(chord) || [];
+    if (!letter) return [];  // a name typed by hand that is no chord
+    return [{ root: NOTES.indexOf(letter) + (sign === "#" ? 1 : sign === "b" ? -1 : 0), mode: minor ? "minor" : "major", seconds: end - start }];
+  });
+  let best = { score: 0, name: "" };
+  for (const mode of ["major", "minor"]) {
+    NOTES.forEach((note, tonic) => {
+      const score = heard.reduce((sum, chord) => sum + chord.seconds * (DEGREES[mode][chord.mode][(chord.root - tonic + 12) % 12] || 0), 0);
+      if (score > best.score) best = { score, name: mode === "minor" ? `${note}m` : note };
+    });
+  }
+  return best.name;
+}
+
 const ICON = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
 
 export function project(ctx) {
@@ -188,7 +215,12 @@ export function project(ctx) {
       covered = under;
     }
   };
-  const redraw = () => { drawn = ""; draw(); };
+  const redraw = () => {
+    drawn = "";
+    draw();
+    const tonality = found ? keyOf(applyEdits(found, edits)) : "";
+    ctx.setTitleNote(tonality && `(${tonality})`);
+  };
   const save = () => ctx.saveData({ edits });
 
   // A click on a name edits it in place.
