@@ -16,6 +16,7 @@ Finds the song's chords and shows their names in a row over the tracks, so you c
 - Major and minor chords are found (24 of them), on the beats if the beats are known, otherwise every half second.
 - The key is worked out from the chords, so correcting them can change it. It is one key for the whole song, and an estimate: it can be a closely related key instead, for example E for C#m.
 - Your corrections are kept with the project.
+- **Find chords again** appears when the song's chords were found by an older version of the search. Your corrections stay at their places; one shows only if a new chord starts at the same moment.
 - Settings → Plugins → Chords: the text size and bold.
 
 ## Permissions

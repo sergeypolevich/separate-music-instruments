@@ -150,6 +150,13 @@ export function project(ctx) {
   button.dataset.action = "chords";
   button.innerHTML = `${ICON}<span></span>`;
   const label = button.querySelector("span");
+  // Chords found by an older version of the search stay as they are until the user asks for new ones.
+  const again = ctx.addFooter(document.createElement("button"));
+  again.type = "button";
+  again.className = "footer-toggle chords-toggle";
+  again.dataset.action = "chords-again";
+  again.textContent = ctx.t("Find chords again");
+  again.hidden = true;
   let found = null;  // the analysis' chords, song time
   let edits = {};
   let shown = true;
@@ -262,25 +269,33 @@ export function project(ctx) {
       redraw();
       return;
     }
-    button.disabled = true;
+    await find();
+  });
+  ctx.on(again, "click", find);
+
+  async function find() {
+    button.disabled = again.disabled = true;
     button.dataset.analyzing = "true";
     try {
       const result = await ctx.analyze("chords", (progress) => {
         button.style.setProperty("--job-progress", `${Math.round(progress * 100)}%`);
         label.textContent = ctx.t("Finding chords · {percent}%", { percent: Math.round(progress * 100) });
       });
-      if (result) found = result.chords;
+      if (result) {
+        found = result.chords;
+        again.hidden = true;
+      }
     } catch (error) {
       label.textContent = error.message;  // the analysis failed: said on the button, the plugin stays on
       return;
     } finally {
-      button.disabled = false;
+      button.disabled = again.disabled = false;
       delete button.dataset.analyzing;
       button.style.removeProperty("--job-progress");
     }
     name();
     redraw();
-  });
+  }
   ctx.onView(draw);
   ctx.onSettings((values) => {
     dress(layer, look(values));
@@ -294,6 +309,7 @@ export function project(ctx) {
   return Promise.all([ctx.loadData(), ctx.analysisState("chords")]).then(([saved, state]) => {
     edits = saved.edits && typeof saved.edits === "object" ? saved.edits : {};
     if (state.status === "done" && state.result) found = state.result.chords;
+    again.hidden = !state.outdated;
     name();
     redraw();
     return () => resize.disconnect();

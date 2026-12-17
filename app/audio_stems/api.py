@@ -446,9 +446,12 @@ def create_app(
         start_analysis()
         return JSONResponse(beats_state(project_id), status_code=202)
 
+    def chords_outdated(state: dict[str, object] | None) -> bool:  # found by an older algorithm: a POST finds them again
+        return bool(state and state["status"] == "done" and (state["result"] or {}).get("algorithm") != CHORDS_ALGORITHM)
+
     def chords_state(project_id: UUID) -> dict[str, object]:
         state = repository.get_analysis(project_id, "chords") or {"status": "none", "progress": 0, "result": None, "error": None}
-        return {key: state[key] for key in ("status", "progress", "result", "error")}
+        return {**{key: state[key] for key in ("status", "progress", "result", "error")}, "outdated": chords_outdated(state)}
 
     @app.get("/api/v1/projects/{project_id}/chords")
     def get_chords(project_id: UUID) -> dict[str, object]:
@@ -464,8 +467,7 @@ def create_app(
         if job is None:
             raise HTTPException(status_code=404, detail={"code": "not_found", "message": "Project not found"})
         state = repository.get_analysis(project_id, "chords")
-        outdated = bool(state and state["status"] == "done"
-                        and (state["result"] or {}).get("algorithm") != CHORDS_ALGORITHM)
+        outdated = chords_outdated(state)
         if state and state["status"] != "failed" and not outdated:
             return JSONResponse(chords_state(project_id), status_code=200 if state["status"] == "done" else 202)
         stems = [a for a in repository.list_assets(job.job_id, _OWNER_ID)

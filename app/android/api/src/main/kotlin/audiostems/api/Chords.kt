@@ -2,21 +2,25 @@ package audiostems.api
 
 import kotlin.math.PI
 import kotlin.math.cos
-import kotlin.math.ln
+import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
  * The desktop's chords.py (version 22) in Kotlin: a chroma per beat (or per half second) matched against the 24 major
- * and minor triads, with a Viterbi pass that prefers keeping a chord to changing it. At 44.1 kHz the frames are twice
- * as long in samples as the desktop's at 22.05 kHz, so the times and frequencies they cover are the same.
+ * and minor triads, with a Viterbi pass that prefers keeping a chord to changing it. A 44.1 kHz signal is halved to the
+ * desktop's 22.05 kHz first.
  */
 object Chords {
-    const val ALGORITHM = 1
+    const val ALGORITHM = 2
     private val NAMES = listOf("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
     private val LABELS = NAMES + NAMES.map { "${it}m" } + "" // "" = no chord
     private const val CHANGE = 0.12
     private const val QUIET = 0.08
+    private const val RATE = 22050
+    private const val HOP = 2048
+    private const val CYCLES = 34
+    private val NOTES = 28 until 84 // E1, the bass guitar's lowest, to B5
 
     private val templates = listOf(4, 3).flatMap { third -> // major, then minor
         (0 until 12).map { root ->
@@ -30,10 +34,9 @@ object Chords {
 
     /** [{start, end, chord}] in the signal's time (seconds); spans without a chord are left out. */
     fun detect(signal: FloatArray, beats: List<Double> = emptyList(), rate: Int = 44100): List<Triple<Double, Double, String>> {
-        val frame = 8192 * rate / 22050
-        require(frame and (frame - 1) == 0) { "rate must be 22050 or 44100" }
-        val hop = frame / 4
-        val (times, values) = chroma(signal, rate, frame, hop)
+        require(rate == RATE || rate == 2 * RATE) { "rate must be 22050 or 44100" }
+        // the mean of two samples: what it folds back from over 20 kHz is far too quiet to matter here
+        val (times, values) = chroma(if (rate == RATE) signal else FloatArray(signal.size / 2) { (signal[2 * it] + signal[2 * it + 1]) / 2 })
         val endTime = signal.size.toDouble() / rate
         val inside = beats.filter { it >= 0 && it < endTime }
         val raw = if (inside.size >= 8) inside + endTime else generateSequence(0.0) { it + 0.5 }.takeWhile { it < endTime + 0.5 }.toList()
@@ -83,55 +86,31 @@ object Chords {
 
     private fun round3(value: Double) = Math.round(value * 1000) / 1000.0
 
-    /** Frame centre times and a 12-bin chroma per frame (pitch classes from C), as chords.chroma. */
-    private fun chroma(input: FloatArray, rate: Int, frame: Int, hop: Int): Pair<DoubleArray, Array<DoubleArray>> {
-        val signal = if (input.size < frame) input.copyOf(frame) else input
-        val count = 1 + (signal.size - frame) / hop
-        val window = DoubleArray(frame) { 0.5 - 0.5 * cos(2 * PI * it / (frame - 1)) } // np.hanning
-        val classes = IntArray(frame / 2 + 1) { bin ->
-            val freq = bin.toDouble() * rate / frame
-            if (freq < 55 || freq > 2000) -1 else Math.floorMod(Math.rint(12 * ln(freq / 440.0) / ln(2.0)).toInt() + 9, 12)
-        }
-        val re = DoubleArray(frame)
-        val im = DoubleArray(frame)
-        val values = Array(count) { f ->
-            for (i in 0 until frame) { re[i] = signal[f * hop + i] * window[i]; im[i] = 0.0 }
-            fft(re, im)
-            DoubleArray(12).also { row ->
-                for (bin in classes.indices) if (classes[bin] >= 0) row[classes[bin]] += sqrt(sqrt(re[bin] * re[bin] + im[bin] * im[bin]))
+    private fun hertz(note: Int) = 440 * 2.0.pow((note - 69) / 12.0)
+
+    /** Frame centre times and a 12-bin chroma per frame (pitch classes from C), as chords.chroma: every note through a
+     *  window of CYCLES of its own periods. */
+    private fun chroma(signal: FloatArray): Pair<DoubleArray, Array<DoubleArray>> {
+        val count = 1 + signal.size / HOP
+        val values = Array(count) { DoubleArray(12) }
+        for (note in NOTES) {
+            val size = Math.rint(CYCLES * RATE / hertz(note)).toInt()
+            val window = DoubleArray(size) { 0.5 - 0.5 * cos(2 * PI * it / (size - 1)) } // np.hanning
+            val sum = window.sum()
+            val turn = 2 * PI * hertz(note) / RATE
+            val real = FloatArray(size) { (window[it] / sum * cos(turn * it)).toFloat() }
+            val imaginary = FloatArray(size) { (window[it] / sum * sin(turn * it)).toFloat() }
+            for (f in 0 until count) {
+                val at = f * HOP - size / 2
+                var re = 0f
+                var im = 0f
+                for (i in maxOf(0, -at) until minOf(size, signal.size - at)) {
+                    re += signal[at + i] * real[i]
+                    im += signal[at + i] * imaginary[i]
+                }
+                values[f][note % 12] += sqrt(sqrt((re * re + im * im).toDouble()) * sqrt(size.toDouble()))
             }
         }
-        return DoubleArray(count) { (it * hop + frame / 2).toDouble() / rate } to values
+        return DoubleArray(count) { (it * HOP).toDouble() / RATE } to values
     }
-
-    /** In-place radix-2 FFT, its twiddles computed once per size. */
-    private fun fft(re: DoubleArray, im: DoubleArray) {
-        val n = re.size
-        val (cosines, sines) = twiddles.getOrPut(n) { DoubleArray(n / 2) { cos(-2 * PI * it / n) } to DoubleArray(n / 2) { sin(-2 * PI * it / n) } }
-        var j = 0
-        for (i in 1 until n) {
-            var bit = n shr 1
-            while (j and bit != 0) { j = j xor bit; bit = bit shr 1 }
-            j = j xor bit
-            if (i < j) { re[i] = re[j].also { re[j] = re[i] }; im[i] = im[j].also { im[j] = im[i] } }
-        }
-        var size = 2
-        while (size <= n) {
-            val half = size / 2
-            val step = n / size
-            for (start in 0 until n step size) for (k in 0 until half) {
-                val c = cosines[k * step]
-                val s = sines[k * step]
-                val a = start + k
-                val b = a + half
-                val tr = re[b] * c - im[b] * s
-                val ti = re[b] * s + im[b] * c
-                re[b] = re[a] - tr; im[b] = im[a] - ti
-                re[a] += tr; im[a] += ti
-            }
-            size *= 2
-        }
-    }
-
-    private val twiddles = java.util.concurrent.ConcurrentHashMap<Int, Pair<DoubleArray, DoubleArray>>()
 }

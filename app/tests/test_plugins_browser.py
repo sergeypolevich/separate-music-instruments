@@ -440,8 +440,18 @@ def test_plugins_from_the_store_on_a_project(tmp_path):
             page.locator('#plugin-alert-list [data-action="open-plugin"]').click()
             assert page.locator("#store-overlay").is_visible()
 
-            # Chords turned off: no key after the name; on again, it is back without a new analysis.
+            # Chords found by an older search stay, with a button that finds them again.
+            assert not page.locator('[data-action="chords-again"]').is_visible()
+            state["chords"] = {**state["chords"], "outdated": True, "result": {"algorithm": 1, "chords": [{"start": 0.0, "end": 4.0, "chord": "E"}]}}
             chords_card = page.locator('.store-card[data-plugin="chords"]')
+            chords_card.locator('[data-action="disable"]').click()
+            chords_card.locator('[data-action="enable"]').click()
+            page.wait_for_function("document.querySelector('[data-action=\"chords-again\"]')?.hidden === false")
+            assert page.locator(".chord-track .chord-label").all_text_contents() == ["E"]
+            page.evaluate("document.querySelector('[data-action=\"chords-again\"]').click()")  # the store covers it
+            page.wait_for_function("document.querySelector('[data-action=\"chords-again\"]').hidden && document.querySelectorAll('.chord-track .chord-label').length === 2")
+
+            # Chords turned off: no key after the name; on again, it is back without a new analysis.
             chords_card.locator('[data-action="disable"]').click()
             page.wait_for_function("getComputedStyle(document.querySelector('.detail-name'), '::after').content === 'none'")
             chords_card.locator('[data-action="enable"]').click()

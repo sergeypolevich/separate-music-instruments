@@ -202,6 +202,7 @@
 "Finds the song's chords in the background and shows their names over the waveforms. A click on a name corrects it.": "在后台检测歌曲和弦并在波形上显示名称。点击名称可纠正。",
 "Chords hidden": "隐藏和弦",
 "Find chords": "查找和弦",
+"Find chords again": "重新查找和弦",
 "Click to correct the chord": "点击纠正和弦",
 "Finding chords · {percent}%": "正在查找和弦 · {percent}%",
 "Equalizer": "均衡器",

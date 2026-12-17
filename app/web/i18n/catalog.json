@@ -1764,26 +1764,32 @@
     {
      "id": "e4",
      "widget": "Text",
-     "text": "Chords hidden",
+     "text": "Find chords again",
      "index": 4
     },
     {
      "id": "e5",
      "widget": "Text",
-     "text": "Find chords",
+     "text": "Chords hidden",
      "index": 5
     },
     {
      "id": "e6",
      "widget": "Text",
-     "text": "Click to correct the chord",
+     "text": "Find chords",
      "index": 6
     },
     {
      "id": "e7",
      "widget": "Text",
-     "text": "Finding chords · {percent}%",
+     "text": "Click to correct the chord",
      "index": 7
+    },
+    {
+     "id": "e8",
+     "widget": "Text",
+     "text": "Finding chords · {percent}%",
+     "index": 8
     }
    ]
   },

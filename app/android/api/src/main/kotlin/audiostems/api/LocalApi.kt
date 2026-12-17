@@ -312,11 +312,11 @@ class LocalApi(
     private fun analysis(method: String, id: String, kind: String, analyses: Analyses): Answer {
         val project = store.read(id) ?: return missing("Project not found")
         val state = analyses.state(id, kind)
-        if (method == "GET") return json(state)
-        if (method != "POST") return missing("Not found")
         val status = state.getString("status")
         val algorithm = if (kind == "beats") Beats.ALGORITHM else Chords.ALGORITHM
         val outdated = status == "done" && state.optJSONObject("result")?.optInt("algorithm") != algorithm
+        if (method == "GET") return json(JSONObject(state.toString()).put("outdated", outdated)) // a copy: the runner keeps its own
+        if (method != "POST") return missing("Not found")
         if (status != "none" && status != "failed" && !outdated) return Answer(if (status == "done") 200 else 202, JSON, state.toString().byteInputStream())
         val assets = project.getJSONArray("assets").let { a -> (0 until a.length()).map(a::getJSONObject) }.filter { it.getString("asset_type") == "stem" }
         val stems = assets.filter { kind == "beats" || it.optString("stem_name") !in setOf("vocals", "drums") }.map { store.asset(it.getString("asset_id"))?.second }

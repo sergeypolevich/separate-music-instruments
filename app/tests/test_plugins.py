@@ -148,6 +148,14 @@ def test_chords_of_a_simple_progression():
     assert chords.detect(np.zeros(chords.RATE * 3, np.float32)) == []  # silence: no chord
 
 
+def test_low_chords_are_told_apart():
+    """Algorithm 1 blurred the bass over three semitones and heard F and Cm in the fourth and fifth of these."""
+    t = np.arange(2 * chords.RATE) / chords.RATE
+    low = [[37, 40, 44], [40, 44, 47], [42, 45, 49], [34, 37, 41], [32, 36, 39], [41, 44, 48]]
+    signal = np.concatenate([sum(np.sin(2 * np.pi * 440 * 2 ** ((m - 69) / 12) * t) for m in notes) for notes in low])
+    assert [span["chord"] for span in chords.detect(signal)] == ["C#m", "E", "F#m", "Bbm", "Ab", "Fm"]
+
+
 def test_chords_are_found_in_the_background_from_the_stems_without_vocals_and_drums(tmp_path):
     call, repository, storage, queued, _settings = _app(tmp_path)
     project_id = add_song(repository, storage)  # a vocals stem only, 1.25 s of silence before the music
@@ -169,7 +177,15 @@ def test_chords_are_found_in_the_background_from_the_stems_without_vocals_and_dr
     assert seen[0]["start_seconds"] == 1.25
     state = call("GET", f"/api/v1/projects/{project_id}/chords").json()
     assert state["status"] == "done" and state["result"]["chords"][0]["chord"] == "Am"
+    assert state["outdated"] is False
     assert call("POST", f"/api/v1/projects/{project_id}/chords").status_code == 200  # found once
+
+    # Found by an older algorithm: they stay, marked as outdated, until asked for again.
+    repository.queue_analysis(project_id, "chords", seen[0], redo=True)
+    analysis.run_queue(repository, lambda request: {**fake_detect(request), "algorithm": 1}, kind="chords", tick=0.01)
+    state = call("GET", f"/api/v1/projects/{project_id}/chords").json()
+    assert state["outdated"] is True and state["result"]["chords"][0]["chord"] == "Am"
+    assert call("POST", f"/api/v1/projects/{project_id}/chords").status_code == 202
 
 
 def test_detect_chords_reads_the_stems_in_song_time(tmp_path, monkeypatch):

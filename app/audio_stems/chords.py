@@ -8,16 +8,22 @@ from __future__ import annotations
 
 import numpy as np
 
-ALGORITHM = 1
+ALGORITHM = 2  # 2: a window per note instead of one for all, which blurred the bass over three semitones
 NAMES = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
 RATE = 22050
-_FRAME, _HOP = 8192, 2048
+_HOP = 2048
+_NOTES = range(28, 84)  # E1, the bass guitar's lowest, to B5
+_CYCLES = 34
 _CHANGE = 0.12  # the price of a chord change, against cosine scores in 0..1
 _QUIET = 0.08  # a segment quieter than this share of the song's median is "no chord"
 
 
 def labels() -> list[str]:
     return [*NAMES, *(f"{name}m" for name in NAMES), ""]  # "" = no chord
+
+
+def _hertz(note: int) -> float:
+    return 440 * 2 ** ((note - 69) / 12)
 
 
 def _templates() -> np.ndarray:
@@ -31,20 +37,24 @@ def _templates() -> np.ndarray:
 
 
 def chroma(signal: np.ndarray, rate: int = RATE) -> tuple[np.ndarray, np.ndarray]:
-    """Frame centre times and a 12-bin chroma per frame (pitch classes from C)."""
-    if len(signal) < _FRAME:
-        signal = np.pad(signal, (0, _FRAME - len(signal)))
-    count = 1 + (len(signal) - _FRAME) // _HOP
-    frames = np.lib.stride_tricks.sliding_window_view(signal, _FRAME)[::_HOP][:count] * np.hanning(_FRAME)
-    spectrum = np.abs(np.fft.rfft(frames, axis=1))
-    freqs = np.fft.rfftfreq(_FRAME, 1 / rate)
-    band = (freqs >= 55) & (freqs <= 2000)
-    classes = (np.round(12 * np.log2(freqs[band] / 440.0)).astype(int) + 9) % 12  # A = 9
-    weights = np.zeros((band.sum(), 12))
-    weights[np.arange(band.sum()), classes] = 1.0
-    values = np.sqrt(spectrum[:, band]) @ weights
-    times = (np.arange(count) * _HOP + _FRAME / 2) / rate
-    return times, values
+    """Frame centre times and a 12-bin chroma per frame (pitch classes from C). Every note is listened to through a
+    window of _CYCLES of its own periods, the shortest in which its neighbours a semitone away are silent: long for
+    the bass, which tells C#m from E, and short for the high notes."""
+    half = round(_CYCLES * rate / _hertz(_NOTES[0])) // 2 + 1
+    padded = np.pad(np.asarray(signal, np.float32), (half, half + _HOP))
+    count = 1 + len(signal) // _HOP
+    values = np.zeros((count, 12))
+    for note in _NOTES:
+        size = round(_CYCLES * rate / _hertz(note))
+        window = np.hanning(size)
+        turns = 2 * np.pi * _hertz(note) * np.arange(size) / rate
+        real, imaginary = ((window / window.sum() * wave(turns)).astype(np.float32) for wave in (np.cos, np.sin))
+        frames = np.lib.stride_tricks.sliding_window_view(padded[half - size // 2:], size)[::_HOP]
+        for at in range(0, count, 256):  # a copy of some frames at a time: BLAS is fast on those, and the memory stays small
+            block = np.ascontiguousarray(frames[at:min(at + 256, count)])
+            level = np.hypot(block @ real, block @ imaginary)
+            values[at:at + len(block), note % 12] += np.sqrt(level * np.sqrt(size))  # the bass a little louder
+    return np.arange(count) * _HOP / rate, values
 
 
 def detect(signal: np.ndarray, beats: list[float] | None = None, rate: int = RATE) -> list[dict[str, object]]:

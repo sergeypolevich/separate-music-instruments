@@ -121,7 +121,8 @@ the whole song back.
 
 With `analysis`: `beats()` gives `{beats, downbeats, bpm, tempo}` or `null`. It is the metronome's analysis, run
 once per song. `analyze("chords", onProgress)` starts the chord detection and resolves with
-`{chords: [{start, end, chord}]}`. `analysisState("chords")` returns the stored state without starting anything.
+`{chords: [{start, end, chord}]}`. `analysisState("chords")` returns the stored state without starting
+anything; its `outdated` is true when an older algorithm found them, and then `analyze` finds them again.
 
 ## Settings
 

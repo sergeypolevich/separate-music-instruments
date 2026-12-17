@@ -28,6 +28,16 @@ class ChordsTest {
     }
 
     @Test
+    fun `low chords are told apart, as on the desktop`() {
+        val low = listOf(listOf(37, 40, 44), listOf(40, 44, 47), listOf(42, 45, 49), listOf(34, 37, 41), listOf(32, 36, 39), listOf(41, 44, 48))
+        val names = listOf("C#m", "E", "F#m", "Bbm", "Ab", "Fm")
+        for (rate in listOf(22050, 44100)) {
+            val signal = FloatArray(12 * rate) { i -> low[i / (2 * rate)].sumOf { sin(2 * PI * 440 * Math.pow(2.0, (it - 69) / 12.0) * (i % (2 * rate)) / rate) }.toFloat() }
+            assertEquals(names.mapIndexed { k, name -> Triple(2.0 * k, 2.0 * k + 2, name) }, Chords.detect(signal, rate = rate))
+        }
+    }
+
+    @Test
     fun `the chords route analyses the stems without vocals and drums, in song time, once`() {
         val store = ProjectStore(Files.createTempDirectory("projects").toFile())
         val id = "00000000-0000-0000-0000-00000000000a"
@@ -50,6 +60,11 @@ class ChordsTest {
         val chords = found.getJSONObject("result").getJSONArray("chords")
         assertEquals(listOf("C" to 0.0, "Am" to 3.0, "G" to 7.0), (0 until chords.length()).map { chords.getJSONObject(it).let { c -> c.getString("chord") to c.getDouble("start") } })
         assertEquals(200, api.handle("POST", "/api/v1/projects/$id/chords").status) // done: not analysed again
+        assertEquals(false, state(api.handle("GET", "/api/v1/projects/$id/chords")).getBoolean("outdated"))
+        // found by an older algorithm: they stay, marked as outdated, until asked for again
+        File(dir, "chords.json").let { it.writeText(it.readText().replace("\"algorithm\":${Chords.ALGORITHM}", "\"algorithm\":1")) }
+        assertEquals(true, state(api.handle("GET", "/api/v1/projects/$id/chords")).getBoolean("outdated"))
+        assertEquals(202, api.handle("POST", "/api/v1/projects/$id/chords").status)
         assertEquals(404, api.handle("GET", "/api/v1/projects/00000000-0000-0000-0000-00000000000b/chords").status)
     }
 
