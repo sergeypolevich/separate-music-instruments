@@ -1036,6 +1036,14 @@ def test_the_tracks_controls_stay_off_the_waveforms_with_plugins(plugins):
                 assert abs(layer["x"] - wave["x"]) < 1 and abs(layer["width"] - wave["width"]) < 1, width
                 if over := page.evaluate(OVERFLOWING):
                     found[width] = over
+            # Turned off again: the column is as narrow as it was without them.
+            page.set_viewport_size({"width": 360, "height": 740})
+            column = page.locator(".mixer-row[data-stem='bass'] .mixer-left")
+            wide = column.bounding_box()["width"]
+            for plugin in plugins:
+                page.evaluate("id => switchPlugin(pluginList.find(plugin => plugin.id === id), false)", plugin)
+            assert page.locator(".mixer-row[data-stem='bass'] .mixer-switches > *").count() == 2
+            assert column.bounding_box()["width"] < min(wide, 97)
             browser.close()
         assert not found, found
     finally:
