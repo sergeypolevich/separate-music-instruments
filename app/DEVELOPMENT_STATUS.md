@@ -760,3 +760,7 @@ and links (`android/youtube`, left out with `-Pyoutube=false`), the plugin store
   change. Found on the way: the exact engine paired buffers with the mixer's list, which also holds the plugins' rows.
   Tests: `test_practice_take_recorded_slower_keeps_its_pitch` (440 Hz bursts recorded at 80 % come back at 440 Hz
   within 6 ms at 100 %, 30 ms at 80 %, and in the saved raw take), the practice browser tests 10 passed, node 60 + 41.
+- **Step 2, the take's outline does not shimmer:** its 2-pixel columns started at the view's left edge, which moves by
+  fractions of a pixel while the view follows the playhead, so each column covered other milliseconds every frame and
+  its peak jumped. `columnGrid` puts them on a grid fixed in song time and draws them where they fall; still 2 px.
+  Tests: node 21 passed (the same peaks for a view moved by 0.37 of a column), the drawing browser tests 4 passed.

@@ -8,7 +8,7 @@ import { trimmed } from "../web/plugins/trim/plugin.mjs";
 import { addPeaks, choice as practiceChoice, latencyKey, latencyOf } from "../web/plugins/practice/plugin.mjs";
 import { findClick, settle } from "../web/plugins/practice/tuner.mjs";
 import { readmeHtml } from "../web/readme.mjs";
-import { addToRuns, blockTimes, columnPeaks, samplesOf, wavBytes, wavSamples } from "../web/plugins/practice/plugin.mjs";
+import { addToRuns, blockTimes, columnGrid, columnPeaks, samplesOf, wavBytes, wavSamples } from "../web/plugins/practice/plugin.mjs";
 import { readBands, defaultBands, flat, xOfFrequency, frequencyOfX, yOfGain, gainOfY } from "../web/plugins/eq/plugin.mjs";
 import { applyEdits, keyOf, visibleLabels, LABEL_SPACE } from "../web/plugins/chords/plugin.mjs";
 import { TUNINGS, frequency, choice } from "../web/plugins/tuner/plugin.mjs";
@@ -239,4 +239,21 @@ test("chords: the song's key from its chords, weighed by how long they sound", (
   assert.equal(keyOf(song("Cb", "Gb", "E", "B")), "B");  // a flat below C
   assert.equal(keyOf([{ start: 0, end: 30, chord: "D" }, ...song("C", "F")]), "D");
   assert.equal(keyOf([]) + keyOf(song("?")), "");
+});
+
+test("practice: the take's columns stay on song time while the view moves by less than a column", () => {
+  const peaks = Float32Array.from({ length: 10000 }, (_, i) => (i * 7919) % 1000 / 1000);  // 10 s, a peak every ms
+  const at = (start) => {
+    const grid = columnGrid({ start, end: start + 4 }, 800, 2);  // 10 ms a column
+    const columns = columnPeaks(peaks, 0.001, grid.view, grid.count);
+    return new Map([...columns].map((value, x) => [Math.round(grid.view.start * 1000) + x * 10, [value, grid.left + x * 2]]));
+  };
+  const before = at(3), after = at(3.0037);  // 0.37 of a column later
+  for (const [ms, [value, x]] of after) {
+    if (!before.has(ms)) continue;
+    assert.equal(value, before.get(ms)[0]);  // the same milliseconds, the same peak
+    close(x, before.get(ms)[1] - 0.74);  // drawn 0.74 px to the left
+  }
+  const grid = columnGrid({ start: 3.0037, end: 7.0037 }, 800, 2);
+  assert.ok(grid.left <= 0 && grid.left > -2 && grid.left + grid.count * 2 >= 800);  // covers the canvas
 });

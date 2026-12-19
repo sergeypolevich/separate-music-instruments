@@ -42,9 +42,19 @@ export function columnPeaks(peaks, step, view, width) {
   return out;
 }
 
-// The take's outline: a filled shape, symmetric around `mid`, through one point every `step` pixels (columns[x] its
-// height), smooth between them by quadratic curves through the midpoints; a column with nothing heard (-1) breaks it.
-export function outline(context2d, columns, step, mid, size) {
+// The columns of `step` pixels over a canvas `width` wide showing song seconds view.start to view.end, on a grid fixed
+// in song time (version 31): while the view follows the playhead by fractions of a pixel, each column keeps its
+// milliseconds, so its peak does not change from frame to frame. `left`: the first column's place in pixels (≤ 0).
+export function columnGrid(view, width, step) {
+  const perColumn = ((view.end - view.start) * step) / width, first = Math.floor(view.start / perColumn);
+  const count = Math.ceil(width / step) + 1, start = first * perColumn;
+  return { view: { start, end: start + count * perColumn }, count, left: ((start - view.start) / perColumn) * step };
+}
+
+// The take's outline: a filled shape, symmetric around `mid`, through one point every `step` pixels from `left`
+// (columns[x] its height), smooth between them by quadratic curves through the midpoints; a column with nothing heard
+// (-1) breaks it.
+export function outline(context2d, columns, step, mid, size, left = 0) {
   let run = [];
   const close = () => {
     if (!run.length) return;
@@ -62,7 +72,7 @@ export function outline(context2d, columns, step, mid, size) {
   };
   for (let x = 0; x < columns.length; x++) {
     if (columns[x] < 0) close();
-    else run.push([x * step + step / 2, columns[x]]);
+    else run.push([left + x * step + step / 2, columns[x]]);
   }
   close();
 }
@@ -626,9 +636,8 @@ export async function project(ctx) {
     if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
     context2d.clearRect(0, 0, width, height);
     context2d.fillStyle = color("--warn");
-    const count = Math.ceil(width / COLUMN), shown = { start: view.start, end: view.start + (view.end - view.start) * (count * COLUMN) / width };
-    const mid = height / 2, room = mid * 0.9, columns = columnPeaks(peaks, PEAK, shown, count);
-    outline(context2d, columns, COLUMN, mid, (peak) => Math.max(0.5, Math.min(1, peak / takeMax) * room));
+    const grid = columnGrid(view, width, COLUMN), mid = height / 2, room = mid * 0.9;
+    outline(context2d, columnPeaks(peaks, PEAK, grid.view, grid.count), COLUMN, mid, (peak) => Math.max(0.5, Math.min(1, peak / takeMax) * room), grid.left);
   }
   frame = requestAnimationFrame(draw);
 
