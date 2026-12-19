@@ -396,9 +396,10 @@ export class SynchronizedTransport {
 // Signalsmith Stretch nodes, one per stem, fed with the decoded stems and given identical schedules,
 // so they stay sample-locked. Positions are file seconds.
 export class StretchEngine {
-  constructor(context, nodes) {
+  constructor(context, nodes, createStretch) {
     this.context = context;
     this.nodes = nodes;
+    this.createStretch = createStretch;
     this.rate = 1;
     this.playing = false;
     this.paused = 0;
@@ -409,15 +410,24 @@ export class StretchEngine {
   static async create(context, createStretch, decoded, outputs, onNode = () => {}) {
     const nodes = [];
     for (const [index, buffer] of decoded.entries()) {
-      const node = await createStretch(context);
-      const channels = Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c));
-      await node.addBuffers(channels);
-      await node.setUpdateInterval(0.02);
-      node.connect(outputs[index]);
-      nodes.push(node);
+      nodes.push(await stretchNode(context, createStretch, buffer, outputs[index]));
       onNode();
     }
-    return new StretchEngine(context, nodes);
+    return new StretchEngine(context, nodes, createStretch);
+  }
+
+  // One more buffer on the stems' schedule (the practice take, version 31): stretched like them, its pitch kept.
+  async add(buffer, output) {
+    const node = await stretchNode(this.context, this.createStretch, buffer, output);
+    if (this.playing) node.schedule({ outputTime: this.segment.output, active: true, input: this.segment.input, rate: this.rate, ...this.loopFields });
+    this.nodes.push(node);
+    return node;
+  }
+
+  remove(node) {
+    this.nodes = this.nodes.filter((item) => item !== node);
+    node.schedule({ active: false });
+    node.disconnect();
   }
 
   // The position heard now, from our own schedule and the AudioContext clock (the clock the metronome
@@ -463,6 +473,14 @@ export class StretchEngine {
   }
 }
 
+async function stretchNode(context, createStretch, buffer, output) {
+  const node = await createStretch(context);
+  await node.addBuffers(Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c)));
+  await node.setUpdateInterval(0.02);
+  node.connect(output);
+  return node;
+}
+
 // A position played on past a loop's end, folded back into the loop (it repeats from its start).
 function wrapLoop(position, loop) {
   if (!loop || position < loop.end) return position;
@@ -496,8 +514,8 @@ export function snapLoop(from, to, beats) {
 export class BufferEngine {
   constructor(context, buffers, outputs) {
     this.context = context;
-    this.buffers = buffers;
-    this.outputs = outputs;
+    this.buffers = [...buffers];  // copies: add() puts the take in, not into the mixer's lists
+    this.outputs = outputs.slice(0, buffers.length);  // the mixer's list also holds the plugins' rows
     this.rate = 1;
     this.playing = false;
     this.paused = 0;
@@ -524,18 +542,43 @@ export class BufferEngine {
     this.stopSources();
     const when = this.context.currentTime;
     this.segment = { input, output: when };
-    this.sources = this.buffers.map((buffer, index) => {
-      const source = this.context.createBufferSource();
-      source.buffer = buffer;
-      if (this.loop) {
-        source.loop = true;
-        source.loopStart = this.loop.start;
-        source.loopEnd = this.loop.end;
-      }
-      source.connect(this.outputs[index]);
-      source.start(when, Math.min(input, buffer.duration));
-      return source;
-    });
+    this.sources = this.buffers.map((buffer, index) => this.start(buffer, this.outputs[index], when, input));
+  }
+
+  start(buffer, output, when, input) {
+    const source = this.context.createBufferSource();
+    source.buffer = buffer;
+    if (this.loop) {
+      source.loop = true;
+      source.loopStart = this.loop.start;
+      source.loopEnd = this.loop.end;
+    }
+    source.connect(output);
+    source.start(when, Math.min(input, buffer.duration));
+    return source;
+  }
+
+  // One more buffer on the stems' clock (the practice take, version 31), as StretchEngine.add.
+  add(buffer, output) {
+    this.buffers.push(buffer);
+    this.outputs.push(output);
+    if (this.playing) {
+      const now = this.context.currentTime;
+      this.sources.push(this.start(buffer, output, now, this.positionAt(now)));
+    }
+    return buffer;
+  }
+
+  remove(buffer) {
+    const index = this.buffers.indexOf(buffer);
+    if (index < 0) return;
+    const [source] = this.playing ? this.sources.splice(index, 1) : [];
+    if (source) {
+      try { source.stop(); } catch (_error) { /* already ended */ }
+      source.disconnect();
+    }
+    this.buffers.splice(index, 1);
+    this.outputs.splice(index, 1);
   }
 
   pause() {
@@ -553,6 +596,23 @@ export class BufferEngine {
     }
     this.sources = [];
   }
+}
+
+// A practice take's runs ({from, to} in song seconds, samples as the input gave them at run.rate, else `rate`) as one
+// mono buffer of `frames` at `rate` on the song's time at 100 %, `offset` song seconds from its start (start_seconds).
+// A run recorded at another speed holds more or fewer samples than its song seconds, and one saved on another device
+// may have another rate: `fit(samples, runRate, frames, stretched)` makes it `frames` long with its pitch kept.
+export async function songTake(runs, rate, frames, offset, fit) {
+  const out = new Float32Array(frames);
+  for (const run of runs) {
+    const runRate = run.rate || rate, span = Math.round((run.to - run.from) * rate);
+    const at = Math.round((run.from + offset) * rate), skip = Math.max(0, -at);
+    if (!(span > 0) || !run.samples.length || at >= frames) continue;
+    const stretched = Math.abs(run.samples.length / ((run.to - run.from) * runRate) - 1) >= 0.002;
+    const placed = !stretched && runRate === rate ? run.samples : await fit(run.samples, runRate, span, stretched);
+    out.set(placed.subarray(skip, Math.max(skip, Math.min(placed.length, frames - at))), at + skip);
+  }
+  return out;
 }
 
 // Metronome volume: 50 % is about as loud as the project, 100 % twice as loud.

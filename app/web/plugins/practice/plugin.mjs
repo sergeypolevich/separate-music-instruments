@@ -83,13 +83,14 @@ export function addPeaks(peaks, bucket, from, to, samples) {
   }
 }
 
-// Runs of input in song time: a block that follows the last one goes on its run, else (a seek) starts a new one.
+// Runs of input in song time: a block that follows the last one at the same speed goes on its run, else (a seek, a
+// speed change) starts a new one, so each run is stretched to song time by one factor.
 export function addToRuns(runs, from, to, samples) {
-  const last = runs[runs.length - 1];
-  if (last && Math.abs(from - last.to) < 0.005) {
+  const last = runs[runs.length - 1], step = (to - from) / samples.length;
+  if (last && Math.abs(from - last.to) < 0.005 && Math.abs(step / last.step - 1) < 0.01) {
     last.chunks.push(samples);
     last.to = to;
-  } else runs.push({ from, to, chunks: [samples] });
+  } else runs.push({ from, to, step, chunks: [samples] });
 }
 
 // A run's samples in one array (a loaded take has them already).
@@ -232,8 +233,7 @@ export async function project(ctx) {
   keep.setAttribute("aria-label", ctx.t("Save as FLAC"));
   const haveTake = (has) => {
     corner.hidden = !has;
-    // the take plays along like a stem (its M silences it), on the song's clock: the decoded engine
-    if (has) ctx.precise().catch((error) => ctx.log("precise_failed", { message: String((error && error.message) || error) }, "warning"));
+    if (has) hear();
   };
   haveTake(false);
   const status = lane.appendChild(document.createElement("span"));  // over the waveform, only while it says something
@@ -256,7 +256,6 @@ export async function project(ctx) {
   let lastRuns = [];  // the last take of the chosen stem, to hear again: [{from, to, samples}]
   let shownRuns = null;  // the runs whose peaks the lane shows
   let takeLatency = 0, recordedLatency = 0;  // the latency the shown take was placed with; the recording's
-  let player = null;  // the last take playing along: {at, song, speed, sources}
 
   const buttons = ctx.stems.map((item, index) => {
     const button = document.createElement("button");
@@ -302,7 +301,10 @@ export async function project(ctx) {
     if (!last || !ctx.files) return;
     try {
       const loaded = [];
-      for (const run of last.runs) loaded.push({ from: run.from, to: run.to, samples: wavSamples(await ctx.files.load(run.file)) });
+      for (const run of last.runs) {
+        const bytes = await ctx.files.load(run.file);
+        loaded.push({ from: run.from, to: run.to, samples: wavSamples(bytes), rate: new DataView(bytes).getUint32(24, true) });
+      }
       if (!ctx.current || stem !== index || lastRuns.length) return;  // another stem, or a newer take recorded meanwhile
       lastRuns = loaded;
       takeLatency = Number.isFinite(last.latency) ? last.latency : settings.lastLatency || 0;  // before version 26: the last one
@@ -400,6 +402,7 @@ export async function project(ctx) {
 
   async function startRecording() {
     record.setAttribute("aria-pressed", "true");
+    silence.gain.value = 0;  // the last take is not heard while recording
     status.textContent = ctx.t("Preparing…");
     try {
       ctx.log("recording_requested", { stem: stem >= 0 ? ctx.stems[stem].name : null, playing: ctx.playing, engine: engineState(ctx.audioContext) });
@@ -422,6 +425,7 @@ export async function project(ctx) {
     } catch (error) {
       ctx.log("recording_failed", { error: String((error && error.name) || "Error"), message: String((error && error.message) || error) }, "error");
       record.setAttribute("aria-pressed", "false");
+      silence.gain.value = 1;
       status.textContent = error && error.name === "NotAllowedError"
         ? ctx.t("The browser did not allow the audio input")
         : ctx.t("The audio input did not start: {error}", { error: (error && error.message) || error });
@@ -430,6 +434,7 @@ export async function project(ctx) {
 
   function stopRecording() {
     record.setAttribute("aria-pressed", "false");
+    silence.gain.value = 1;
     if (capture) capture.close();
     capture = null;
     status.textContent = "";
@@ -447,7 +452,7 @@ export async function project(ctx) {
     if (chosen >= 0) ctx.log("take_ended", { stem: ctx.stems[chosen].name, runs: recorded.length,
       seconds: Math.round(recorded.reduce((sum, run) => sum + run.to - run.from, 0) * 100) / 100, peak: Math.round(takeMax * 1000) / 1000 });
     if (!recorded.length || chosen < 0) return;
-    lastRuns = recorded.map((run) => ({ from: run.from, to: run.to, samples: samplesOf(run) }));
+    lastRuns = recorded.map((run) => ({ from: run.from, to: run.to, samples: samplesOf(run), rate: ctx.audioContext.sampleRate }));
     takeLatency = recordedLatency;
     shownRuns = lastRuns;
     haveTake(true);
@@ -459,7 +464,7 @@ export async function project(ctx) {
   async function saveTake(saved, stemName) {
     if (!ctx.files) return;
     const stamp = Date.now();
-    const files = saved.map((run, k) => ({ name: `take-${stamp}-${k}.wav`, bytes: wavBytes(run.samples, Math.round(ctx.audioContext.sampleRate)) }));
+    const files = saved.map((run, k) => ({ name: `take-${stamp}-${k}.wav`, bytes: wavBytes(run.samples, Math.round(run.rate || ctx.audioContext.sampleRate)) }));
     const size = files.reduce((sum, file) => sum + file.bytes.byteLength, 0);
     try {
       const { files: stored, limit_bytes: limit } = await ctx.files.list();
@@ -483,36 +488,33 @@ export async function project(ctx) {
     }
   }
 
-  // The last take along with the song like a stem (the row's M silences it, recording too), on the song's clock (the
-  // exact engine): started again after a seek, a
-  // loop's jump back or a speed change. shortcut: another speed changes the take's pitch too; fine for listening.
+  // The last take plays with the stems on their decoded engines (version 31): a run recorded at another speed is first
+  // stretched to song time, so it keeps its pitch at every speed. Silent while recording; the row's M silences it.
+  let along = null, alongSamples = null, hearing = 0, heard = Promise.resolve();
+  const silence = ctx.audioContext.createGain();
+  silence.connect(track.input);  // the row's volume, S, M and EQ, then the master
   function stopPlayer() {
-    if (player) player.sources.forEach((source) => { try { source.stop(); } catch (_error) { /* not started */ } });
-    player = null;
+    hearing++;
+    if (along) along.stop();
+    along = null;
+    alongSamples = null;
   }
-  function follow() {
-    if (record.getAttribute("aria-pressed") === "true" || !ctx.playing || !lastRuns.length) return stopPlayer();
-    const audio = ctx.audioContext, now = audio.currentTime + 0.06;
-    const song = ctx.songTimeAt(now), later = ctx.songTimeAt(now + 0.1);
-    if (song === null || later === null || later <= song) return stopPlayer();
-    const speed = Math.round(((later - song) / 0.1) * 100) / 100;
-    if (player && Math.abs(player.song + (now - player.at) * player.speed - song) < 0.02 && player.speed === speed) return undefined;
+  function hear() {
     stopPlayer();
-    player = { at: now, song, speed, sources: [] };
-    for (const run of lastRuns) {
-      if (run.to <= song) continue;
-      if (!run.buffer) {  // its rate is the run's samples per song second, so buffer time is song time
-        run.buffer = audio.createBuffer(1, run.samples.length, Math.round(run.samples.length / (run.to - run.from)));
-        run.buffer.copyToChannel(run.samples, 0);
+    const ticket = hearing, runs = lastRuns;
+    if (!runs.length) return;
+    heard = (async () => {
+      try {
+        await ctx.precise();
+        const handle = await ctx.playAlong(runs, silence);
+        if (ticket !== hearing || !ctx.current) return handle && handle.stop();
+        along = handle;
+        alongSamples = handle && handle.samples;
+      } catch (error) {
+        ctx.log("take_play_failed", { message: String((error && error.message) || error) }, "warning");
       }
-      const source = audio.createBufferSource();
-      source.buffer = run.buffer;
-      source.playbackRate.value = speed;
-      source.connect(track.input);  // the row's volume, S, M and EQ, then the master
-      source.start(now + Math.max(0, run.from - song) / speed, Math.max(0, song - run.from));
-      player.sources.push(source);
-    }
-    return undefined;
+      return undefined;
+    })();
   }
 
   // Another latency moves the take shown: what was placed `lag` earlier goes where the new value puts it, also on disk.
@@ -523,7 +525,7 @@ export async function project(ctx) {
     if (!delta || !lastRuns.length || stem < 0) return;
     lastRuns = lastRuns.map((run) => ({ ...run, from: run.from + delta, to: run.to + delta }));
     if (take) take.fill(-1);  // the next frame adds the moved runs' peaks
-    stopPlayer();
+    hear();
     const saved = takes.filter((item) => item.stem === ctx.stems[stem].name).at(-1);
     if (!saved) return;
     saved.runs.forEach((run) => { run.from += delta; run.to += delta; });
@@ -581,8 +583,10 @@ export async function project(ctx) {
     };
     status.textContent = ctx.t("Saving…");
     try {
-      const mix = await ctx.exportMix({ kind: "mix", track: track.index, parts: lastRuns, show: false });
-      const raw = await ctx.exportMix({ kind: "raw", track: track.index, parts: lastRuns, number: mix.number });
+      await heard;  // the take on song time, stretched where it was recorded at another speed
+      const parts = alongSamples ? [{ from: 0, to: alongSamples.length / ctx.audioContext.sampleRate, samples: alongSamples }] : lastRuns;
+      const mix = await ctx.exportMix({ kind: "mix", track: track.index, parts, show: false });
+      const raw = await ctx.exportMix({ kind: "raw", track: track.index, parts, number: mix.number });
       ctx.log("exported", { runs: lastRuns.length, number: mix.number });
       if (ctx.current) say(ctx.t("Saved in Music/Exports: {name}", { name: `${mix.name}, ${raw.name}` })
         .replace("Music/Exports", mix.folder || "Music/Exports"));  // the phone saves to Music/Audio Stems
@@ -606,7 +610,6 @@ export async function project(ctx) {
     frame = requestAnimationFrame(draw);
     if (wasPlaying && !ctx.playing) finishTake();  // a pause ends the take
     wasPlaying = ctx.playing;
-    follow();
     const peaks = takePeaks();
     if (track.row.hidden || !peaks) return;
     if (lastRuns.length && shownRuns !== lastRuns) {  // a take loaded from disk: its peaks, once the length is known

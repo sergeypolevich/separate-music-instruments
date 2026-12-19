@@ -749,3 +749,14 @@ and links (`android/youtube`, left out with `-Pyoutube=false`), the plugin store
   Version 30 on a Mac still has it on until a new version is released.
 - **Not verified:** anything on a real iPhone: speed, memory («Improve quality» may be ended by iOS at about 4 GB), work in the
   background, the lock screen, the microphone, sharing, YouTube. The receiver is not deployed with platform `ios`, so it refuses iPhone reports until then.
+
+## Version 31 (plan: `~/.claude/plans/version-31.md`), branch `ios-check`
+
+- **Step 1, a take keeps its pitch at every speed:** the take played through an AudioBufferSourceNode whose
+  `playbackRate` moved its pitch, and its buffer was in song seconds, so a take recorded at 80 % sounded 1.25× higher at
+  100 %. Now `ctx.playAlong` puts it on the song's time at 100 % once (`songTake`: a run recorded at another speed
+  stretched by Signalsmith Stretch offline, one saved at another sample rate resampled; the WAV's rate is read now) and
+  both decoded engines play it beside the stems (`add`/`remove`). Saving uses the same sound. A run ends at a speed
+  change. Found on the way: the exact engine paired buffers with the mixer's list, which also holds the plugins' rows.
+  Tests: `test_practice_take_recorded_slower_keeps_its_pitch` (440 Hz bursts recorded at 80 % come back at 440 Hz
+  within 6 ms at 100 %, 30 ms at 80 %, and in the saved raw take), the practice browser tests 10 passed, node 60 + 41.

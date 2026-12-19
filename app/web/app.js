@@ -1234,7 +1234,7 @@ async function setupProjectPlayback(assets, setupId, startOffset = 0, project = 
   }
 
   try {
-    const { BufferEngine, MixerSession, SynchronizedTransport, Metronome, PlayheadClock, StretchEngine, countInPlan, snapLoop, formatBpm, metronomeGain, rhythmFound, snapFaderPercent, tempoAt } = await import("./playback.mjs");
+    const { BufferEngine, MixerSession, SynchronizedTransport, Metronome, PlayheadClock, StretchEngine, countInPlan, snapLoop, formatBpm, metronomeGain, rhythmFound, snapFaderPercent, songTake, tempoAt } = await import("./playback.mjs");
     const projectId = selectedProjectId;
     if (setupId !== playbackSetupId) return;
     const tracks = stems.map((asset) => {
@@ -1777,6 +1777,39 @@ async function setupProjectPlayback(assets, setupId, startOffset = 0, project = 
     speedWrap.append(slower, speedFader, faster);
     let stretchLoading = null;
     let exactLoading = null;  // practice: the decoded stems for the exact engine
+    // Practice (version 31): takes played by the decoded engines like stems, {buffer, output, handles: engine → handle}.
+    const along = new Set();
+    const attachAlong = async (entry) => {
+      for (const engine of [transport.exact, transport.stretch]) {
+        if (!engine || entry.handles.has(engine)) continue;
+        const handle = await engine.add(entry.buffer, entry.output);
+        if (along.has(entry)) entry.handles.set(engine, handle);
+        else engine.remove(handle);  // stopped meanwhile
+      }
+    };
+    // A take's run at the engine's rate, `frames` long: resampled when it was saved at another rate, and if it was
+    // recorded at another speed, stretched by the same stretch as the stems, so its pitch is kept.
+    const stretchOffline = async (samples, runRate, frames, stretched) => {
+      const rate = audioContext.sampleRate;
+      if (runRate !== rate) {
+        const offline = new OfflineAudioContext(1, Math.max(1, Math.round(samples.length * rate / runRate)), rate);
+        const buffer = offline.createBuffer(1, samples.length, runRate);
+        buffer.copyToChannel(samples, 0);
+        const source = offline.createBufferSource();
+        source.buffer = buffer;
+        source.connect(offline.destination);
+        source.start(0);
+        samples = (await offline.startRendering()).getChannelData(0);
+        if (!stretched) return samples;
+      }
+      const { default: createStretch } = await import("./vendor/signalsmith-stretch-1.3.2.mjs");
+      const offline = new OfflineAudioContext(1, frames, rate);
+      const node = await createStretch(offline);
+      await node.addBuffers([samples]);
+      node.schedule({ outputTime: 0, active: true, input: 0, rate: samples.length / frames });
+      node.connect(offline.destination);
+      return (await offline.startRendering()).getChannelData(0);
+    };
     // plain: without AudioWorklet (a page over http from another device) the decoded mode plays at 100 % only.
     const loadStretch = ({ plain = false } = {}) => {
       stretchLoading = stretchLoading || (async () => {
@@ -1803,6 +1836,7 @@ async function setupProjectPlayback(assets, setupId, startOffset = 0, project = 
         if (audioContext.audioWorklet) {
           const { default: createStretch } = await import("./vendor/signalsmith-stretch-1.3.2.mjs");
           transport.stretch = await StretchEngine.create(audioContext, createStretch, decoded, gainNodes, step);
+          for (const entry of along) await attachAlong(entry);
         } else {
           transport.stretch = new BufferEngine(audioContext, decoded, gainNodes);
           speed.disabled = true;
@@ -2253,6 +2287,7 @@ async function setupProjectPlayback(assets, setupId, startOffset = 0, project = 
           const decoded = await exactLoading;
           if (setupId !== playbackSetupId) return false;
           if (!transport.exact) await transport.setExact(new BufferEngine(audioContext, decoded, gainNodes));
+          for (const entry of along) await attachAlong(entry);
           await transport.setAlwaysStretch(true);
           speedWrap.dataset.engine = "stretch";
           return true;
@@ -2265,6 +2300,26 @@ async function setupProjectPlayback(assets, setupId, startOffset = 0, project = 
           speedWrap.dataset.engine = transport.stretching ? "stretch" : "stream";
         },
         songTimeAt: (time) => transport.songTimeAt(time),
+        // A take's runs on the song's time, played by the decoded engines with the stems: {samples (song time at
+        // 100 %), stop()}; null when the project changed meanwhile.
+        playAlong: async (runs, output) => {
+          const rate = audioContext.sampleRate, frames = Math.ceil(transport.mediaDuration * rate);
+          const samples = await songTake(runs, rate, frames, startOffset, stretchOffline);
+          if (setupId !== playbackSetupId) return null;
+          const buffer = audioContext.createBuffer(1, frames, rate);
+          buffer.copyToChannel(samples, 0);
+          const entry = { buffer, output, handles: new Map() };
+          along.add(entry);
+          await attachAlong(entry);
+          return {
+            samples: samples.subarray(Math.min(frames, Math.round(startOffset * rate))),
+            stop: () => {
+              along.delete(entry);
+              entry.handles.forEach((handle, engine) => engine.remove(handle));
+              entry.handles.clear();
+            },
+          };
+        },
         exportMix,
         current: () => setupId === playbackSetupId,
       });
@@ -3001,6 +3056,7 @@ function pluginContext(id, permissions, host) {
         return host.precise();
       },
       songTimeAt: (time) => host.songTimeAt(time),
+      playAlong: (runs, output) => host.playAlong(runs, output),
       // the mix or the plugin's track alone as heard, saved as FLAC in Music/Exports/ (version 26): its file name
       exportMix: (options) => host.exportMix(options),
     });

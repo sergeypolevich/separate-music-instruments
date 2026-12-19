@@ -1025,6 +1025,83 @@ def test_practice_plays_the_last_take_in_time(start):
     assert len(recording["blocks"]) > 100 and np.dot(heard, heard) < 1e-3 * np.dot(b, b)  # silent while recording
 
 
+def _bursts(samples, rate, start=0.0, times=None):
+    """(song second, Hz) of each tone burst: where the level first passes a tenth of the loudest, and the peak of
+    the spectrum of its middle 0.1 s. `times`: the song second of each sample when they were heard at another speed."""
+    level = np.convolve(np.abs(samples), np.ones(int(rate * 0.005)) / int(rate * 0.005), "same")
+    loud = level > 0.1 * level.max()
+    found = []
+    for i in np.flatnonzero(loud[1:] & ~loud[:-1]) + 1:
+        if found and (times[i] if times is not None else start + i / rate) - found[-1][0] < 0.3:
+            continue  # the same burst again after a gap between the recorded blocks
+        part = samples[i + int(0.03 * rate):i + int(0.13 * rate)]
+        spectrum = np.abs(np.fft.rfft(part * np.hanning(len(part)), 16 * len(part)))
+        found.append((times[i] if times is not None else start + i / rate, float(np.argmax(spectrum)) * rate / (16 * len(part))))
+    return found
+
+
+@pytest.mark.browser
+def test_practice_take_recorded_slower_keeps_its_pitch():
+    """Version 31: a take recorded at 80 % (5 s of input over 4 s of song, saved at another rate than the page's)
+    plays at its own pitch and on its song seconds at 100 % and at 80 %, and is saved at its pitch too: tone bursts
+    of 440 Hz every input second come back at 440 Hz where the song was when they were played."""
+    sync_playwright = pytest.importorskip("playwright.sync_api").sync_playwright
+    rate, frames = 44_100, np.zeros(44_100 * 5)
+    t = np.arange(int(0.2 * rate)) / rate
+    burst = 0.5 * np.sin(2 * np.pi * 440 * t) * np.minimum(1, np.minimum(t, 0.2 - t) / 0.005)
+    for second in (0.5, 1.5, 2.5, 3.5, 4.5):
+        frames[int(second * rate):int(second * rate) + len(burst)] = burst[:len(frames) - int(second * rate)]
+    take = io.BytesIO()
+    with wave.open(take, "wb") as output:
+        output.setnchannels(1)
+        output.setsampwidth(2)
+        output.setframerate(rate)
+        output.writeframes((frames * 32767).astype("<i2").tobytes())
+    expected = [0.5 + 0.8 * second for second in (0.5, 1.5, 2.5, 3.5)]  # the song seconds they were played at
+    state = {"installed": {"practice": {"enabled": True}}, "requests": [],
+             "data": {"practice": {"stem": "bass", "takes": [{"stem": "bass", "at": "2026-12-20T00:00:00Z", "runs": [{"file": "take-1-0.wav", "from": 0.5, "to": 4.5}]}]}},
+             "files": {"take-1-0.wav": take.getvalue()}, "chords": {"status": "none", "progress": 0, "error": None, "result": None}}
+    server = _serve(ROOT / "web", state)
+    try:
+        with sync_playwright() as playwright:
+            browser, launch_error = _launch_browser(playwright, ("--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--autoplay-policy=no-user-gesture-required"))
+            if browser is None:
+                pytest.skip(f"No browser: {launch_error}")
+            page = browser.new_page(viewport={"width": 1365, "height": 900})
+            page.add_init_script(OUTPUT_TAP)
+            page.goto(f"http://127.0.0.1:{server.server_port}", wait_until="load")
+            page.locator(".project-tab").first.click()
+            page.wait_for_function("activeTransport.exact && activeTransport.exact.buffers.length === 5")
+            heard = []
+            for speed, seconds in (("100", 3.6), ("80", 4.5)):
+                page.evaluate("(value) => { const s = document.querySelector('[data-control=speed]'); s.value = value; s.dispatchEvent(new Event('input')); }", speed)
+                page.wait_for_function(f"activeTransport.rate === {int(speed) / 100} && (activeTransport.rate === 1 || (activeTransport.stretch && activeTransport.stretch.nodes.length === 5))")
+                page.evaluate("activeTransport.seek(0.6)")
+                page.evaluate("activeTransport.play()")
+                heard.append(page.evaluate(f"window.__tap({seconds})"))
+                page.evaluate("activeTransport.pause()")
+            page.evaluate("(value) => { const s = document.querySelector('[data-control=speed]'); s.value = value; s.dispatchEvent(new Event('input')); }", "100")
+            page.locator(".practice-exports button").click()
+            page.wait_for_function("document.querySelector('.practice-status').textContent.includes('Exports')")
+            browser.close()
+    finally:
+        server.shutdown()
+    for result, tolerance in zip(heard, (0.006, 0.03)):  # milliseconds apart at 100 %; the stretch's smear at 80 %
+        # as heard, in the order heard: at 80 % a block of output covers less song time than it lasts
+        blocks = [(song, samples) for song, samples in result["blocks"] if 0.6 <= song < 4.0]
+        samples = np.concatenate([samples for _, samples in blocks])
+        times = np.concatenate([song + np.arange(len(part)) * (blocks[min(k + 1, len(blocks) - 1)][0] - song) / len(part)
+                                for k, (song, part) in enumerate(blocks)])
+        found = _bursts(samples, result["rate"], times=times)
+        assert len(found) == 4 and all(abs(at - want) < tolerance and abs(hz - 440) < 4 for (at, hz), want in zip(found, expected)), found
+    raw = next(body for query, body in state["exports"] if "kind=raw" in query)
+    with wave.open(io.BytesIO(raw)) as saved:
+        rate_saved = saved.getframerate()
+        samples = np.frombuffer(saved.readframes(saved.getnframes()), dtype="<i2").reshape(-1, 2)[:, 0] / 32767
+    found = _bursts(samples, rate_saved)  # the whole take, the last burst too
+    assert len(found) == 5 and all(abs(at - want) < 0.006 and abs(hz - 440) < 4 for (at, hz), want in zip(found, expected + [4.1])), found
+
+
 # The controls that reach over the waveform beside them or out of their own column, at the window's present width.
 OVERFLOWING = """() => [...document.querySelectorAll('.mixer-row')].filter(row => !row.hidden).flatMap(row => {
     const column = row.querySelector('.mixer-left').getBoundingClientRect(), wave = row.querySelector('.mixer-waveform').getBoundingClientRect();

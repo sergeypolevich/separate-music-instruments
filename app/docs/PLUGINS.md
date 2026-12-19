@@ -40,7 +40,7 @@ The store card lists them, and `ctx` has the matching functions only when the ma
 | `playback` | Changes what is played | `ctx.range()`, `ctx.setRange(range)`, `ctx.dropLoop()` |
 | `analysis` | Runs an analysis on this computer | `ctx.beats()`, `ctx.analyze(kind, onProgress)`, `ctx.analysisState(kind)` |
 | `tone` | Plays its own sound | `ctx.audioContext`, to make a sound of its own (the tuner's tone) and play it straight to the speakers, not into the stems' mix |
-| `input` | Records from your audio input | `ctx.audioContext`, `ctx.precise()`, `ctx.songTimeAt(contextTime)`, `ctx.exportMix(options)` |
+| `input` | Records from your audio input | `ctx.audioContext`, `ctx.precise()`, `ctx.songTimeAt(contextTime)`, `ctx.playAlong(runs, output)`, `ctx.exportMix(options)` |
 
 No plugin code runs on the computer itself. Heavy work is a service of the app that a plugin asks for. Today that
 means the beats and chord detection. A new kind of analysis is added to the app (`audio_stems/analysis.py` and its
@@ -104,6 +104,11 @@ With `input`: the plugin opens the input itself (`getUserMedia`, the browser ask
 `precise()` makes the stems play from their decoded audio on that context's clock (as they are at 100 %, through the
 stretch engine at other speeds) until the plugin stops, and resolves `true` when ready; then `songTimeAt(time)` gives the
 song second heard at an AudioContext time (`null` while paused, before the last seek or while the stems stream).
+`playAlong(runs, output)` (version 31) plays recorded sound with the stems on their decoded engines, so it follows every
+seek, loop and speed and keeps its pitch: `runs` is `[{from, to, samples, rate}]` (song seconds, a mono Float32Array, its
+sample rate); a run whose samples last longer or shorter than its song seconds (recorded at another speed) is stretched
+to them first. Its sound goes into `output` (an AudioNode). It resolves `{samples, stop()}`: the sound on song time at
+100 % from 0:00, and the way to stop it; `null` if the project changed meanwhile.
 `exportMix({kind, track, parts, number, show})` (version 26) renders without playing, at 100 % speed from 0:00 to the
 song's end, and keeps the result as 16-bit FLAC in `Music/Exports/` (unless `show` is `false`, the folder opens with the
 file selected, on the computer running the app); it resolves `{name, number}` of the file. `parts` (`[{from, to,

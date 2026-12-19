@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BufferEngine, Metronome, snapLoop, MixerSession, PlayheadClock, StretchEngine, SynchronizedTransport, countInPlan, firstBeatAtOrAfter, formatBpm, metronomeGain, rhythmFound, snapFaderPercent, tempoAt } from "../web/playback.mjs";
+import { BufferEngine, Metronome, snapLoop, MixerSession, PlayheadClock, StretchEngine, SynchronizedTransport, countInPlan, firstBeatAtOrAfter, formatBpm, metronomeGain, rhythmFound, snapFaderPercent, songTake, tempoAt } from "../web/playback.mjs";
 
 class FakeAudio {
   constructor(duration = 10) {
@@ -685,4 +685,19 @@ test("an export is one 16-bit WAV, lowered as a whole only when it would clip (v
   assert.deepEqual([view.getUint16(22, true), view.getUint32(24, true), view.getUint16(34, true), view.getUint32(40, true)], [2, 44100, 16, 8]);
   // frames interleaved: left, right; scaled by the gain
   assert.deepEqual([0, 1, 2, 3].map((i) => view.getInt16(44 + i * 2, true)), [Math.round(0.25 * 32767), 0, Math.round(-0.5 * 32767), 32767]);
+});
+
+test("a take on song time: a run at 100 % copied, one recorded slower or saved at another rate fitted, the start cut", async () => {
+  const calls = [];
+  const fit = async (samples, runRate, frames, stretched) => { calls.push([samples.length, runRate, frames, stretched]); return new Float32Array(frames).fill(2); };
+  const runs = [
+    { from: 0, to: 1, samples: new Float32Array(10).fill(1) },  // 10 samples a second: as recorded at 100 %
+    { from: 2, to: 3, samples: new Float32Array(12), rate: 10 },  // 12 samples over 1 song second: recorded at 83 %
+    { from: 4, to: 5, samples: new Float32Array(20), rate: 20 },  // another rate, 100 %
+    { from: -0.5, to: 0, samples: new Float32Array(5).fill(3) },  // before the music starts: cut
+  ];
+  const out = await songTake(runs, 10, 60, 0.2, fit);
+  assert.deepEqual(calls, [[12, 10, 10, true], [20, 20, 10, false]]);
+  assert.deepEqual([...out.slice(0, 2)], [3, 3]);  // the last 0.2 s of the run before 0
+  assert.deepEqual([out[1], out[2], out[11], out[12], out[22], out[32], out[42], out[52]], [3, 1, 1, 0, 2, 0, 2, 0]);
 });
