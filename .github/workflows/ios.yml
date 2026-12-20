@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # beat_this as ONNX: not in git, made from the desktop's checked checkpoint
+  # beat_this and the Song sections models as ONNX: not in git, made from the desktop's checked weights
   beats:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -22,7 +22,7 @@ jobs:
         id: model
         with:
           path: beats
-          key: beat-this-${{ hashFiles('app/tools/android_models/export_beat_this.py') }}
+          key: beat-this-${{ hashFiles('app/tools/android_models/export_beat_this.py', 'app/tools/android_models/export_sections.py') }}
       - uses: actions/setup-python@v5
         if: steps.model.outputs.cache-hit != 'true'
         with:
@@ -31,12 +31,15 @@ jobs:
         working-directory: app
         run: |
           pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
-          pip install -q -r requirements.txt onnx
+          pip install -q -r requirements.txt onnx onnxscript
           python tools/android_models/export_beat_this.py --out ../beats
+          python tools/android_models/export_sections.py --out ../beats
       - uses: actions/upload-artifact@v4
         with:
           name: beat_this
-          path: beats/beat_this.onnx
+          path: |
+            beats/beat_this.onnx
+            beats/sections_*.onnx
 
   shared:
     runs-on: macos-15

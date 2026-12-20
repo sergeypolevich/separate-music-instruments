@@ -820,3 +820,10 @@ and links (`android/youtube`, left out with `-Pyoutube=false`), the plugin store
   into a shared set). Phones hide the plugin until the ONNX port (stage 3). Tests: `test_sections.py` (6, plus a live
   run with `RUN_LIVE_E2E=1` that downloads and checks the eight models), node `test_plugins.mjs` (snap, arrange),
   `test_song_sections_show_on_the_bars_jump_and_are_renamed[320/1365]`, the store and catalog tests.
+- **Step 7, Song sections on the phones:** `tools/android_models/export_sections.py` exports folds 4 and 6 (the pair
+  closest to the eight) to ONNX with a free frame count, and writes the reference; `engine/AllInOne.kt` (spectrogram,
+  two models one after another, boundaries and labels) matches it (spectrogram 1e-5, logits 7e-6, the same
+  sections); `Analyses.sections` and the `projects/{id}/sections` route as the desktop's (algorithm `all-in-one-2`,
+  409 without bass, drums and vocals); the Android app lists the plugin, the iPhone app no longer hides it; the iOS
+  workflow exports the models beside beat_this. Tests: `AllInOneTest` (with `AUDIO_STEMS_ANDROID_MODELS`),
+  `SectionsTest`, all `:api:test` and `:engine:test`, `:app:compileDebugKotlin`. Not yet run on the POCO.

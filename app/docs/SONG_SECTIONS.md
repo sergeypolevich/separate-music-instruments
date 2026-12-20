@@ -62,3 +62,14 @@ The model ran on ten of the user's songs (their six-stem projects, desktop CPU),
 - The model was trained on Western pop; Russian rock, live recordings and instrumental music may come out worse.
 - It was trained on another separator's stems; ours may shift the result.
 - Verse and chorus can be swapped, so renaming by hand belongs to the first version.
+
+## Stage 3, the phones, 2026-12-20
+
+- The rewritten network exports to ONNX with a free frame count (`torch.onnx.export(dynamo=True)`); the padding of
+  the deep layers follows the length as in PyTorch. ONNX Runtime against PyTorch: largest logit difference 3e-6, for
+  a song shorter and one longer than the deepest layer's window.
+- A phone runs two models. Ranked on the stored outputs of the ten trial songs, folds 4 and 6 agree best with the
+  eight (93 % of boundaries within 0.5 s, 96 % of the time the same label); fold 4 alone 89 % and 92 %.
+- `engine/AllInOne.kt` computes the spectrogram (largest difference to numpy 1e-5) and the boundaries and labels
+  (the same sections on a test signal and on made-up probabilities), tested against `export_sections.py`'s reference.
+- A 4-minute song takes 24 s per model in ONNX Runtime on the desktop CPU; on a phone expect a few minutes.

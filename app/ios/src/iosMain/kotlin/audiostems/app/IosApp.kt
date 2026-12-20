@@ -11,6 +11,7 @@ import audiostems.api.Page
 import audiostems.api.ProjectStore
 import audiostems.api.Worker
 import audiostems.api.next
+import audiostems.engine.AllInOne
 import audiostems.engine.BeatThis
 import audiostems.engine.OrtCore
 import audiostems.engine.OrtMasks
@@ -71,7 +72,8 @@ class IosApp(
 
     private val analyses = Analyses(store, { file ->
         File.createTempFile("analysis", ".wav", this.temp).also { wav -> try { decode(file, wav) } catch (e: Throwable) { wav.delete(); throw e } }
-    }, log, { signal, progress -> BeatThis(File(networks, "beat_this.onnx").readBytes()).use { it.logits(signal, progress) } })
+    }, log, { signal, progress -> BeatThis(File(networks, "beat_this.onnx").readBytes()).use { it.logits(signal, progress) } },
+        { spect, frames, progress -> AllInOne.logits(spect, frames, AllInOne.MODELS.map { name -> { File(networks, name).readBytes() } }, progress) })
 
     private val api = LocalApi(store, picked = ::picked, queued = ::separate, share = ::share,
         bodies = { id -> File(this.temp, "bodies/$id").takeIf { BODY_ID.matches(id) && it.isFile } },
@@ -141,8 +143,7 @@ class IosApp(
             mapOf("Cache-Control" to "no-cache", "Content-Length" to "${file.length()}"))
     }
 
-    // shortcut: song sections have no phone analysis yet, drop the filter when the ONNX sections land
-    private fun plugins() = File(web, "plugins").listFiles().orEmpty().filter { it.name != "sections" }
+    private fun plugins() = File(web, "plugins").listFiles().orEmpty()
         .mapNotNull { web("plugins/${it.name}/manifest.json")?.let(::JSONObject) }.sortedBy { it.optInt("order", 99) }
 
     private fun translate(text: String): String = Page.choose(language, languages, Page.offered(::web))

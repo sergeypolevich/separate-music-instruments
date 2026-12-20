@@ -32,6 +32,7 @@ The Android app (`app/android`, not yet released) carries in its APK, besides th
 |---|---|---|---|
 | ONNX Runtime for Android 1.32.0 (`com.microsoft.onnxruntime:onnxruntime-android`) | Microsoft | MIT | runs the networks |
 | beat_this `final0` as ONNX (`beat_this.onnx`, float16 weights) | CPJKU, Johannes Kepler University Linz | MIT | made by `app/tools/android_models/export_beat_this.py` |
+| All-In-One `harmonix-fold4` and `fold6` as ONNX (`sections_4.onnx`, `sections_6.onnx`) | Taejun Kim and Juhan Nam | MIT (code); the weights are published with it | made by `app/tools/android_models/export_sections.py` |
 | the htdemucs network's structure, without weights (`htdemucs_graph.onnx`) | Alexandre Défossez (Meta AI) | MIT (code) | the phone fetches the weights, as in the table above |
 | the BS-RoFormer network's structure, without weights (`bs_roformer_graph.onnx`) | Phil Wang (lucidrains, `BS-RoFormer`), as packaged by audio-separator | MIT (code) | the phone fetches the weights, as in the table above |
 

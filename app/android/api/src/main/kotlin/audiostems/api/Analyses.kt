@@ -1,5 +1,6 @@
 package audiostems.api
 
+import audiostems.engine.AllInOne
 import audiostems.engine.BeatThis
 import audiostems.engine.Resampled
 import audiostems.engine.WavSource
@@ -12,9 +13,10 @@ import java.util.concurrent.Executors
 
 /**
  * The desktop's analysis runner (analysis.py) on the phone: one background thread works the analyses of projects
- * (chords) in turn. A finished or failed one is kept in `<project>/<kind>.json`; a queued or running one only in
+ * (beats, chords, sections) in turn. A finished or failed one is kept in `<project>/<kind>.json`; a queued or running one only in
  * memory, so an analysis the app was closed during is simply asked for again.
- * [beatLogits] runs beat_this (engine/BeatThis.kt) on a 22.05 kHz mono signal.
+ * [beatLogits] runs beat_this (engine/BeatThis.kt) on a 22.05 kHz mono signal, [sectionLogits] the All-In-One models
+ * (engine/AllInOne.kt) on four stems' spectrograms.
  * [decoded] gives a stem as a stereo 44.1 kHz WAV: the file itself when it is one, else a decoded copy deleted after.
  */
 class Analyses(
@@ -22,6 +24,7 @@ class Analyses(
     private val decoded: (File) -> File = { it },
     private val log: EventLog? = null,
     private val beatLogits: (signal: FloatArray, progress: (Double) -> Unit) -> Pair<FloatArray, FloatArray> = { _, _ -> error("no beat model") },
+    private val sectionLogits: (spect: FloatArray, frames: Int, progress: (Double) -> Unit) -> FloatArray = { _, _, _ -> error("no sections model") },
 ) {
     private val active = ConcurrentHashMap<String, JSONObject>()
     private val runner = Executors.newSingleThreadExecutor { Thread(it, "analysis").apply { isDaemon = true } }
@@ -95,15 +98,8 @@ class Analyses(
         try {
             for (i in stems.indices) {
                 WavSource(wavs[i].join()).use { source ->
-                    require(source.rate == 44100) { "stems are stored at 44.1 kHz" }
                     if (source.frames > mix.size) mix = mix.copyOf(source.frames)
-                    val left = FloatArray(CHUNK)
-                    val right = FloatArray(CHUNK)
-                    for (at in 0 until source.frames step CHUNK) {
-                        val n = minOf(CHUNK, source.frames - at)
-                        source.read(at, n, left, right, 0)
-                        for (k in 0 until n) mix[at + k] += (left[k] + right[k]) / 2
-                    }
+                    addMono(source, mix)
                 }
                 progress(0.8 * (i + 1) / stems.size)
             }
@@ -121,9 +117,60 @@ class Analyses(
         return JSONObject().put("chords", spans).put("algorithm", Chords.ALGORITHM)
     }
 
-    private fun round3(value: Double) = Math.round(value * 1000) / 1000.0
+    /** analysis.detect_sections: bass, drums, vocals and the other stems summed, the models' sections in song time. */
+    fun sections(stems: Map<String, File>, start: Double, progress: (Double) -> Unit): JSONObject {
+        val started = System.nanoTime()
+        val wavs = stems.mapValues { (_, stem) -> CompletableFuture.supplyAsync { decoded(stem) } }
+        val length: Int
+        val spect: FloatArray
+        try {
+            length = wavs.values.maxOf { WavSource(it.join()).use { source -> source.frames } }
+            val size = (length + 440) / 441 * AllInOne.BANDS
+            spect = FloatArray(4 * size)
+            var other: FloatArray? = null
+            for ((i, entry) in wavs.entries.withIndex()) {
+                val mono = other?.takeIf { entry.key !in SOLO } ?: FloatArray(length)
+                WavSource(entry.value.join()).use { addMono(it, mono) }
+                when (entry.key) {
+                    "bass" -> AllInOne.spectrogram(mono).copyInto(spect, 0)
+                    "drums" -> AllInOne.spectrogram(mono).copyInto(spect, size)
+                    "vocals" -> AllInOne.spectrogram(mono).copyInto(spect, 3 * size)
+                    else -> other = mono
+                }
+                progress(0.3 * (i + 1) / stems.size)
+            }
+            AllInOne.spectrogram(other ?: FloatArray(length)).copyInto(spect, 2 * size)
+        } finally {
+            for ((name, wav) in wavs) runCatching { wav.join() }.getOrNull()?.takeIf { it != stems[name] }?.delete()
+        }
+        val read = System.nanoTime()
+        val found = AllInOne.sections(sectionLogits(spect, spect.size / 4 / AllInOne.BANDS) { progress(0.3 + 0.7 * it) })
+        log?.write("sections_analysis_completed", mapOf("audio_seconds" to length / 44100.0, "stems" to stems.size,
+            "read_seconds" to (read - started) / 1e9, "model_seconds" to (System.nanoTime() - read) / 1e9, "peak_memory_mb" to EventLog.peakMemoryMb()))
+        val parts = JSONArray()
+        for ((from, to, label) in found) {
+            if (to - start > 0) parts.put(JSONObject().put("start", round2(maxOf(0.0, from - start))).put("end", round2(to - start)).put("label", label))
+        }
+        return JSONObject().put("sections", parts).put("algorithm", AllInOne.ALGORITHM)
+    }
 
-    private companion object {
-        const val CHUNK = 65536
+    /** A stem's channels' mean added to [into] (at least as long); stems are stored at 44.1 kHz. */
+    private fun addMono(source: WavSource, into: FloatArray) {
+        require(source.rate == 44100) { "stems are stored at 44.1 kHz" }
+        val left = FloatArray(CHUNK)
+        val right = FloatArray(CHUNK)
+        for (at in 0 until source.frames step CHUNK) {
+            val n = minOf(CHUNK, source.frames - at)
+            source.read(at, n, left, right, 0)
+            for (k in 0 until n) into[at + k] += (left[k] + right[k]) / 2
+        }
+    }
+
+    private fun round3(value: Double) = Math.round(value * 1000) / 1000.0
+    private fun round2(value: Double) = Math.round(value * 100) / 100.0
+
+    companion object {
+        private const val CHUNK = 65536
+        val SOLO = setOf("bass", "drums", "vocals") // the stems the model reads alone; the rest are summed as "other"
     }
 }

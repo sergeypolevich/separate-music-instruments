@@ -12,7 +12,7 @@ Finds the parts of the song (intro, verses, chorus, bridge, solo, outro) and sho
 
 ## Good to know
 
-- The parts are found on this computer from all the stems, by the All-In-One music structure model (Taejun Kim and Juhan Nam, 2023, MIT license). Its eight small models (11 MB in all) are downloaded from Hugging Face the first time and checked.
+- The parts are found on this computer from all the stems, by the All-In-One music structure model (Taejun Kim and Juhan Nam, 2023, MIT license). Its eight small models (11 MB in all) are downloaded from Hugging Face the first time and checked. A phone carries two of them in the app and downloads nothing; it takes a few minutes there, and the result is close to the computer's but not always the same.
 - When the song's beats are known, each boundary sits on the nearest bar.
 - The model knows intro, verse, chorus, bridge, instrumental, solo, break and outro, but not a pre-chorus: one often comes out as a chorus or a verse. It learned from Western pop, so other music can come out worse; your names fix that.
 - Your names are kept with the project, and go into a shared set of songs if you share your changes.

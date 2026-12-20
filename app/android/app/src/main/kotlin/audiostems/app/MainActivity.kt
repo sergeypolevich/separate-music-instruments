@@ -22,6 +22,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import audiostems.api.Analyses
+import audiostems.engine.AllInOne
 import audiostems.engine.BeatThis
 import audiostems.api.LocalApi
 import audiostems.api.Page
@@ -46,11 +47,12 @@ class MainActivity : Activity() {
             picked = { name -> picks[name]?.let(::next)?.let { runCatching { contentResolver.openInputStream(it) }.getOrNull() } }, queued = { Projects.separate(this) }, share = ::share,
             bodies = { id -> java.io.File(cacheDir, "bodies/$id").takeIf { BODY_ID.matches(id) && it.isFile } },
             exported = { Exports.exists(this, it) }, sources = Sources.read, catalog = ::plugins,
-            // a stem or source is read through a decoded WAV in the cache, deleted after; beat_this
-            // (tools/android_models/export_beat_this.py) loads for each analysis and is freed after it
+            // a stem or source is read through a decoded WAV in the cache, deleted after; beat_this and the sections'
+            // models (tools/android_models/export_beat_this.py, export_sections.py) load for each analysis and are freed after it
             analyses = Analyses(Projects.store(this), { file -> java.io.File.createTempFile("analysis", ".wav", cacheDir)
                 .also { f -> runCatching { decode(file, f) }.onFailure { f.delete(); throw it } } }, Projects.log(this),
-                { signal, progress -> BeatThis(assets.open("beat_this.onnx").use { it.readBytes() }).use { it.logits(signal, progress) } }),
+                { signal, progress -> BeatThis(assets.open("beat_this.onnx").use { it.readBytes() }).use { it.logits(signal, progress) } },
+                { spect, frames, progress -> AllInOne.logits(spect, frames, AllInOne.MODELS.map { name -> { assets.open(name).use { it.readBytes() } } }, progress) }),
             version = BuildConfig.VERSION_CODE.toString(), sendReport = ::sendReport,
             temp = cacheDir, models = { getExternalFilesDir(null)!!.listFiles { f -> f.isFile }!!.sumOf { it.length() } },
             saveExport = { wav, rate, name ->
@@ -325,7 +327,7 @@ class MainActivity : Activity() {
         private val BODY_ID = Regex("[0-9a-f-]{36}")
         // the plugins that work on the phone so far; the others join as their parts come (docs/ANDROID.md)
         private const val REPORT_URL = "https://audio-stems-reports.sergey-polevich.workers.dev/v1/report" // analytics.REPORT_URL
-        private val PLUGINS = setOf("zoom", "beat-grid", "trim", "eq", "chords", "tuner", "practice") // the manifests' order
+        private val PLUGINS = setOf("zoom", "beat-grid", "trim", "eq", "chords", "sections", "tuner", "practice") // the manifests' order
         // WebView drops request bodies before the app sees them: text bodies travel URL-encoded in a header, binary
         // ones (a rendered WAV, not a picked File, which the app reads itself) through AudioStemsBodies, by an id
         private const val BODIES = """window.audioStemsPlatform="android";{const f=window.fetch;window.fetch=(input,init={})=>{let b=init.body;if(typeof b==="string"&&b.length>2000)b=new TextEncoder().encode(b);if(typeof b==="string")return f(input,{...init,headers:{...init.headers,"X-Body":encodeURIComponent(b)}});if(b instanceof ArrayBuffer||ArrayBuffer.isView(b)){const bytes=b instanceof ArrayBuffer?new Uint8Array(b):new Uint8Array(b.buffer,b.byteOffset,b.byteLength),id=crypto.randomUUID();for(let i=0;i<bytes.length;i+=393216){const part=bytes.subarray(i,i+393216);let s="";for(let j=0;j<part.length;j+=8192)s+=String.fromCharCode.apply(null,part.subarray(j,j+8192));AudioStemsBodies.append(id,btoa(s))}const{body,...rest}=init;return f(input,{...rest,headers:{...init.headers,"X-Body-File":id}})}return f(input,init)}}"""

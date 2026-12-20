@@ -58,8 +58,8 @@ app/tools/android_models — Python scripts that export and verify the models (r
   20 routes); the page's tests. The Gradle project reads `app/web` as its assets, nothing is copied.
 - **Rewritten in Kotlin:** what the Python server does for the page: the page in the user's language (`i18n.page`),
   projects, queue, storage, peaks, separation. Not ported: YouTube, updates, reports, the launcher.
-- **Analysis in Kotlin:** chords (`chords.py` as `api/Chords.kt`) and beats (`beats.py` as `api/Beats.kt`, beat_this
-  as `engine/BeatThis.kt`), run in the background by `api/Analyses.kt`, each tested against the desktop's answers.
+- **Analysis in Kotlin:** chords (`chords.py` as `api/Chords.kt`), beats (`beats.py` as `api/Beats.kt`, beat_this
+  as `engine/BeatThis.kt`) and song sections (`sections.py` as `engine/AllInOne.kt`, two of the eight models), run in the background by `api/Analyses.kt`, each tested against the desktop's answers.
 - **No framework:** a plain WebView whose requests the app answers itself does what Capacitor would, without Node tooling.
 - **Licenses:** Demucs code is MIT; its author writes that the weights' license is not clear (MusDB holds
   research-only data; `THIRD_PARTY.md`). So the project does not redistribute them: the APK carries only the
@@ -69,7 +69,9 @@ app/tools/android_models — Python scripts that export and verify the models (r
   clear license would remove the question for the store. GPL code (Stemo, demucs-android) is not copied.
   beat_this's code and weights are MIT, so the APK carries the whole network: `beat_this.onnx` (41 MB, float16
   weights), made into `app/src/main/assets/` by `tools/android_models/export_beat_this.py` before a build (`*.onnx` is
-  not in git; without it the beats fail with the desktop's message).
+  not in git; without it the beats fail with the desktop's message). The same holds for the Song sections models
+  (MIT): `sections_4.onnx` and `sections_6.onnx` (5 MB each) are made by `tools/android_models/export_sections.py`;
+  the phone runs two of the desktop's eight, the pair closest to all eight (docs/SONG_SECTIONS.md).
 
 ## Plan
 

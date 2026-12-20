@@ -1,5 +1,6 @@
 package audiostems.api
 
+import audiostems.engine.AllInOne
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -25,7 +26,7 @@ class Answer(val status: Int, val mime: String, val body: InputStream, val heade
  * - [catalog]: the manifests of the plugins the phone offers (web/plugins/<id>/manifest.json), in the store's order.
  * - [sources] reads a typed line as the desktop's source adapter (kind and value; it throws with the desktop's
  *   message for a link it does not take); without it (a build for the store) there are no YouTube batches.
- * - [analyses] finds a project's beats and chords in the background, as the desktop's analysis process.
+ * - [analyses] finds a project's beats, chords and sections in the background, as the desktop's analysis process.
  * - [temp] is the app's cache (request bodies, decoded copies), cleaned with the storage; [models] the size of the
  *   downloaded separation weights.
  * - [sendReport] posts a report the user chose to send (the desktop's receiver); it throws when not accepted.
@@ -98,7 +99,7 @@ class LocalApi(
             method == "POST" && parts.size == 3 && parts[0] == "projects" && parts[2] == "share" -> shareStems(parts[1])
             method == "POST" && parts.size == 3 && parts[0] == "projects" && parts[2] == "exports" ->
                 header("X-Body-File")?.let(bodies).let { body -> try { export(parts[1], query, body) } finally { body?.delete() } }
-            parts.size == 3 && parts[0] == "projects" && parts[2] in setOf("beats", "chords") && analyses != null -> analysis(method, parts[1], parts[2], analyses)
+            parts.size == 3 && parts[0] == "projects" && parts[2] in setOf("beats", "chords", "sections") && analyses != null -> analysis(method, parts[1], parts[2], analyses)
             parts.size == 3 && parts[0] == "projects" && parts[2] == "upgrade" -> upgrade(method, parts[1])
             method == "GET" && parts.size == 2 && parts[0] == "assets" -> stem(parts[1], header("Range"))
             method == "GET" && parts.size == 3 && parts[0] == "assets" && parts[2] == "waveform" -> {
@@ -355,14 +356,17 @@ class LocalApi(
         return json(JSONObject().put("name", name).put("number", number).put("folder", exportFolder))
     }
 
-    /** As the desktop's beats and chords routes: GET the state; POST asks for it once (again when failed or outdated).
-     *  Beats need the source, chords the stems without vocals and drums (and use the beats when they are found). */
+    /** As the desktop's beats, chords and sections routes: GET the state; POST asks for it once (again when failed or
+     *  outdated). Beats need the source, chords the stems without vocals and drums (and use the beats when they are
+     *  found), sections all the stems, bass, drums and vocals among them. */
     private fun analysis(method: String, id: String, kind: String, analyses: Analyses): Answer {
         val project = store.read(id) ?: return missing("Project not found")
         val state = analyses.state(id, kind)
         val status = state.getString("status")
         val algorithm = if (kind == "beats") Beats.ALGORITHM else Chords.ALGORITHM
-        val outdated = status == "done" && state.optJSONObject("result")?.optInt("algorithm") != algorithm
+        val outdated = status == "done" && state.optJSONObject("result")?.let {
+            if (kind == "sections") it.optString("algorithm") != AllInOne.ALGORITHM else it.optInt("algorithm") != algorithm
+        } != false
         if (method == "GET") return json(JSONObject(state.toString()).put("outdated", outdated)) // a copy: the runner keeps its own
         if (method != "POST") return missing("Not found")
         if (status != "none" && status != "failed" && !outdated) return Answer(if (status == "done") 200 else 202, JSON, state.toString().byteInputStream())
@@ -372,6 +376,13 @@ class LocalApi(
         val start = project.optDouble("start_seconds", 0.0)
         if (status(project) != "completed" || stems.isEmpty() || stems.any { it == null || !it.isFile } || (kind == "beats" && source?.isFile != true))
             return error(409, "source_unavailable", if (kind == "beats") "Beats need the source audio of a finished project" else "Chords need the stems of a finished project")
+        if (kind == "sections") {
+            val named = assets.associate { it.optString("stem_name") to store.asset(it.getString("asset_id"))?.second }
+            if (status(project) != "completed" || !named.keys.containsAll(Analyses.SOLO) || named.values.any { it == null || !it.isFile })
+                return error(409, "source_unavailable", "Sections need the stems of a finished project")
+            analyses.queue(id, kind, { progress -> analyses.sections(named.mapValues { it.value!! }, start, progress) }, "Could not find the sections of this song")
+            return Answer(202, JSON, analyses.state(id, kind).toString().byteInputStream())
+        }
         if (kind == "beats") analyses.queue(id, kind, { progress -> analyses.beats(source!!, start, progress) }, "Could not find the beats of this song")
         else {
             val beats = analyses.state(id, "beats").takeIf { it.getString("status") == "done" }?.optJSONObject("result")
@@ -543,7 +554,7 @@ class LocalApi(
                 if (entry.walkTopDown().none { System.currentTimeMillis() - it.lastModified() < 60_000 }) unused += entry
                 continue
             }
-            val kept = mutableSetOf("project.json", "plugins", "beats.json", "chords.json", project.optString("source"))
+            val kept = mutableSetOf("project.json", "plugins", "beats.json", "chords.json", "sections.json", project.optString("source"))
             val assets = project.getJSONArray("assets")
             for (i in 0 until assets.length()) assets.getJSONObject(i).let { a ->
                 val id = a.getString("asset_id")
