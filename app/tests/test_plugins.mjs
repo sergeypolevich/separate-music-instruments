@@ -8,7 +8,7 @@ import { trimmed } from "../web/plugins/trim/plugin.mjs";
 import { addPeaks, choice as practiceChoice, latencyKey, latencyOf } from "../web/plugins/practice/plugin.mjs";
 import { findClick, settle } from "../web/plugins/practice/tuner.mjs";
 import { readmeHtml } from "../web/readme.mjs";
-import { addToRuns, blockTimes, columnGrid, columnPeaks, samplesOf, wavBytes, wavSamples } from "../web/plugins/practice/plugin.mjs";
+import { addToRuns, blockTimes, columnGrid, columnPeaks, limit, matchGain, processTake, samplesOf, wavBytes, wavSamples } from "../web/plugins/practice/plugin.mjs";
 import { readBands, defaultBands, flat, xOfFrequency, frequencyOfX, yOfGain, gainOfY } from "../web/plugins/eq/plugin.mjs";
 import { applyEdits, keyOf, visibleLabels, LABEL_SPACE } from "../web/plugins/chords/plugin.mjs";
 import { TUNINGS, frequency, choice } from "../web/plugins/tuner/plugin.mjs";
@@ -256,4 +256,33 @@ test("practice: the take's columns stay on song time while the view moves by les
   }
   const grid = columnGrid({ start: 3.0037, end: 7.0037 }, 800, 2);
   assert.ok(grid.left <= 0 && grid.left > -2 && grid.left + grid.count * 2 >= 800);  // covers the canvas
+});
+
+test("practice: a quiet take is raised to the stem's level where it is heard, never lowered, at most +30 dB", () => {
+  const rate = 1000, sine = (amplitude, from, to) => Float32Array.from({ length: 4000 }, (_, i) => (i >= from && i < to ? amplitude * Math.sin(i) : 0));
+  const take = sine(0.05, 1000, 3000), stem = sine(0.4, 0, 4000);  // the stem plays where the take is silent too
+  close(Math.round(matchGain(take, stem, rate) * 1000) / 1000, 8);
+  assert.equal(matchGain(sine(0.5, 0, 4000), stem, rate), 1);  // louder than the stem: left as it is
+  assert.equal(matchGain(sine(0.0001, 0, 4000), stem, rate), 1);  // nothing heard: left as it is
+  assert.ok(Math.abs(matchGain(sine(0.003, 0, 4000), stem, rate) - 31.6) < 1e-9);
+});
+
+test("practice: the limiter keeps a raised take under -1 dBFS without moving it, and leaves quiet sound alone", () => {
+  const rate = 8000, quiet = Float32Array.from({ length: 8000 }, (_, i) => 0.3 * Math.sin(i / 3));
+  assert.deepEqual([...limit(Float32Array.from(quiet), rate)], [...quiet]);
+  const loud = Float32Array.from({ length: 8000 }, (_, i) => (i >= 4000 && i < 4400 ? 3 : 0.3) * Math.sin(i / 3));
+  const out = limit(Float32Array.from(loud), rate);
+  assert.ok(Math.max(...out.map(Math.abs)) <= 10 ** (-1 / 20) + 1e-6);
+  for (let i = 0; i < 8000; i++) if (loud[i] !== 0) assert.equal(Math.sign(out[i]), Math.sign(loud[i]));  // no delay, no turn
+  assert.ok(Math.abs(out[100] - loud[100]) < 1e-6);  // far before the burst: untouched
+});
+
+test("practice: the take as heard is raised by its gain; the compressor narrows loud and quiet parts", () => {
+  const rate = 8000, take = Float32Array.from({ length: 16000 }, (_, i) => (i < 8000 ? 0.01 : 0.1) * Math.sin(i / 3));
+  const rms = (x, from, to) => Math.sqrt(x.slice(from, to).reduce((s, v) => s + v * v, 0) / (to - from));
+  const plain = processTake(take, rate, 4, false);
+  close(Math.round(rms(plain, 2000, 6000) / rms(take, 2000, 6000) * 1000) / 1000, 4);
+  const squeezed = processTake(take, rate, 4, true);
+  assert.ok(rms(squeezed, 12000, 15000) / rms(squeezed, 4000, 7000) < 0.6 * (rms(plain, 12000, 15000) / rms(plain, 4000, 7000)));
+  assert.equal(take[100], Math.fround(0.01 * Math.sin(100 / 3)));  // the recorded take itself is not changed
 });

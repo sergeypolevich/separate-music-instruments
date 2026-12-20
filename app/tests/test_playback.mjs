@@ -309,8 +309,10 @@ test("the buffer engine starts every stem at one clock time and stops them on pa
   const engine = new BufferEngine(context, [{ duration: 200 }, { duration: 200 }], ["vocals", "drums"]);
   engine.pause();  // paused before play: nothing to stop
   engine.play(12);
-  assert.deepEqual(started.map(({ source, when, offset }) => [source.output, when, offset]), [["vocals", 5, 12], ["drums", 5, 12]]);
-  context.currentTime = 8;
+  // started 30 ms ahead, so they sound when the engine says (a start in the past is not caught up)
+  assert.deepEqual(started.map(({ source, when, offset }) => [source.output, when, offset]), [["vocals", 5.03, 12], ["drums", 5.03, 12]]);
+  assert.equal(engine.positionAt(5.01), 12);  // before they sound: still at the start
+  context.currentTime = 8.03;
   assert.equal(engine.pause(), 15);
   assert.ok(started.every(({ source }) => source.stopped));
   context.currentTime = 20;
@@ -318,7 +320,7 @@ test("the buffer engine starts every stem at one clock time and stops them on pa
   engine.seek(30);
   assert.equal(started.length, 2);  // a paused seek starts nothing
   engine.play(30);
-  assert.deepEqual(started.slice(2).map(({ when, offset }) => [when, offset]), [[20, 30], [20, 30]]);
+  assert.deepEqual(started.slice(2).map(({ when, offset }) => [when, offset]), [[20.03, 30], [20.03, 30]]);
 });
 
 test("the stretch position is what is heard, not the worklet's reported input time", () => {
@@ -401,9 +403,9 @@ test("with an exact engine, 100 % plays it and other speeds the stretch engine, 
   await transport.play();
   await transport.setExact(new BufferEngine(clock, [{ duration: 30 }], ["out"]));
   assert.equal(transport.engine, transport.exact);
-  assert.deepEqual(started, [[0, 2]]);
-  clock.currentTime = 1;
-  assert.equal(transport.songTimeAt(1), 3);
+  assert.deepEqual(started, [[0.03, 2]]);
+  clock.currentTime = 1.03;
+  assert.equal(transport.songTimeAt(1.03), 3);
   await transport.setPlaybackRate(0.5);  // slower: stretched, from where the exact engine was
   assert.equal(transport.engine, transport.stretch);
   assert.equal(transport.stretch.nodes[0].schedules.at(-1).input, 3);
@@ -656,7 +658,7 @@ test("the buffer engine loops its sources between the loop's ends", () => {
   engine.loop = { start: 10, end: 12 };
   engine.play(11);
   assert.deepEqual([sources[0].loop, sources[0].loopStart, sources[0].loopEnd], [true, 10, 12]);
-  context.currentTime = 3.5;  // 11 + 3.5 in a 2 s loop: 10.5
+  context.currentTime = 3.53;  // started 0.03 s ahead: 11 + 3.5 in a 2 s loop: 10.5
   assert.equal(engine.position, 10.5);
 });
 

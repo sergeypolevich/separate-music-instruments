@@ -130,6 +130,72 @@ export function wavSamples(bytes) {
   return samples;
 }
 
+// One gain for the whole take (version 31): the stem's level over the take's where the take is heard (50 ms windows
+// above -54 dBFS), so a raw microphone is as loud as the mastered song. Never lowered, at most +30 dB.
+export function matchGain(take, stem, rate) {
+  const size = Math.max(1, Math.round(0.05 * rate));
+  let ours = 0, theirs = 0;
+  for (let at = 0; at + size <= take.length; at += size) {
+    let a = 0, b = 0;
+    for (let i = at; i < at + size; i++) {
+      a += take[i] * take[i];
+      b += (stem[i] || 0) * (stem[i] || 0);
+    }
+    if (a / size < 0.002 ** 2) continue;
+    ours += a;
+    theirs += b;
+  }
+  return ours && theirs ? Math.min(31.6, Math.max(1, Math.sqrt(theirs / ours))) : 1;
+}
+
+// The take as heard (version 31): raised by `gain`, through the compressor when it is on (threshold -24 dB, ratio 4,
+// attack 10 ms, release 200 ms, +10 dB make-up), then a limiter at -1 dBFS. Computed on the recorded sound, which is
+// known ahead, so neither moves it in time (a live DynamicsCompressorNode delays its output by about 6 ms).
+export function processTake(samples, rate, gain, compress) {
+  const out = new Float32Array(samples.length);
+  const attack = Math.exp(-1 / (0.01 * rate)), release = Math.exp(-1 / (0.2 * rate));
+  const threshold = 10 ** (-24 / 20), makeup = 10 ** (10 / 20);
+  let level = 0;
+  for (let i = 0; i < samples.length; i++) {
+    let value = samples[i] * gain;
+    if (compress) {
+      const size = Math.abs(value);
+      level = size > level ? attack * level + (1 - attack) * size : release * level + (1 - release) * size;
+      value *= (level > threshold ? (threshold * (level / threshold) ** 0.25) / level : 1) * makeup;
+    }
+    out[i] = value;
+  }
+  return limit(out, rate);
+}
+
+// A look-ahead limiter: the gain each sample needs to stay under the ceiling, the least of it within 5 ms either side,
+// averaged over 5 ms (so it falls before a peak and never rises above what the peak needs), rising back over 100 ms.
+export function limit(samples, rate, ceilingDb = -1) {
+  const ceiling = 10 ** (ceilingDb / 20), ahead = Math.max(1, Math.round(0.005 * rate)), n = samples.length;
+  const least = new Float32Array(n), queue = new Int32Array(n);
+  let head = 0, tail = 0;
+  const need = (i) => Math.min(1, ceiling / (Math.abs(samples[i]) || 1e-12));
+  for (let i = 0; i < n + ahead; i++) {  // the least need over [i - ahead, i + ahead], a monotonic queue
+    if (i < n) {
+      while (tail > head && need(queue[tail - 1]) >= need(i)) tail--;
+      queue[tail++] = i;
+    }
+    const at = i - ahead;
+    if (at < 0) continue;
+    while (queue[head] < at - ahead) head++;
+    least[at] = need(queue[head]);
+  }
+  const back = Math.exp(-1 / (0.1 * rate));
+  let sum = 0, gain = 1;
+  for (let i = 0; i < n; i++) {
+    sum += least[i] - (i >= ahead ? least[i - ahead] : 1);  // the mean of the last `ahead` values (1 before the start)
+    const target = Math.min(1, (sum + ahead) / ahead);
+    gain = target < gain ? target : back * gain + (1 - back) * target;
+    samples[i] *= gain;
+  }
+  return samples;
+}
+
 // The input and output a latency belongs to: another interface or headphones need their own measurement.
 export function latencyKey(input, output) {
   return `${input || "default"}>${output || "default"}`;
@@ -141,6 +207,8 @@ const TARGET = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="curren
 const ICONS = {
   record: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="6" fill="currentColor"/></svg>',
   latency: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 2h4M12 14l3-3"/><circle cx="12" cy="14" r="8"/></svg>',
+  // two arrows pressing a wave's height together
+  compressor: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 2v6M9 5l3 3 3-3M12 22v-6M9 19l3-3 3 3M3 12h18"/></svg>',
   save: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5"/></svg>',
 };
 const captureModules = new WeakMap();  // AudioContext → the worklet module, added once
@@ -209,7 +277,7 @@ async function deviceKey(input) {
 
 export async function project(ctx) {
   stylesheet(document.head, ctx.add);
-  const track = ctx.addTrack({ name: "practice", label: ctx.t("You") });  // under the chosen stem
+  const track = ctx.addTrack({ name: "practice", label: ctx.t("You"), max: 400 });  // under the chosen stem; up to 400 %
   track.place(-1);
   const lane = track.wave;
   lane.classList.add("practice-lane");
@@ -500,32 +568,61 @@ export async function project(ctx) {
 
   // The last take plays with the stems on their decoded engines (version 31): a run recorded at another speed is first
   // stretched to song time, so it keeps its pitch at every speed. Silent while recording; the row's M silences it.
-  let along = null, alongSamples = null, hearing = 0, heard = Promise.resolve();
+  let along = null, sound = null, hearing = 0, heard = Promise.resolve();  // sound: {song, gain, heard} of the last take
   const silence = ctx.audioContext.createGain();
   silence.connect(track.input);  // the row's volume, S, M and EQ, then the master
   function stopPlayer() {
     hearing++;
     if (along) along.stop();
     along = null;
-    alongSamples = null;
+    sound = null;
   }
   function hear() {
     stopPlayer();
-    const ticket = hearing, runs = lastRuns;
-    if (!runs.length) return;
+    const ticket = hearing, runs = lastRuns, index = stem;
+    if (!runs.length || index < 0) return;
     heard = (async () => {
       try {
         await ctx.precise();
-        const handle = await ctx.playAlong(runs, silence);
-        if (ticket !== hearing || !ctx.current) return handle && handle.stop();
-        along = handle;
-        alongSamples = handle && handle.samples;
+        const song = await ctx.songTake(runs);
+        const gain = matchGain(song, await ctx.stemSamples(index), ctx.audioContext.sampleRate);
+        if (ticket !== hearing || !ctx.current) return undefined;
+        sound = { song, gain };
+        ctx.log("take_level", { db: Math.round(200 * Math.log10(gain)) / 10, compressor: Boolean(data.compress) });
+        await play(ticket);
       } catch (error) {
         ctx.log("take_play_failed", { message: String((error && error.message) || error) }, "warning");
       }
       return undefined;
     })();
   }
+  // The take as heard now (its level, the compressor, the limiter) on the engines; the one before goes once it plays.
+  async function play(ticket) {
+    sound.heard = processTake(sound.song, ctx.audioContext.sampleRate, sound.gain, Boolean(data.compress));
+    const handle = await ctx.playAlong(sound.heard, silence);
+    if (ticket !== hearing || !ctx.current) return handle && handle.stop();
+    const before = along;
+    along = handle;
+    if (before) before.stop();
+    return undefined;
+  }
+
+  // The compressor (version 31): a button on the «You» row, off until pressed, kept with the project.
+  const squeeze = document.createElement("button");
+  squeeze.type = "button";
+  squeeze.className = "mixer-toggle practice-compressor";
+  squeeze.dataset.control = "compressor";
+  squeeze.innerHTML = ICONS.compressor;
+  squeeze.title = ctx.t("Compressor");
+  squeeze.setAttribute("aria-label", ctx.t("Compressor: {stem}", { stem: ctx.t("You") }));
+  squeeze.setAttribute("aria-pressed", String(Boolean(data.compress)));
+  ctx.addStemControl(track.index, squeeze);
+  ctx.on(squeeze, "click", () => {
+    data.compress = !data.compress;
+    squeeze.setAttribute("aria-pressed", String(data.compress));
+    ctx.saveData(data);
+    if (sound) heard = play(hearing);
+  });
 
   // Another latency moves the take shown: what was placed `lag` earlier goes where the new value puts it, also on disk.
   // shortcut: exact for a take recorded at 100 % speed (slower, it moves by the change in song seconds at that speed).
@@ -594,9 +691,10 @@ export async function project(ctx) {
     status.textContent = ctx.t("Saving…");
     try {
       await heard;  // the take on song time, stretched where it was recorded at another speed
-      const parts = alongSamples ? [{ from: 0, to: alongSamples.length / ctx.audioContext.sampleRate, samples: alongSamples }] : lastRuns;
-      const mix = await ctx.exportMix({ kind: "mix", track: track.index, parts, show: false });
-      const raw = await ctx.exportMix({ kind: "raw", track: track.index, parts, number: mix.number });
+      const whole = (samples) => [{ from: 0, to: samples.length / ctx.audioContext.sampleRate, samples }];
+      // the mix with the take as heard (its level, compressor, limiter); the raw take as recorded
+      const mix = await ctx.exportMix({ kind: "mix", track: track.index, parts: sound ? whole(sound.heard) : lastRuns, show: false });
+      const raw = await ctx.exportMix({ kind: "raw", track: track.index, parts: sound ? whole(sound.song) : lastRuns, number: mix.number });
       ctx.log("exported", { runs: lastRuns.length, number: mix.number });
       if (ctx.current) say(ctx.t("Saved in Music/Exports: {name}", { name: `${mix.name}, ${raw.name}` })
         .replace("Music/Exports", mix.folder || "Music/Exports"));  // the phone saves to Music/Audio Stems

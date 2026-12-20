@@ -40,7 +40,7 @@ The store card lists them, and `ctx` has the matching functions only when the ma
 | `playback` | Changes what is played | `ctx.range()`, `ctx.setRange(range)`, `ctx.dropLoop()` |
 | `analysis` | Runs an analysis on this computer | `ctx.beats()`, `ctx.analyze(kind, onProgress)`, `ctx.analysisState(kind)` |
 | `tone` | Plays its own sound | `ctx.audioContext`, to make a sound of its own (the tuner's tone) and play it straight to the speakers, not into the stems' mix |
-| `input` | Records from your audio input | `ctx.audioContext`, `ctx.precise()`, `ctx.songTimeAt(contextTime)`, `ctx.playAlong(runs, output)`, `ctx.exportMix(options)` |
+| `input` | Records from your audio input | `ctx.audioContext`, `ctx.precise()`, `ctx.songTimeAt(contextTime)`, `ctx.songTake(runs)`, `ctx.stemSamples(index)`, `ctx.playAlong(samples, output)`, `ctx.exportMix(options)` |
 
 No plugin code runs on the computer itself. Heavy work is a service of the app that a plugin asks for. Today that
 means the beats and chord detection. A new kind of analysis is added to the app (`audio_stems/analysis.py` and its
@@ -84,7 +84,7 @@ should be caught by the plugin and shown on its own button.
 | `setTitleNote(text)` | A few characters after the project's name (on a phone in its tab), like the chords' key; `""` takes it away. One note, the last plugin to set it wins |
 | `addLane(element)` | A row over the stems, exactly as wide as the waveforms (give it a height); hidden while all its elements are `hidden` |
 | `addStemControl(index, element)` | Before the S and M buttons of a stem row |
-| `addTrack({name, label, after})` | Version 24: a mixer row of its own right under stem `after`, with the stems' volume, S and M (one more mixer channel: its solo silences the stems, theirs silence it). Returns `{index, row, left, wave, input, place(stem), remove()}`: `left` is the row's left side (name, S, M, volume; a plugin may add its own line of buttons there), draw into `wave` (the waveform cell, on the stems' time scale `ctx.view`; the playhead layer lies over it, so give clickable elements `z-index: 3`), connect sound to `input` (an AudioNode: then the row's volume, a plugin effect and the master), `place(-1)` hides the row. Removed when the plugin stops |
+| `addTrack({name, label, after, max})` | Version 24: a mixer row of its own right under stem `after`, with the stems' volume (0 to `max` %, 200 unless given; version 31), S and M (one more mixer channel: its solo silences the stems, theirs silence it). Returns `{index, row, left, wave, input, place(stem), remove()}`: `left` is the row's left side (name, S, M, volume; a plugin may add its own line of buttons there), draw into `wave` (the waveform cell, on the stems' time scale `ctx.view`; the playhead layer lies over it, so give clickable elements `z-index: 3`), connect sound to `input` (an AudioNode: then the row's volume, a plugin effect and the master), `place(-1)` hides the row. Removed when the plugin stops |
 | `tracks`, `onTrack(callback)` | The plugins' tracks so far (`[{index, name, label}]`) and each one added later; `index` works with `addStemControl` and `setEffect` (the equalizer puts its button there) |
 | `on(target, type, callback, options)` | `addEventListener`, guarded and removed when the plugin stops |
 | `detailedWaveforms()` | Redraws the waveforms from 8192 peaks (for zooming in) |
@@ -104,11 +104,13 @@ With `input`: the plugin opens the input itself (`getUserMedia`, the browser ask
 `precise()` makes the stems play from their decoded audio on that context's clock (as they are at 100 %, through the
 stretch engine at other speeds) until the plugin stops, and resolves `true` when ready; then `songTimeAt(time)` gives the
 song second heard at an AudioContext time (`null` while paused, before the last seek or while the stems stream).
-`playAlong(runs, output)` (version 31) plays recorded sound with the stems on their decoded engines, so it follows every
-seek, loop and speed and keeps its pitch: `runs` is `[{from, to, samples, rate}]` (song seconds, a mono Float32Array, its
-sample rate); a run whose samples last longer or shorter than its song seconds (recorded at another speed) is stretched
-to them first. Its sound goes into `output` (an AudioNode). It resolves `{samples, stop()}`: the sound on song time at
-100 % from 0:00, and the way to stop it; `null` if the project changed meanwhile.
+Version 31, after `precise()`: `songTake(runs)` puts recorded runs on the song's time, one mono Float32Array at
+`ctx.audioContext`'s rate from 0:00 at 100 %; `runs` is `[{from, to, samples, rate}]` (song seconds, a mono Float32Array,
+its sample rate), and a run whose samples last longer or shorter than its song seconds (recorded at another speed) is
+stretched to them with its pitch kept. `stemSamples(index)` gives a stem the same way (its channels averaged).
+`playAlong(samples, output)` plays such a sound with the stems on their decoded engines, so it follows every seek, loop
+and speed and keeps its pitch; its sound goes into `output` (an AudioNode). It resolves `{stop()}`, or `null` if the
+project changed meanwhile.
 `exportMix({kind, track, parts, number, show})` (version 26) renders without playing, at 100 % speed from 0:00 to the
 song's end, and keeps the result as 16-bit FLAC in `Music/Exports/` (unless `show` is `false`, the folder opens with the
 file selected, on the computer running the app); it resolves `{name, number}` of the file. `parts` (`[{from, to,

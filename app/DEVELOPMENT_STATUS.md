@@ -764,3 +764,12 @@ and links (`android/youtube`, left out with `-Pyoutube=false`), the plugin store
   fractions of a pixel while the view follows the playhead, so each column covered other milliseconds every frame and
   its peak jumped. `columnGrid` puts them on a grid fixed in song time and draws them where they fall; still 2 px.
   Tests: node 21 passed (the same peaks for a view moved by 0.37 of a column), the drawing browser tests 4 passed.
+- **Step 3, the take as loud as the song:** one gain for the whole take, the chosen stem's level over the take's where
+  the take is heard (never lowered, at most +30 dB); a look-ahead limiter at -1 dBFS; a compressor button on «You» (off
+  until pressed, kept with the project); «You» goes to 400 %. All three are computed on the recorded sound, so nothing
+  moves in time (a DynamicsCompressorNode delays by about 6 ms). The mix export uses the take as heard, the raw one as
+  recorded. Found on the way, both real: the exact engine started its sources at the present clock time, which the
+  audio thread had already passed, so they sounded 3-12 ms late by turns (now 30 ms ahead); and a take prepared before
+  the media elements knew the song's length got 0 frames and stayed silent (the decoded length is used now).
+  Tests: node 65 passed (level, limiter, compressor, engine start), `test_plugins_browser.py` + `test_web.py` 14 passed
+  and 1 updated (the 200 % check), the in-time test 12 of 12 after the fixes (a take four times quieter is heard as loud).

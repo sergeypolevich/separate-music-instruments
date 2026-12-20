@@ -559,11 +559,25 @@ def test_practice_records_the_input_under_the_chosen_stem(tmp_path):
             page.locator('[data-action="practice-record"]').click()  # a new take: the lane starts empty
             page.wait_for_function(YOU_BARS + " === 0")
             page.locator('[data-action="practice-record"]').click()
+            # Version 31: «You» goes up to 400 % (the stems to 200 %); its compressor is off until pressed, then kept.
+            you = page.locator('[data-track="practice"]')
+            assert you.locator('[data-control="gain"]').get_attribute("max") == "400"
+            assert page.locator('.mixer-row[data-stem="bass"] [data-control="gain"]').get_attribute("max") == "200"
+            you.locator('[data-control="gain"]').fill("350")
+            assert page.evaluate("activeMixer.gainNodes[activeMixer.gainNodes.length - 1].gain.value") == 3.5
+            assert you.locator('[data-control="compressor"]').get_attribute("aria-pressed") == "false"
+            you.locator('[data-control="compressor"]').click()
+            for _ in range(50):  # kept with the project
+                if state["data"].get("practice", {}).get("compress"):
+                    break
+                page.wait_for_timeout(100)
+            assert state["data"]["practice"]["compress"] is True
 
             page.reload(wait_until="load")  # the stem stays chosen for this project
             page.locator(".project-tab").first.click()
             page.locator(".practice-lane").wait_for()
             assert page.locator(".practice-target").nth(2).get_attribute("aria-pressed") == "true"
+            assert page.locator('[data-track="practice"] [data-control="compressor"]').get_attribute("aria-pressed") == "true"
             page.locator('a[data-screen="settings"]').click()
             assert page.locator('[data-setting="input"] option').count() >= 1
             assert page.locator('[data-setting="tolerance"]').count() == 0  # the score's tolerance, left out
@@ -938,8 +952,8 @@ OUTPUT_TAP = """
 """
 
 
-def _stem_as_take(stem_wav, start, song_from, song_to):
-    """The stem's left channel from song second `song_from` to `song_to` as a mono WAV take, and its length."""
+def _stem_as_take(stem_wav, start, song_from, song_to, scale=1.0):
+    """The stem's left channel from song second `song_from` to `song_to` as a mono WAV take (times `scale`), and its length."""
     with wave.open(io.BytesIO(stem_wav)) as source:
         rate = source.getframerate()
         data = np.frombuffer(source.readframes(source.getnframes()), dtype="<i2").reshape(-1, 2)[:, 0]
@@ -949,7 +963,7 @@ def _stem_as_take(stem_wav, start, song_from, song_to):
         take.setnchannels(1)
         take.setsampwidth(2)
         take.setframerate(rate)
-        take.writeframes(part.tobytes())
+        take.writeframes((part * scale).astype("<i2").tobytes())
     return out.getvalue(), len(part) / rate
 
 
@@ -970,10 +984,10 @@ def test_practice_plays_the_last_take_in_time(start):
     """Version 24: a take that is the stem itself, heard back through «You», lines up with the stem to the sample
     (the output recorded once with only the stem, once with only the take, both mapped to song time), also when the
     music starts later in the files (start_seconds). Version 26: it plays like a stem, with no button to press, and
-    while recording is on it is neither heard nor drawn."""
+    while recording is on it is neither heard nor drawn. Version 31: recorded four times quieter, it is heard as loud."""
     sync_playwright = pytest.importorskip("playwright.sync_api").sync_playwright
     stem = _plucks_wav()
-    take, length = _stem_as_take(stem, start, 0.5, 4.5)
+    take, length = _stem_as_take(stem, start, 0.5, 4.5, 0.25)  # version 31: raised to the stem's level
     state = {"installed": {"practice": {"enabled": True}}, "start_seconds": start, "requests": [],
              "data": {"practice": {"stem": "bass", "takes": [{"stem": "bass", "at": "2026-11-18T00:00:00Z", "runs": [{"file": "take-1-0.wav", "from": 0.5, "to": 0.5 + length}]}]}},
              "files": {"take-1-0.wav": take}, "chords": {"status": "none", "progress": 0, "error": None, "result": None}}
@@ -989,6 +1003,7 @@ def test_practice_plays_the_last_take_in_time(start):
             page.locator(".project-tab").first.click()
             page.wait_for_function("document.querySelector('.practice-exports') && !document.querySelector('.practice-exports').hidden")
             page.wait_for_function("activeTransport.stretching")
+            page.wait_for_function("activeTransport.exact && activeTransport.exact.buffers.length === 5")  # the take is ready
             mute_you = page.locator('[data-track="practice"] [data-control="mute"]')
             mute_bass = page.locator('.mixer-row[data-stem="bass"] [data-control="mute"]')
             others = page.locator('.mixer-row[data-stem]:not([data-stem="bass"]) [data-control="mute"]')

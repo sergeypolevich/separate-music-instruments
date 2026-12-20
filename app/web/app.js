@@ -1544,7 +1544,7 @@ async function setupProjectPlayback(assets, setupId, startOffset = 0, project = 
     });
 
     // A mixer row's left side: the name, S and M, the volume (0-200 %, 100 in the middle); for the stems and the plugins' tracks.
-    const mixerLeft = (index, label, icon) => {
+    const mixerLeft = (index, label, icon, max = 200) => {
       const left = document.createElement("div");
       left.className = "mixer-left";
       const name = document.createElement("span");
@@ -1584,17 +1584,17 @@ async function setupProjectPlayback(assets, setupId, startOffset = 0, project = 
       const gain = document.createElement("input");
       gain.type = "range";
       gain.min = "0";
-      gain.max = "200";
+      gain.max = String(max);
       gain.step = "1";
       gain.value = "100";
-      // Filled part of the custom track, as a share of the 0-200 % range.
-      const showFill = () => gain.style.setProperty("--fill", `${Number(gain.value) / 2}%`);
+      // Filled part of the custom track, as a share of its range (0-200 %, the practice take 0-400 %).
+      const showFill = () => gain.style.setProperty("--fill", `${(Number(gain.value) / max) * 100}%`);
       showFill();
       gain.dataset.control = "gain";
       gain.tabIndex = -1; // volume is mouse-only; arrow keys belong to the global hotkeys
       gain.setAttribute("aria-label", t("{stem} volume", { stem: label }));
       gain.addEventListener("input", () => {
-        const percent = snapFaderPercent(Number(gain.value));
+        const percent = snapFaderPercent(Number(gain.value), max);
         gain.value = String(percent);
         showFill();
         mixer.setGain(index, percent / 100);
@@ -2174,15 +2174,15 @@ async function setupProjectPlayback(assets, setupId, startOffset = 0, project = 
     const trackListeners = new Set();
     // A plugin's track (version 24): a mixer row under stem `after` with the stems' controls; its sound goes into
     // `input`, then its volume, S and M, a plugin's effect (EQ) and the master. Hotkeys select stems only.
-    const addTrack = ({ name, label, after = stems.length - 1 }) => {
+    const addTrack = ({ name, label, after = stems.length - 1, max = 200 }) => {
       const gain = audioContext.createGain();
       gain.connect(masterGain);
       effects.push(null);
-      const index = mixer.add(gain);
+      const index = mixer.add(gain, max / 100);
       const row = document.createElement("div");
       row.className = "mixer-row plugin-track";
       row.dataset.track = name;
-      const { left } = mixerLeft(index, label, null);
+      const { left } = mixerLeft(index, label, null, max);
       const wave = document.createElement("div");
       wave.className = "mixer-waveform";
       row.append(left, wave);
@@ -2300,19 +2300,34 @@ async function setupProjectPlayback(assets, setupId, startOffset = 0, project = 
           speedWrap.dataset.engine = transport.stretching ? "stretch" : "stream";
         },
         songTimeAt: (time) => transport.songTimeAt(time),
-        // A take's runs on the song's time, played by the decoded engines with the stems: {samples (song time at
-        // 100 %), stop()}; null when the project changed meanwhile.
-        playAlong: async (runs, output) => {
-          const rate = audioContext.sampleRate, frames = Math.ceil(transport.mediaDuration * rate);
+        // A take's runs as one sound on the song's time at 100 % from 0:00, at the AudioContext's rate.
+        songTake: async (runs) => {
+          // the decoded stems' length: the media elements may not know theirs yet
+          const rate = audioContext.sampleRate, frames = (await exactLoading)[0].length;
           const samples = await songTake(runs, rate, frames, startOffset, stretchOffline);
+          return samples.subarray(Math.min(frames, Math.round(startOffset * rate)));
+        },
+        // A stem as one mono sound on the song's time from 0:00 (the decoded copy of precise()).
+        stemSamples: async (index) => {
+          const buffer = (await exactLoading)[index], rate = buffer.sampleRate, from = Math.round(startOffset * rate);
+          const out = new Float32Array(Math.max(0, buffer.length - from));
+          for (let c = 0; c < buffer.numberOfChannels; c++) {
+            const channel = buffer.getChannelData(c);
+            for (let i = 0; i < out.length; i++) out[i] += channel[from + i] / buffer.numberOfChannels;
+          }
+          return out;
+        },
+        // A sound on the song's time from 0:00 played by the decoded engines with the stems: {stop()}; null when the
+        // project changed meanwhile.
+        playAlong: async (samples, output) => {
           if (setupId !== playbackSetupId) return null;
-          const buffer = audioContext.createBuffer(1, frames, rate);
-          buffer.copyToChannel(samples, 0);
+          const rate = audioContext.sampleRate, frames = (await exactLoading)[0].length;
+          const buffer = audioContext.createBuffer(1, frames, rate), at = Math.round(startOffset * rate);
+          buffer.copyToChannel(samples.subarray(0, Math.max(0, frames - at)), 0, at);
           const entry = { buffer, output, handles: new Map() };
           along.add(entry);
           await attachAlong(entry);
           return {
-            samples: samples.subarray(Math.min(frames, Math.round(startOffset * rate))),
             stop: () => {
               along.delete(entry);
               entry.handles.forEach((handle, engine) => engine.remove(handle));
@@ -3056,7 +3071,9 @@ function pluginContext(id, permissions, host) {
         return host.precise();
       },
       songTimeAt: (time) => host.songTimeAt(time),
-      playAlong: (runs, output) => host.playAlong(runs, output),
+      songTake: (runs) => host.songTake(runs),
+      stemSamples: (index) => host.stemSamples(index),
+      playAlong: (samples, output) => host.playAlong(samples, output),
       // the mix or the plugin's track alone as heard, saved as FLAC in Music/Exports/ (version 26): its file name
       exportMix: (options) => host.exportMix(options),
     });

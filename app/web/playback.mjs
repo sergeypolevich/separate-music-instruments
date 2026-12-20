@@ -11,11 +11,13 @@ export class MixerSession {
     this.gains = gainNodes.map(() => 1);
     this.mutes = gainNodes.map(() => false);
     this.solos = gainNodes.map(() => false);
+    this.limits = gainNodes.map(() => 2);  // the highest gain of each track: 200 %, the practice take 400 %
     this.apply();
   }
 
-  add(node) {  // a plugin's track (the practice take): one more channel under the same solo and mute
+  add(node, limit = 2) {  // a plugin's track (the practice take): one more channel under the same solo and mute
     this.gainNodes.push(node);
+    this.limits.push(limit);
     this.gains.push(1);
     this.mutes.push(false);
     this.solos.push(false);
@@ -26,7 +28,7 @@ export class MixerSession {
   setGain(index, gain) {
     this.assertIndex(index);
     const value = Number(gain);
-    this.gains[index] = Number.isFinite(value) ? Math.min(2, Math.max(0, value)) : 0;
+    this.gains[index] = Number.isFinite(value) ? Math.min(this.limits[index], Math.max(0, value)) : 0;
     this.apply();
   }
 
@@ -87,10 +89,10 @@ export function wavFile(channels, rate, gain = 1) {
   return bytes;
 }
 
-export function snapFaderPercent(percent) {
+export function snapFaderPercent(percent, max = 200) {
   const value = Number(percent);
   if (!Number.isFinite(value)) return 0;
-  const clamped = Math.min(200, Math.max(0, value));
+  const clamped = Math.min(max, Math.max(0, value));
   return clamped >= 95 && clamped <= 105 ? 100 : clamped;
 }
 
@@ -509,6 +511,11 @@ export function snapLoop(from, to, beats) {
   return { start: beats[first], end: beats[last] };
 }
 
+// A source started at the AudioContext's present time sounds late: the audio thread has already moved on by one to
+// four 128-frame blocks when start() arrives, and a past start time is not caught up. Started this much ahead, it
+// sounds exactly where `segment` says (version 31: the practice take was placed 3-12 ms off by turns).
+const START_LEAD = 0.03;
+
 // The decoded stems as plain buffer sources started at one AudioContext time: what a page over plain http
 // can do (no AudioWorklet there, so no stretch). 100 % only; same interface as StretchEngine.
 export class BufferEngine {
@@ -540,7 +547,7 @@ export class BufferEngine {
     this.paused = input;
     if (!this.playing) return;
     this.stopSources();
-    const when = this.context.currentTime;
+    const when = this.context.currentTime + START_LEAD;
     this.segment = { input, output: when };
     this.sources = this.buffers.map((buffer, index) => this.start(buffer, this.outputs[index], when, input));
   }
@@ -563,8 +570,8 @@ export class BufferEngine {
     this.buffers.push(buffer);
     this.outputs.push(output);
     if (this.playing) {
-      const now = this.context.currentTime;
-      this.sources.push(this.start(buffer, output, now, this.positionAt(now)));
+      const when = this.context.currentTime + START_LEAD;
+      this.sources.push(this.start(buffer, output, when, this.positionAt(when)));
     }
     return buffer;
   }
