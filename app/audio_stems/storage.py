@@ -574,6 +574,25 @@ class LocalMediaStorage:
             raise AdapterError("The export could not be saved", FailureCategory.TRANSIENT) from exc
         return target, number
 
+    def save_set_file(self, text: str, name: str) -> Path:
+        """A set of songs to share (version 31) in Exports/: «<name>.audiostems», then «<name> 2.audiostems»…;
+        a file already there is never overwritten."""
+        base = safe_filename(name)
+        number = 1
+        while (target := self.exports_root / f"{base if number == 1 else f'{base} {number}'}.audiostems").exists():
+            number += 1
+        partial = target.with_name(target.name + ".part")
+        try:
+            self.exports_root.mkdir(parents=True, exist_ok=True)
+            partial.write_text(text, encoding="utf-8")
+            os.replace(partial, target)
+        except OSError as exc:
+            partial.unlink(missing_ok=True)
+            if is_disk_full(exc):
+                raise disk_full_error() from exc
+            raise AdapterError("The set could not be saved", FailureCategory.TRANSIENT) from exc
+        return target
+
     def clean_unused(self, keys_in_use: set[str]) -> int:
         """Delete files no project uses and all temporary output, then empty folders; return bytes freed.
         Callers must make sure no job is running (its unfinished files are not assets yet)."""

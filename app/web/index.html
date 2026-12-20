@@ -204,6 +204,7 @@
       <form method="dialog" class="confirm-card">
         <h2 id="confirm-title"></h2>
         <p id="confirm-description"></p>
+        <label id="confirm-option" class="confirm-option" hidden><input type="checkbox" checked><span></span></label>
         <div class="confirm-actions">
           <button id="confirm-cancel" class="quiet-button" value="cancel">Cancel</button>
           <button id="confirm-action" class="danger-action" type="button"></button>
@@ -211,5 +212,18 @@
         <p id="confirm-error" class="detail-error" role="alert" hidden></p>
       </form>
     </dialog>
+    <dialog id="set-files-dialog" class="confirm-dialog" aria-labelledby="set-files-title">
+      <form method="dialog" class="confirm-card">
+        <h2 id="set-files-title">Choose your own files</h2>
+        <p>These songs were the sender’s own files. Choose the same files on this device to add them to the set.</p>
+        <p id="set-files-failed" class="detail-error" hidden></p>
+        <div id="set-files-list" class="set-files"></div>
+        <div class="confirm-actions">
+          <button class="primary-button" value="done">Done</button>
+        </div>
+      </form>
+    </dialog>
+    <input id="set-file-input" type="file" accept=".audiostems" hidden>
+    <input id="set-audio-input" type="file" hidden accept="audio/*,.mp3,.wav,.flac,.m4a,.mp4,.aac,.ogg,.opus,.webm,.aiff,.aif,.wma">
   </body>
 </html>

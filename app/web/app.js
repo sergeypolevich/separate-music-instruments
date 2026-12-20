@@ -1088,7 +1088,9 @@ function renderSets() {
     field.select();
   };
   action(t("New set"), (button) => nameField(button, "", createSet));
+  action(t("Open a set file"), () => document.querySelector("#set-file-input").click());
   if (set) {
+    action(t("Share the set"), () => shareSet(set));
     action(t("Rename the set"), () => nameField(setsPopover.querySelector('.sets-item[aria-current="true"]'), set.name, (text) => renameSet(set, text)));
     action(t("Delete the set"), () => askConfirm({
       title: t("Delete the set?"),
@@ -1157,6 +1159,169 @@ function saveSetSongs(set, projectIds) {
   renderProjects(libraryProjects);
   return putSetSongs(set);
 }
+
+// Sharing (version 31): a .audiostems file with the songs' names, YouTube links and file fingerprints and, if wanted,
+// the user's changes (data of the plugins that keep no files: chords, trim, EQ); never audio. The desktop keeps it in
+// Music/Exports and shows it, a phone hands it to its «Share».
+const sharedWork = () => pluginList.filter((plugin) => plugin.installed && !plugin.storage_mb).map((plugin) => plugin.id);
+const pluginDataPath = (projectId, plugin) => `/api/v1/projects/${encodeURIComponent(projectId)}/plugins/${encodeURIComponent(plugin)}`;
+
+async function shareSet(set) {
+  closeSets();
+  const { setFile, songEntry } = await import("./sets.mjs");
+  await askConfirm({
+    title: t("Share the set “{name}”?", { name: set.name }),
+    text: t("A small file for someone else with Audio Stems: the songs’ names and YouTube links, no audio. Songs from YouTube download there; your own files they choose themselves."),
+    option: t("With my changes: edited chords, trim and EQ"),
+    action: t("Share"),
+    danger: false,
+    run: async () => {
+      const plugins = document.querySelector("#confirm-option input").checked ? sharedWork() : [];
+      const byId = new Map(libraryProjects.map((project) => [project.project_id, project]));
+      const songs = [];
+      for (const project of set.project_ids.map((id) => byId.get(id)).filter(Boolean)) {
+        const work = {};
+        for (const plugin of plugins) {
+          const data = (await requestJson(pluginDataPath(project.project_id, plugin)).catch(() => ({}))).data;
+          if (data && Object.keys(data).length) work[plugin] = data;
+        }
+        songs.push(songEntry(project, work));
+      }
+      await requestJson(`/api/v1/sets/${encodeURIComponent(set.set_id)}/file`, { method: "POST", body: JSON.stringify(setFile(set.name, songs)) });
+    },
+  });
+}
+
+// Opening a received set: a new set of the library's songs that match (the same video, file or search); a YouTube
+// song not found is queued, an own file not found is chosen by hand (and checked by its fingerprint). The file's
+// changes go into the songs; changes of the user's own are replaced only after a question.
+async function openSetFile(file) {
+  closeSets();
+  const { readSetFile, findSong } = await import("./sets.mjs");
+  let shared;
+  try {
+    shared = readSetFile(await file.text());
+  } catch (error) {
+    askConfirm({ title: t("The set could not be opened"), danger: false, action: t("OK"),
+      text: error.code === "newer" ? t("It was saved by a newer version of Audio Stems: update the app to open it.")
+        : t("This file is not a set of songs from Audio Stems.") });
+    return;
+  }
+  const before = await requestJson("/api/v1/projects");
+  const found = shared.songs.map((song) => findSong(song, before));
+  const existed = new Set(found.filter(Boolean).map((project) => project.project_id));
+  const queued = shared.songs.map((song, index) => (!found[index] && !song.file ? index : -1)).filter((index) => index >= 0);
+  let failed = 0;
+  for (let start = 0; start < queued.length; start += 25) {  // the server's default batch limit
+    const part = queued.slice(start, start + 25);
+    const inputs = part.map((index) => shared.songs[index].youtube || shared.songs[index].query);
+    try {
+      const created = await requestJson("/api/v1/batches", { method: "POST", body: JSON.stringify(selectedModel ? { inputs, model_name: selectedModel } : { inputs }) });
+      const now = await requestJson("/api/v1/projects");
+      part.forEach((index, k) => { found[index] = now.find((project) => project.job_id === created.job_ids[k]) || null; });
+    } catch (_error) {
+      failed += part.length;  // e.g. a build without YouTube
+    }
+  }
+  const set = await requestJson("/api/v1/sets", { method: "POST", body: JSON.stringify({ name: shared.name }) });
+  const order = () => [...new Set(found.filter(Boolean).map((project) => project.project_id))];
+  set.project_ids = order();
+  await requestJson(`/api/v1/sets/${encodeURIComponent(set.set_id)}/songs`, { method: "PUT", body: JSON.stringify({ project_ids: set.project_ids }) });
+  const usable = new Set(sharedWork());
+  const put = (write) => requestJson(pluginDataPath(write.project, write.plugin), { method: "PUT", body: JSON.stringify({ data: write.data }) }).catch(() => {});
+  const writes = [];
+  const conflicts = [];
+  for (const [index, song] of shared.songs.entries()) {
+    const project = found[index]?.project_id;
+    for (const [plugin, data] of Object.entries(song.work)) {
+      if (!project || !usable.has(plugin)) continue;
+      const mine = existed.has(project) ? (await requestJson(pluginDataPath(project, plugin)).catch(() => ({}))).data : null;
+      const differs = mine && Object.keys(mine).length && JSON.stringify(mine) !== JSON.stringify(data);
+      (differs ? conflicts : writes).push({ project, plugin, data });
+    }
+  }
+  await Promise.all(writes.map(put));
+  songSets.push(set);
+  await loadProjects();
+  chooseSet(set.set_id);
+  const songsWithChanges = new Set(conflicts.map((write) => write.project)).size;
+  if (songsWithChanges && await askConfirm({
+    title: t("Replace your changes?"),
+    text: tn(songsWithChanges, "{count} song of the set already has your own changes. Replace them with the ones from the file?",
+      "{count} songs of the set already have your own changes. Replace them with the ones from the file?"),
+    action: t("Replace"), cancel: t("Keep mine"), danger: false,
+  })) await Promise.all(conflicts.map(put));
+  if ([...writes, ...conflicts].some((write) => write.project === selectedProjectId)) openProject(selectedProjectId);
+  const missing = shared.songs.map((song, index) => ({ song, index })).filter(({ song, index }) => !found[index] && song.file);
+  if (!missing.length && !failed) return;
+  const failedLine = document.querySelector("#set-files-failed");
+  failedLine.hidden = !failed;
+  failedLine.textContent = tn(failed, "{count} song from YouTube could not be added.", "{count} songs from YouTube could not be added.");
+  document.querySelector("#set-files-list").replaceChildren(...missing.map(({ song, index }) => {
+    const row = document.createElement("div");
+    row.className = "set-file";
+    const title = document.createElement("span");
+    title.className = "set-file-title";
+    title.textContent = song.name || song.title;
+    const name = document.createElement("span");
+    name.className = "set-file-name";
+    name.textContent = song.file.name;
+    const state = document.createElement("p");
+    state.className = "set-file-state";
+    const choose = document.createElement("button");
+    choose.type = "button";
+    choose.className = "quiet-button";
+    choose.textContent = t("Choose the file");
+    choose.addEventListener("click", () => {
+      const input = document.querySelector("#set-audio-input");
+      input.onchange = async () => {
+        const [picked] = input.files;
+        input.value = "";
+        if (!picked) return;
+        choose.disabled = true;
+        state.classList.remove("detail-error");
+        try {
+          if (song.file.hash) {  // the same recording, by the first 16 hex digits of its SHA-256 (as the server names it)
+            const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", await picked.arrayBuffer()));
+            const hash = [...digest.slice(0, 8)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+            if (hash !== song.file.hash) throw new Error(t("This is another recording: the set expects “{name}”.", { name: song.file.name }));
+          }
+          state.textContent = t("Uploading “{name}”…", { name: picked.name });
+          const query = selectedModel ? `?model_name=${encodeURIComponent(selectedModel)}` : "";
+          const response = await fetch(`/api/v1/uploads${query}`, { method: "POST", headers: { "X-Filename": encodeURIComponent(picked.name) }, body: picked });
+          const body = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(tServer(body.error?.message) || t("could not upload"));
+          found[index] = (await requestJson("/api/v1/projects")).find((project) => project.job_id === body.job_ids[0]) || null;
+          if (found[index]) {
+            await Promise.all(Object.entries(song.work).filter(([plugin]) => usable.has(plugin))
+              .map(([plugin, data]) => put({ project: found[index].project_id, plugin, data })));
+            await loadProjects();  // first: the set keeps only songs the page knows
+            await saveSetSongs(set, order());
+          }
+          state.textContent = t("Added");
+          choose.remove();
+        } catch (error) {
+          state.textContent = error.message;
+          state.classList.add("detail-error");
+          choose.disabled = false;
+        }
+      };
+      input.click();
+    });
+    row.append(title, choose, name, state);
+    return row;
+  }));
+  document.querySelector("#set-files-dialog").showModal();
+}
+
+document.querySelector("#set-file-input").addEventListener("change", (event) => {
+  const [file] = event.target.files;
+  event.target.value = "";
+  if (file) openSetFile(file).catch((error) => {
+    detailError.textContent = error.message;
+    detailError.hidden = false;
+  });
+});
 
 function openSets() {
   renderSets();
@@ -2793,10 +2958,15 @@ function formatBytes(bytes) {
 // The app's own confirmation (not window.confirm): resolves true when the action's button is pressed, false on
 // «Cancel» or Esc. With run, the dialog stays open while it works and shows its error.
 let confirmPending = null;
-function askConfirm({ title, text, action, cancel = t("Cancel"), danger = true, run = null }) {
+function askConfirm({ title, text, action, cancel = t("Cancel"), danger = true, run = null, option = null }) {
   confirmPending?.resolve(false);
   document.querySelector("#confirm-title").textContent = title;
   document.querySelector("#confirm-description").textContent = text;
+  // option: a checkbox under the text, checked at first; run reads it (#confirm-option input)
+  const optionLabel = document.querySelector("#confirm-option");
+  optionLabel.hidden = !option;
+  optionLabel.lastElementChild.textContent = option || "";
+  optionLabel.firstElementChild.checked = true;
   document.querySelector("#confirm-cancel").textContent = cancel;
   confirmButton.textContent = action;
   confirmButton.className = danger ? "danger-action" : "primary-button";

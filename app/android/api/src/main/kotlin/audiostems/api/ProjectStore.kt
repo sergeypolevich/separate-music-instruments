@@ -44,9 +44,11 @@ class ProjectStore(val root: File) {
         val id = UUID.randomUUID().toString()
         val extension = name.substringAfterLast('.', "").lowercase().takeIf { it.matches(Regex("[a-z0-9]{1,5}")) } ?: "audio"
         val dir = File(root, id).apply { mkdirs() }
-        content.use { input -> File(dir, "source.$extension").outputStream().use { input.copyTo(it) } }
+        // named by its content as on the desktop (the first 16 hex digits of its SHA-256), so a shared set finds it
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        java.security.DigestInputStream(content, digest).use { input -> File(dir, "source.$extension").outputStream().use { input.copyTo(it) } }
         val size = File(dir, "source.$extension").length()
-        val value = "0000000000000000.$extension/$name"
+        val value = "${digest.digest().joinToString("") { "%02x".format(it) }.take(16)}.$extension/$name"
         val project = JSONObject()
             .put("project_id", id).put("batch_id", UUID.randomUUID().toString())
             .put("input_type", "local_file").put("input_value", value).put("source_id", JSONObject.NULL)

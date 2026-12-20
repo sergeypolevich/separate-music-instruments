@@ -16,6 +16,10 @@ each step took and what failed; no audio, no song titles) stay in the app's fold
 The phone app downloads the separation model's weights from Hugging Face on the first separation, and BS-RoFormer's
 from GitHub on the first «Improve quality», as the desktop app does; a build with YouTube search talks to YouTube only when you search or paste a link.
 
+«Share the set» (version 31) only writes a file (on a phone, hands it to the phone's «Share»): the set's name, its songs'
+names and YouTube links, the first 16 hex digits of your own files' SHA-256 and their file names, and, if you leave
+the box checked, your edited chords, trim and EQ. No audio. The app sends it nowhere; you choose whom to give it to.
+
 ONNX Runtime, the Microsoft library that runs some of the models, can send usage events to Microsoft. The app turns
 that off as the library starts. Version 30 and earlier did not turn it off: on a Mac the library in them
 may have sent such events; on Windows it handed them to Windows, which may have sent them if its diagnostic data settings allow it.

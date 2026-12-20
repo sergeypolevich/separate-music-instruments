@@ -461,6 +461,29 @@
    ]
   },
   {
+   "block": "set-files-dialog",
+   "elements": [
+    {
+     "id": "e0",
+     "widget": "h2",
+     "text": "Choose your own files",
+     "index": 0
+    },
+    {
+     "id": "e1",
+     "widget": "p",
+     "text": "These songs were the sender’s own files. Choose the same files on this device to add them to the set.",
+     "index": 1
+    },
+    {
+     "id": "e2",
+     "widget": "button",
+     "text": "Done",
+     "index": 2
+    }
+   ]
+  },
+  {
    "block": "stateDescriptions",
    "elements": [
     {
@@ -1071,32 +1094,157 @@
     {
      "id": "e5",
      "widget": "Text",
-     "text": "Rename the set",
+     "text": "Open a set file",
      "index": 5
     },
     {
      "id": "e6",
      "widget": "Text",
-     "text": "Delete the set",
+     "text": "Share the set",
      "index": 6
     },
     {
      "id": "e7",
      "widget": "Text",
-     "text": "Delete the set?",
+     "text": "Rename the set",
      "index": 7
     },
     {
      "id": "e8",
      "widget": "Text",
-     "text": "The set “{name}” will be deleted. Its songs stay in the library.",
+     "text": "Delete the set",
      "index": 8
     },
     {
      "id": "e9",
      "widget": "Text",
-     "text": "Delete",
+     "text": "Delete the set?",
      "index": 9
+    },
+    {
+     "id": "e10",
+     "widget": "Text",
+     "text": "The set “{name}” will be deleted. Its songs stay in the library.",
+     "index": 10
+    },
+    {
+     "id": "e11",
+     "widget": "Text",
+     "text": "Delete",
+     "index": 11
+    }
+   ]
+  },
+  {
+   "block": "shareSet",
+   "elements": [
+    {
+     "id": "e0",
+     "widget": "Text",
+     "text": "Share the set “{name}”?",
+     "index": 0
+    },
+    {
+     "id": "e1",
+     "widget": "Text",
+     "text": "A small file for someone else with Audio Stems: the songs’ names and YouTube links, no audio. Songs from YouTube download there; your own files they choose themselves.",
+     "index": 1
+    },
+    {
+     "id": "e2",
+     "widget": "Text",
+     "text": "With my changes: edited chords, trim and EQ",
+     "index": 2
+    },
+    {
+     "id": "e3",
+     "widget": "Text",
+     "text": "Share",
+     "index": 3
+    }
+   ]
+  },
+  {
+   "block": "openSetFile",
+   "elements": [
+    {
+     "id": "e0",
+     "widget": "Text",
+     "text": "The set could not be opened",
+     "index": 0
+    },
+    {
+     "id": "e1",
+     "widget": "Text",
+     "text": "OK",
+     "index": 1
+    },
+    {
+     "id": "e2",
+     "widget": "Text",
+     "text": "It was saved by a newer version of Audio Stems: update the app to open it.",
+     "index": 2
+    },
+    {
+     "id": "e3",
+     "widget": "Text",
+     "text": "This file is not a set of songs from Audio Stems.",
+     "index": 3
+    },
+    {
+     "id": "e4",
+     "widget": "Text",
+     "text": "Replace your changes?",
+     "index": 4
+    },
+    {
+     "id": "e5",
+     "widget": "Text",
+     "text": "Replace",
+     "index": 5
+    },
+    {
+     "id": "e6",
+     "widget": "Text",
+     "text": "Keep mine",
+     "index": 6
+    },
+    {
+     "id": "e7",
+     "widget": "Text",
+     "text": "{count} songs from YouTube could not be added.",
+     "index": 7,
+     "one": "{count} song from YouTube could not be added."
+    },
+    {
+     "id": "e8",
+     "widget": "Text",
+     "text": "Choose the file",
+     "index": 8
+    },
+    {
+     "id": "e9",
+     "widget": "Text",
+     "text": "This is another recording: the set expects “{name}”.",
+     "index": 9
+    },
+    {
+     "id": "e10",
+     "widget": "Text",
+     "text": "Uploading “{name}”…",
+     "index": 10
+    },
+    {
+     "id": "e11",
+     "widget": "Text",
+     "text": "could not upload",
+     "index": 11
+    },
+    {
+     "id": "e12",
+     "widget": "Text",
+     "text": "Added",
+     "index": 12
     }
    ]
   },
@@ -3237,14 +3385,20 @@
     {
      "id": "e31",
      "widget": "Message",
-     "text": "Storage key points to a directory",
+     "text": "The set could not be saved",
      "index": 31
     },
     {
      "id": "e32",
      "widget": "Message",
-     "text": "Media asset could not be deleted",
+     "text": "Storage key points to a directory",
      "index": 32
+    },
+    {
+     "id": "e33",
+     "widget": "Message",
+     "text": "Media asset could not be deleted",
+     "index": 33
     }
    ]
   },

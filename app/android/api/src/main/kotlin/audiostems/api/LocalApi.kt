@@ -134,6 +134,13 @@ class LocalApi(
         when {
             parts.size == 2 && method == "PATCH" -> name()?.let { set.put("name", it); save(sets); empty() } ?: invalid()
             parts.size == 2 && method == "DELETE" -> { save(sets - set); empty() }
+            // the set to send on (the page wrote it; no audio): the phone's «Share» with <set name>.audiostems
+            parts.size == 3 && parts[2] == "file" && method == "POST" -> {
+                val content = body().takeIf { it.optString("format") == "audiostems-set" } ?: return invalid()
+                val name = "${safeName(set.getString("name"))}.audiostems"
+                share(listOf(File(temp ?: store.root, "set.audiostems").apply { writeText(content.toString(1)) } to name))
+                json(JSONObject().put("name", name).put("shared", true))
+            }
             parts.size == 3 && parts[2] == "songs" && method == "PUT" -> {
                 val songs = body().optJSONArray("project_ids")?.let(ids) ?: return invalid()
                 if (songs.toSet().size != songs.size || !known.containsAll(songs)) return error(409, "conflict", "The project list has changed")

@@ -791,3 +791,21 @@ and links (`android/youtube`, left out with `-Pyoutube=false`), the plugin store
   Tests: `test_sets_of_songs_keep_their_order_share_songs_and_lose_a_deleted_project`, `LocalApiTest` (16 passed),
   `test_sets_browser.py` on the real API at 1365 and 360 px (2 passed), `test_ui_browser.py` 2 passed (the tab row's
   left edge is the switcher's now), `test_metadata.py` (schema 15), `test_i18n.py` (catalog regenerated).
+- **Step 6, sharing a set without audio:** «Share the set» asks whether to include the user's changes (checked) and
+  posts the file the page builds (`web/sets.mjs`: name, order, per song title, own name, YouTube link or the search,
+  an own file's 16-digit SHA-256 prefix and name, and the data of plugins that keep no files) to
+  `POST /api/v1/sets/{id}/file`: the desktop keeps `Music/Exports/<set>.audiostems` (never overwritten) and shows it,
+  a phone hands it to «Share» (`StemsProvider` lends `content://…stems/set/<name>` from the cache). «Open a set file»
+  checks the file as untrusted (`readSetFile`: 1 MB, format, version, lengths, only `https://www.youtube.com/watch?v=`
+  links, exactly one way to find each song, plugin ids and data sizes), makes a new set of the matched songs (video,
+  file fingerprint or search), queues missing YouTube songs, asks before replacing different changes of the user's
+  own, and lists missing own files in «Choose your own files», checked by SHA-256 in the page before uploading.
+  Phones name an uploaded file by its content's SHA-256 now (it was zeros), as the desktop. Not done: opening a
+  `.audiostems` received in a messenger directly in the phone app (the in-app «Open a set file» works); speed and
+  stem volumes are not kept per project at all, so they are not in the file.
+  Tests: `tests/test_sets.mjs` (3: round trip, matching, 18 broken or hostile files, a newer version),
+  `test_a_set_to_share_is_saved_in_exports_under_its_name_without_overwriting`, `LocalApiTest` (share; the upload's
+  hash), `test_a_shared_set_carries_no_audio_and_opens_as_a_new_set` (real API: share, delete, open, replace question,
+  a wrong file refused, the right one added, a newer file refused); `:app:compileDebugKotlin` builds; node 68,
+  `test_ui_browser.py` + `test_exports.py` + `test_i18n.py` + `test_documentation.py` + `test_project_library.py` +
+  `test_sets_browser.py` passed.

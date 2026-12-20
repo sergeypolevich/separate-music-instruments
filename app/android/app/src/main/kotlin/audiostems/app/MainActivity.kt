@@ -231,7 +231,7 @@ class MainActivity : Activity() {
     /** The phone's «Share» with the files, lent read-only through [StemsProvider]. */
     private fun share(files: List<Pair<java.io.File, String>>) {
         val uris = files.map { (file, name) -> Uri.parse("content://$packageName.stems/${file.nameWithoutExtension}/${Uri.encode(name)}") }
-        val send = Intent(Intent.ACTION_SEND_MULTIPLE).setType("audio/*").putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+        val send = Intent(Intent.ACTION_SEND_MULTIPLE).setType(if (files.all { it.second.endsWith(".audiostems") }) "application/json" else "audio/*").putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         // the grant travels with ClipData: EXTRA_STREAM alone is not granted to the app chosen in the chooser
         send.clipData = android.content.ClipData.newRawUri(null, uris[0]).apply { uris.drop(1).forEach { addItem(android.content.ClipData.Item(it)) } }

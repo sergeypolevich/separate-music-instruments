@@ -1,4 +1,5 @@
 import asyncio
+import json
 from dataclasses import replace
 from uuid import uuid4
 
@@ -191,6 +192,19 @@ def test_sets_of_songs_keep_their_order_share_songs_and_lose_a_deleted_project(t
     hidden = store.create_set("foreign-owner", "Private set")
     assert [s["name"] for s in request("GET", "/api/v1/sets").json()] == ["Rehearsal, 20 December"]
     assert request("DELETE", f"/api/v1/sets/{hidden}").status_code == 404
+
+
+def test_a_set_to_share_is_saved_in_exports_under_its_name_without_overwriting(tmp_path):
+    request, _, _, _ = build_reopened_client(tmp_path)
+    rehearsal = request("POST", "/api/v1/sets", json={"name": "Rehearsal: 20/12"}).json()
+    content = {"format": "audiostems-set", "version": 1, "name": "Rehearsal: 20/12", "songs": [{"title": "Song — 1"}]}
+    path = f"/api/v1/sets/{rehearsal['set_id']}/file?show=false"
+    first, second = request("POST", path, json=content), request("POST", path, json=content)
+    assert first.json() == {"name": "Rehearsal_ 20_12.audiostems"} and second.json() == {"name": "Rehearsal_ 20_12 2.audiostems"}
+    saved = tmp_path / "media" / "Exports" / "Rehearsal_ 20_12.audiostems"
+    assert json.loads(saved.read_text(encoding="utf-8")) == content
+    assert request("POST", path, json={"format": "other"}).status_code == 422
+    assert request("POST", f"/api/v1/sets/{uuid4()}/file?show=false", json=content).status_code == 404
 
 
 def test_project_library_rejects_foreign_and_unknown_ids(tmp_path):

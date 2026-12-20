@@ -979,6 +979,21 @@ def create_app(
             raise HTTPException(status_code=409, detail={"code": "conflict", "message": str(exc)}) from exc
         return Response(status_code=status.HTTP_204_NO_CONTENT)
 
+    @app.post("/api/v1/sets/{set_id}/file")
+    def save_set_file(set_id: UUID, body: dict, show: bool = True) -> dict[str, str]:
+        """Version 31: the set as the page wrote it (names, links, changes; no audio) is kept as
+        Music/Exports/<set name>.audiostems to be sent on; unless `show` is false its folder opens with it selected."""
+        found = next((item for item in repository.list_sets(_OWNER_ID) if item["set_id"] == str(set_id)), None)
+        if found is None:
+            raise missing_set()
+        text = json.dumps(body, ensure_ascii=False, indent=1)
+        if body.get("format") != "audiostems-set" or len(text) > 2**20:
+            raise HTTPException(status_code=422, detail={"code": "invalid_request", "message": "Request data is invalid"})
+        path = storage.save_set_file(text, str(found["name"]))
+        if show:
+            reveal(path)
+        return {"name": path.name}
+
     @app.get("/api/v1/queue")
     def get_queue() -> list[dict[str, object]]:
         """What the worker is doing and what waits, in its order: the running task first, then the songs
