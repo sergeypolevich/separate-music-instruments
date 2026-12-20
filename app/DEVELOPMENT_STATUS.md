@@ -750,7 +750,7 @@ and links (`android/youtube`, left out with `-Pyoutube=false`), the plugin store
 - **Not verified:** anything on a real iPhone: speed, memory («Improve quality» may be ended by iOS at about 4 GB), work in the
   background, the lock screen, the microphone, sharing, YouTube. The receiver is not deployed with platform `ios`, so it refuses iPhone reports until then.
 
-## Version 31 (plan: `~/.claude/plans/version-31.md`), branch `ios-check`
+## Version 31 — sets of songs, sharing a set, song sections, practice fixes
 
 - **Step 1, a take keeps its pitch at every speed:** the take played through an AudioBufferSourceNode whose
   `playbackRate` moved its pitch, and its buffer was in song seconds, so a take recorded at 80 % sounded 1.25× higher at
@@ -827,3 +827,12 @@ and links (`android/youtube`, left out with `-Pyoutube=false`), the plugin store
   409 without bass, drums and vocals); the Android app lists the plugin, the iPhone app no longer hides it; the iOS
   workflow exports the models beside beat_this. Tests: `AllInOneTest` (with `AUDIO_STEMS_ANDROID_MODELS`),
   `SectionsTest`, all `:api:test` and `:engine:test`, `:app:compileDebugKotlin`. Not yet run on the POCO.
+- **After the user's check (2026-12-20):** «You» back to 200 % like the stems (the per-track volume limit is gone);
+  the compressor button had no pressed look, so it seemed to spring back (now coloured like the stem choice); the
+  take is processed in a module worker (`practice/take-worker.mjs`; about a second of main-thread work on a whole song
+  froze the page), with the page as a fallback where a worker cannot start, and only the last press plays; the beat
+  grid also thins to every 8th and 16th bar (Mr. Brightside's bars needed a 1660 px view for every 4th); a view moved
+  by hand follows the playhead again once it is in view and the hand has let go. The compressor's reaction (10 ms
+  attack lets a pluck through to the limiter) is unchanged for now. Tests: node 72, `test_plugins_browser.py` 15
+  (the follow after a right-button drag, the pressed look, a test with the worker blocked), the Android debug APK
+  carries the worker. Not run on a phone.
