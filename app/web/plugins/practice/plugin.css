@@ -19,7 +19,7 @@
 .practice-status:not(:empty) { padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--panel) 85%, transparent); }
 .mixer-toggle.practice-target { display: inline-grid; place-items: center; width: 29px; padding: 0; }
 .mixer-toggle.practice-target .icon { width: 15px; height: 15px; }
-.mixer-toggle.practice-target[aria-pressed="true"] { border-color: transparent; background: var(--accent); color: var(--accent-ink); }
+.mixer-toggle:is(.practice-target, .practice-compressor)[aria-pressed="true"] { border-color: transparent; background: var(--accent); color: var(--accent-ink); }
 .practice-latency { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 /* a phone: the measured number without the clock stays beside Record, or the row grows by a line */
 @media (max-width: 600px) {

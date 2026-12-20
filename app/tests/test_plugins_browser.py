@@ -585,7 +585,10 @@ def test_practice_records_the_input_under_the_chosen_stem(tmp_path):
             you.locator('[data-control="gain"]').fill("150")
             assert page.evaluate("activeMixer.gainNodes[activeMixer.gainNodes.length - 1].gain.value") == 1.5
             assert you.locator('[data-control="compressor"]').get_attribute("aria-pressed") == "false"
+            background = "el => getComputedStyle(el).backgroundColor"
+            off = you.locator('[data-control="compressor"]').evaluate(background)
             you.locator('[data-control="compressor"]').click()
+            assert you.locator('[data-control="compressor"]').evaluate(background) != off  # it looks pressed
             for _ in range(50):  # kept with the project
                 if state["data"].get("practice", {}).get("compress"):
                     break
