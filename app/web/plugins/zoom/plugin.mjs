@@ -2,7 +2,8 @@
 // Shift + wheel, a sideways swipe, two fingers moving sideways or a drag with the right button move the view. While playing, once the playhead
 // reaches the view's right edge the view moves with it, the playhead LEAD of the view from the left (ctx.followLead
 // when a plugin sets one; at the song's ends the view stays and the playhead runs on); a zoom keeps that, a move by
-// hand stops it until playback starts again. A jump (Home, a seek) out of the view takes the view along.
+// hand pauses it until the playhead is in the view again (version 31; before, until ▶), then the right edge takes it
+// on. A jump (Home, a seek) out of the view takes the view along.
 
 export const MIN_SECONDS = 3;  // the shortest view
 export const LEAD = 0.1;  // while followed, the playhead's place in the view
@@ -61,7 +62,7 @@ export function project(ctx) {
     const lines = event.deltaMode === 1 ? 16 : 1;
     const sideways = event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY);
     if (sideways) {
-      following = false;
+      following = held = false;
       const delta = (Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY) * lines;
       show(panBy(view, ctx.bounds, (delta / timeline.clientWidth) * (view.end - view.start)));
       return;
@@ -84,7 +85,7 @@ export function project(ctx) {
     event.preventDefault();
     const [a, b] = fingers(event);
     const { view, distance, centre } = pinch;
-    if (Math.abs((a + b) / 2 - centre) > 30) following = false;  // the fingers moved the view sideways, not just zoomed
+    if (Math.abs((a + b) / 2 - centre) > 30) following = held = false;  // the fingers moved the view sideways, not just zoomed
     const rect = timeline.getBoundingClientRect();
     const anchor = view.start + ((centre - rect.left) / rect.width) * (view.end - view.start);
     const zoomed = zoomAround(view, ctx.bounds, anchor, distance / Math.max(20, Math.abs(a - b)));
@@ -103,7 +104,7 @@ export function project(ctx) {
   ctx.on(timeline, "pointermove", (event) => {
     if (!grab || event.pointerId !== grab.pointerId || (!grabbed && Math.abs(event.clientX - grab.x) < 3)) return;
     grabbed = true;
-    following = false;
+    following = held = false;
     const { view } = grab;
     show(panBy(view, ctx.bounds, -((event.clientX - grab.x) / timeline.clientWidth) * (view.end - view.start)));
   });
@@ -125,6 +126,8 @@ export function project(ctx) {
       ctx.setView(followPlayhead(ctx.view, ctx.bounds, position, true, lead));
       return;
     }
+    // Moved by hand: followed again once the playhead is in the view and the hand has let go.
+    if (playing && !following && !grab && !pinch && position >= ctx.view.start && position < ctx.view.end) following = true;
     if (!playing || !following) return;
     const next = followPlayhead(ctx.view, ctx.bounds, position, held, lead);
     if (!next) return;

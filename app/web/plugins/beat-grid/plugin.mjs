@@ -1,7 +1,8 @@
 // Beat grid (part of the app since version 31, shown unless «Show the beat grid» is off in Settings, for every song):
 // lines on the song's beats over the waveforms. Bar starts are strong lines, the other beats pale ones.
 // The pale lines show only when at least GAP pixels apart, all or none; the strong ones every bar, else every 2nd,
-// else every 4th bar, each needing BAR_GAP pixels (version 26: at 12 px a whole long song was striped).
+// 4th, 8th or 16th bar, each needing BAR_GAP pixels (version 26: at 12 px a whole long song was striped; version 31:
+// 8 and 16, so a whole song at 150 BPM has lines without zoom).
 // The beats are the metronome's: found once per song, in the background.
 
 export const GAP = 12, BAR_GAP = 48;
@@ -29,7 +30,7 @@ export function gridLines(beats, downbeats, view, width) {
   const isStrong = (time, index) => (bars ? bars.has(time.toFixed(3)) : index % 4 === 0);
   const beatGap = ((beats[beats.length - 1] - beats[0]) / (beats.length - 1)) * (width / span);
   const barGap = downbeats.length > 1 ? ((downbeats[downbeats.length - 1] - downbeats[0]) / (downbeats.length - 1)) * (width / span) : beatGap * 4;
-  const every = [1, 2, 4].find((bars) => barGap * bars >= BAR_GAP);  // undefined: no bar lines either
+  const every = [1, 2, 4, 8, 16].find((bars) => barGap * bars >= BAR_GAP);  // undefined: no bar lines either
   const lines = [];
   let bar = -1;
   beats.forEach((time, index) => {

@@ -264,6 +264,13 @@ def test_plugins_from_the_store_on_a_project(tmp_path):
             page.mouse.wheel(0, 100)
             page.wait_for_function(f"{widen} < 1.6")  # zoomed out a little, still following
             page.wait_for_function(f"{view_start} > 1", timeout=8000)
+            # Moved back by hand with the playhead still in view: the right edge takes the view on again (version 31).
+            page.mouse.move(box["x"] + box["width"] * 0.4, box["y"] + 20)
+            page.mouse.down(button="right")
+            page.mouse.move(box["x"] + box["width"] * 0.4 + box["width"] / 6, box["y"] + 20, steps=5)
+            page.mouse.up(button="right")
+            moved = page.evaluate(view_start)
+            page.wait_for_function(f"{view_start} > {moved} + 0.3", timeout=8000)
             page.evaluate("activeTransport.pause(); activeTransport.seek(2)")
             page.mouse.wheel(0, 2000)  # back out: the whole song
             page.wait_for_function("document.querySelector('.waveform-preview').style.width === '' && document.querySelector('.waveform-preview').style.transform === ''")

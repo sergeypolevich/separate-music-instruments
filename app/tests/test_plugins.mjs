@@ -45,7 +45,7 @@ test("the grid shows the pale beats only when there is room for them", () => {
   assert.equal(wide.filter((line) => line.strong).length, 11);
   const narrow = gridLines(beats, downbeats, { start: 0, end: 20 }, 20 * 2 * (GAP - 1));
   assert.ok(narrow.every((line) => line.strong) && narrow.length === 6);  // 44 px a bar: every 2nd bar
-  // Zoomed out, bar starts thin out: every bar, every 2nd, then every 4th, then none, each from BAR_GAP pixels
+  // Zoomed out, bar starts thin out: every bar, every 2nd, 4th, 8th, 16th, then none, each from BAR_GAP pixels
   // apart (48, version 26); the pale beats keep GAP (12).
   assert.equal(BAR_GAP, 48);
   const bars = (beatPixels) => gridLines(beats, downbeats, { start: 0, end: 20 }, 40 * beatPixels).filter((line) => line.strong).map((line) => line.x * 20);
@@ -53,7 +53,9 @@ test("the grid shows the pale beats only when there is room for them", () => {
   assert.deepEqual(bars(BAR_GAP / 4 - 0.5), beats.filter((_v, i) => i % 8 === 0));  // 11.5 px a beat: 46 px a bar
   assert.deepEqual(bars(BAR_GAP / 8 + 0.1), beats.filter((_v, i) => i % 8 === 0));
   assert.deepEqual(bars(BAR_GAP / 16 + 0.1), beats.filter((_v, i) => i % 16 === 0));
-  assert.deepEqual(bars(BAR_GAP / 16 - 0.1), []);
+  assert.deepEqual(bars(BAR_GAP / 32 + 0.1), beats.filter((_v, i) => i % 32 === 0));
+  assert.deepEqual(bars(BAR_GAP / 64 + 0.05), beats.filter((_v, i) => i % 64 === 0));
+  assert.deepEqual(bars(BAR_GAP / 64 - 0.05), []);
   // The same bars stay in a later view (counted from the song's first bar).
   assert.deepEqual(gridLines(beats, downbeats, { start: 3, end: 20 }, 17 * 2 * (BAR_GAP / 8 + 0.1)).map((line) => line.x * 17 + 3), [4, 8, 12, 16, 20]);
   const zoomed = gridLines(beats, [], { start: 5, end: 7 }, 500);  // no bar starts: every fourth beat

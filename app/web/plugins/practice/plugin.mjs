@@ -161,7 +161,7 @@ export function processTake(samples, rate, gain, compress) {
     if (compress) {
       const size = Math.abs(value);
       level = size > level ? attack * level + (1 - attack) * size : release * level + (1 - release) * size;
-      value *= (level > threshold ? (threshold * (level / threshold) ** 0.25) / level : 1) * makeup;
+      value *= (level > threshold ? threshold * Math.sqrt(Math.sqrt(level / threshold)) / level : 1) * makeup;
     }
     out[i] = value;
   }
@@ -174,16 +174,17 @@ export function limit(samples, rate, ceilingDb = -1) {
   const ceiling = 10 ** (ceilingDb / 20), ahead = Math.max(1, Math.round(0.005 * rate)), n = samples.length;
   const least = new Float32Array(n), queue = new Int32Array(n);
   let head = 0, tail = 0;
-  const need = (i) => Math.min(1, ceiling / (Math.abs(samples[i]) || 1e-12));
-  for (let i = 0; i < n + ahead; i++) {  // the least need over [i - ahead, i + ahead], a monotonic queue
+  for (let i = 0; i < n + ahead; i++) {  // the loudest sample over [i - ahead, i + ahead], a monotonic queue
     if (i < n) {
-      while (tail > head && need(queue[tail - 1]) >= need(i)) tail--;
+      const size = Math.abs(samples[i]);
+      while (tail > head && Math.abs(samples[queue[tail - 1]]) <= size) tail--;
       queue[tail++] = i;
     }
     const at = i - ahead;
     if (at < 0) continue;
     while (queue[head] < at - ahead) head++;
-    least[at] = need(queue[head]);
+    const peak = Math.abs(samples[queue[head]]);
+    least[at] = peak > ceiling ? ceiling / peak : 1;
   }
   const back = Math.exp(-1 / (0.1 * rate));
   let sum = 0, gain = 1;
@@ -597,10 +598,23 @@ export async function project(ctx) {
     })();
   }
   // The take as heard now (its level, the compressor, the limiter) on the engines; the one before goes once it plays.
+  // Computed in a worker, so the page never stops; only the last asked for (the compressor pressed twice) plays.
+  let asking = 0;
+  function processAway(song, gain, compress) {
+    return new Promise((resolve, reject) => {
+      const worker = new Worker(new URL("./take-worker.mjs", import.meta.url), { type: "module" });
+      worker.onmessage = ({ data: out }) => { worker.terminate(); resolve(out); };
+      worker.onerror = (event) => { worker.terminate(); reject(new Error(event.message || "The take could not be processed")); };
+      worker.postMessage({ song, rate: ctx.audioContext.sampleRate, gain, compress });
+    });
+  }
   async function play(ticket) {
-    sound.heard = processTake(sound.song, ctx.audioContext.sampleRate, sound.gain, Boolean(data.compress));
-    const handle = await ctx.playAlong(sound.heard, silence);
-    if (ticket !== hearing || !ctx.current) return handle && handle.stop();
+    const asked = ++asking, current = sound;
+    const out = await processAway(current.song, current.gain, Boolean(data.compress));
+    if (ticket !== hearing || asked !== asking || !ctx.current) return undefined;
+    current.heard = out;
+    const handle = await ctx.playAlong(out, silence);
+    if (ticket !== hearing || asked !== asking || !ctx.current) return handle && handle.stop();
     const before = along;
     along = handle;
     if (before) before.stop();
@@ -621,7 +635,7 @@ export async function project(ctx) {
     data.compress = !data.compress;
     squeeze.setAttribute("aria-pressed", String(data.compress));
     ctx.saveData(data);
-    if (sound) heard = play(hearing);
+    if (sound) heard = play(hearing).catch((error) => ctx.log("take_play_failed", { message: String((error && error.message) || error) }, "warning"));
   });
 
   // Another latency moves the take shown: what was placed `lag` earlier goes where the new value puts it, also on disk.
