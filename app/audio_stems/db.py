@@ -896,6 +896,62 @@ class SqliteMetadataStore:
             connection.executemany("UPDATE projects SET position = ? WHERE id = ?", [(index, id_) for index, id_ in enumerate(ids)])
         return True
 
+    def list_sets(self, owner_id: str) -> list[dict[str, object]]:
+        """The owner's sets of songs, oldest first, each with its projects in the set's order."""
+        with self._connection() as connection:
+            sets = connection.execute(
+                "SELECT id, name FROM song_sets WHERE owner_id = ? ORDER BY created_at, rowid", (owner_id,)
+            ).fetchall()
+            items = connection.execute(
+                "SELECT i.set_id, i.project_id FROM song_set_items i JOIN song_sets s ON s.id = i.set_id "
+                "WHERE s.owner_id = ? ORDER BY i.position", (owner_id,),
+            ).fetchall()
+        songs: dict[str, list[str]] = {}
+        for item in items:
+            songs.setdefault(item["set_id"], []).append(item["project_id"])
+        return [{"set_id": row["id"], "name": row["name"], "project_ids": songs.get(row["id"], [])} for row in sets]
+
+    def create_set(self, owner_id: str, name: str) -> str:
+        set_id = str(uuid4())
+        with self._connection() as connection:
+            connection.execute(
+                "INSERT INTO song_sets(id, owner_id, name, created_at) VALUES (?, ?, ?, ?)",
+                (set_id, owner_id, name, _utc_now()),
+            )
+        return set_id
+
+    def rename_set(self, set_id: UUID, owner_id: str, name: str) -> bool:
+        with self._connection() as connection:
+            return connection.execute(
+                "UPDATE song_sets SET name = ? WHERE id = ? AND owner_id = ?", (name, str(set_id), owner_id)
+            ).rowcount == 1
+
+    def delete_set(self, set_id: UUID, owner_id: str) -> bool:
+        """The set goes; its projects stay in the library."""
+        with self._connection() as connection:
+            return connection.execute(
+                "DELETE FROM song_sets WHERE id = ? AND owner_id = ?", (str(set_id), owner_id)
+            ).rowcount == 1
+
+    def set_songs(self, set_id: UUID, owner_id: str, project_ids: list[UUID]) -> bool:
+        """Make these projects the set's songs, in this order. False when the set is not the owner's; ValueError
+        when a project is not the owner's or is named twice."""
+        ids = [str(project_id) for project_id in project_ids]
+        with self._connection() as connection:
+            if not connection.execute(
+                "SELECT 1 FROM song_sets WHERE id = ? AND owner_id = ?", (str(set_id), owner_id)
+            ).fetchone():
+                return False
+            own = {row["id"] for row in connection.execute("SELECT id FROM projects WHERE owner_id = ?", (owner_id,))}
+            if len(set(ids)) != len(ids) or not own.issuperset(ids):
+                raise ValueError("The project list has changed")
+            connection.execute("DELETE FROM song_set_items WHERE set_id = ?", (str(set_id),))
+            connection.executemany(
+                "INSERT INTO song_set_items(set_id, project_id, position) VALUES (?, ?, ?)",
+                [(str(set_id), id_, index) for index, id_ in enumerate(ids)],
+            )
+        return True
+
     def begin_project_deletion(self, project_id: UUID, owner_id: str) -> ProjectDeletion:
         """Persist managed file keys, then remove project/job metadata atomically."""
         with self._connection() as connection:

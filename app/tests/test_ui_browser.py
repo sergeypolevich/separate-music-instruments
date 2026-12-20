@@ -523,9 +523,9 @@ def test_v3_layout_search_navigation_and_mixer_in_browser(viewport):
                 page.locator('.project-tab[data-project-id="project-0"]').click()
             page.wait_for_timeout(300)
             assert page.evaluate("document.querySelector('#playback-panel audio') === window.firstStem")
-            # The project is unframed; tabs start where the project controls start.
+            # The project is unframed; the row of tabs (the set switcher first) starts where the project controls start.
             assert page.locator("#project-detail").evaluate("el => getComputedStyle(el).borderTopWidth") == "0px"
-            tabs_box = page.locator("#project-tabs").bounding_box()
+            tabs_box = page.locator("#sets-trigger").bounding_box()
             assert abs(tabs_box["x"] - page.locator("#detail-controls").bounding_box()["x"]) <= 1
             assert page.locator(".project-tab").count() == 14
             assert page.locator(".project-tab").first.get_attribute("data-status") == "completed"

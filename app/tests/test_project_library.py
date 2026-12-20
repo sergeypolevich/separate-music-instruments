@@ -148,6 +148,51 @@ def test_projects_keep_the_order_they_were_dragged_into_and_a_new_one_comes_last
     assert [project["project_id"] for project in request("GET", "/api/v1/projects").json()] == listed
 
 
+def test_sets_of_songs_keep_their_order_share_songs_and_lose_a_deleted_project(tmp_path):
+    request, _, _, _ = build_reopened_client(tmp_path)
+    store = SqliteMetadataStore(tmp_path / "library.db")
+    for query in ("Second", "Third"):
+        store.create_batch("local", [SourceRequest(SourceKind.SEARCH_QUERY, query)])
+    first, second, third = (project["project_id"] for project in request("GET", "/api/v1/projects").json())
+    assert request("GET", "/api/v1/sets").json() == []
+
+    rehearsal = request("POST", "/api/v1/sets", json={"name": "  Rehearsal,   20 December "}).json()
+    band = request("POST", "/api/v1/sets", json={"name": "Band A"}).json()
+    assert rehearsal["name"] == "Rehearsal, 20 December" and rehearsal["project_ids"] == []
+    assert request("PUT", f"/api/v1/sets/{rehearsal['set_id']}/songs", json={"project_ids": [third, first]}).status_code == 204
+    assert request("PUT", f"/api/v1/sets/{band['set_id']}/songs", json={"project_ids": [second, third]}).status_code == 204
+    assert request("PATCH", f"/api/v1/sets/{band['set_id']}", json={"name": "Band B"}).status_code == 204
+    assert request("GET", "/api/v1/sets").json() == [
+        {"set_id": rehearsal["set_id"], "name": "Rehearsal, 20 December", "project_ids": [third, first]},
+        {"set_id": band["set_id"], "name": "Band B", "project_ids": [second, third]},
+    ]
+    # The library's own order is not touched by a set's.
+    assert [p["project_id"] for p in request("GET", "/api/v1/projects").json()] == [first, second, third]
+
+    # A project deleted from the library leaves every set; a deleted set leaves its projects.
+    assert request("DELETE", f"/api/v1/projects/{third}").status_code == 204
+    assert [s["project_ids"] for s in request("GET", "/api/v1/sets").json()] == [[first], [second]]
+    assert request("DELETE", f"/api/v1/sets/{band['set_id']}").status_code == 204
+    assert [s["set_id"] for s in request("GET", "/api/v1/sets").json()] == [rehearsal["set_id"]]
+    assert len(request("GET", "/api/v1/projects").json()) == 2
+
+    # Unknown, repeated or foreign projects change nothing; an unknown set is 404; a blank or long name is 422.
+    store.create_batch("foreign-owner", [SourceRequest(SourceKind.SEARCH_QUERY, "Private")])
+    foreign = str(store.list_projects("foreign-owner")[0].project_id)
+    for wrong in ([first, first], [first, third], [foreign]):
+        response = request("PUT", f"/api/v1/sets/{rehearsal['set_id']}/songs", json={"project_ids": wrong})
+        assert response.status_code == 409 and response.json()["error"]["code"] == "conflict"
+    assert request("GET", "/api/v1/sets").json()[0]["project_ids"] == [first]
+    for method, path, body in (("PATCH", "", {"name": "x"}), ("DELETE", "", None), ("PUT", "/songs", {"project_ids": []})):
+        assert request(method, f"/api/v1/sets/{uuid4()}{path}", json=body).status_code == 404
+    for name in ("   ", "x" * 201):
+        assert request("POST", "/api/v1/sets", json={"name": name}).status_code == 422
+    # Another owner's set is not seen or changed.
+    hidden = store.create_set("foreign-owner", "Private set")
+    assert [s["name"] for s in request("GET", "/api/v1/sets").json()] == ["Rehearsal, 20 December"]
+    assert request("DELETE", f"/api/v1/sets/{hidden}").status_code == 404
+
+
 def test_project_library_rejects_foreign_and_unknown_ids(tmp_path):
     request, _, _, _ = build_reopened_client(tmp_path)
     store = SqliteMetadataStore(tmp_path / "library.db")

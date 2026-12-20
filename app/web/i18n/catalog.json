@@ -80,21 +80,38 @@
     },
     {
      "id": "e1",
-     "widget": "div[aria-label]",
-     "text": "Projects",
+     "widget": "button[aria-label]",
+     "text": "Song sets",
      "index": 1
     },
     {
      "id": "e2",
-     "widget": "p",
-     "text": "Projects will appear here",
+     "widget": "div[aria-label]",
+     "text": "Projects",
      "index": 2
     },
     {
      "id": "e3",
+     "widget": "p",
+     "text": "Projects will appear here",
+     "index": 3
+    },
+    {
+     "id": "e4",
      "widget": "button[aria-label]",
      "text": "All projects",
-     "index": 3
+     "index": 4
+    }
+   ]
+  },
+  {
+   "block": "sets-popover",
+   "elements": [
+    {
+     "id": "e0",
+     "widget": "div[aria-label]",
+     "text": "Song sets",
+     "index": 0
     }
    ]
   },
@@ -895,6 +912,12 @@
      "widget": "Text",
      "text": "Projects will appear here",
      "index": 0
+    },
+    {
+     "id": "e1",
+     "widget": "Text",
+     "text": "No songs in this set yet: mark them in the list of all songs",
+     "index": 1
     }
    ]
   },
@@ -986,6 +1009,94 @@
      "widget": "Text",
      "text": "The processing is still stopping. Try deleting the project a little later.",
      "index": 0
+    }
+   ]
+  },
+  {
+   "block": "setMark",
+   "elements": [
+    {
+     "id": "e0",
+     "widget": "Text",
+     "text": "In the set “{set}”: {name}",
+     "index": 0
+    },
+    {
+     "id": "e1",
+     "widget": "Text",
+     "text": "Remove from the set",
+     "index": 1
+    },
+    {
+     "id": "e2",
+     "widget": "Text",
+     "text": "Add to the set",
+     "index": 2
+    }
+   ]
+  },
+  {
+   "block": "renderSets",
+   "elements": [
+    {
+     "id": "e0",
+     "widget": "Text",
+     "text": "All songs",
+     "index": 0
+    },
+    {
+     "id": "e1",
+     "widget": "Text",
+     "text": "Set: {name}",
+     "index": 1
+    },
+    {
+     "id": "e2",
+     "widget": "Text",
+     "text": "Song sets",
+     "index": 2
+    },
+    {
+     "id": "e3",
+     "widget": "Text",
+     "text": "Set name",
+     "index": 3
+    },
+    {
+     "id": "e4",
+     "widget": "Text",
+     "text": "New set",
+     "index": 4
+    },
+    {
+     "id": "e5",
+     "widget": "Text",
+     "text": "Rename the set",
+     "index": 5
+    },
+    {
+     "id": "e6",
+     "widget": "Text",
+     "text": "Delete the set",
+     "index": 6
+    },
+    {
+     "id": "e7",
+     "widget": "Text",
+     "text": "Delete the set?",
+     "index": 7
+    },
+    {
+     "id": "e8",
+     "widget": "Text",
+     "text": "The set “{name}” will be deleted. Its songs stay in the library.",
+     "index": 8
+    },
+    {
+     "id": "e9",
+     "widget": "Text",
+     "text": "Delete",
+     "index": 9
     }
    ]
   },
@@ -1729,8 +1840,14 @@
     {
      "id": "e2",
      "widget": "Text",
-     "text": "Bar line brightness",
+     "text": "Show the beat grid",
      "index": 2
+    },
+    {
+     "id": "e3",
+     "widget": "Text",
+     "text": "Bar line brightness",
+     "index": 3
     }
    ]
   },
@@ -1966,254 +2083,266 @@
     {
      "id": "e12",
      "widget": "Text",
-     "text": "Latency not measured",
+     "text": "Compressor",
      "index": 12
     },
     {
      "id": "e13",
      "widget": "Text",
-     "text": "Measure the delay of your input and output",
+     "text": "Compressor: {stem}",
      "index": 13
     },
     {
      "id": "e14",
      "widget": "Text",
-     "text": "Latency {latency}",
+     "text": "Latency not measured",
      "index": 14
     },
     {
      "id": "e15",
      "widget": "Text",
-     "text": "Measure latency",
+     "text": "Measure the delay of your input and output",
      "index": 15
     },
     {
      "id": "e16",
      "widget": "Text",
-     "text": "Saving…",
+     "text": "Latency {latency}",
      "index": 16
     },
     {
      "id": "e17",
      "widget": "Text",
-     "text": "Saved in Music/Exports: {name}",
+     "text": "Measure latency",
      "index": 17
     },
     {
      "id": "e18",
      "widget": "Text",
-     "text": "Not saved: {error}",
+     "text": "Saving…",
      "index": 18
     },
     {
      "id": "e19",
      "widget": "Text",
-     "text": "Audio input",
+     "text": "Saved in Music/Exports: {name}",
      "index": 19
     },
     {
      "id": "e20",
      "widget": "Text",
-     "text": "Default input",
+     "text": "Not saved: {error}",
      "index": 20
     },
     {
      "id": "e21",
      "widget": "Text",
-     "text": "Input {number}",
+     "text": "Audio input",
      "index": 21
     },
     {
      "id": "e22",
      "widget": "Text",
-     "text": "Latency",
+     "text": "Default input",
      "index": 22
     },
     {
      "id": "e23",
      "widget": "Text",
-     "text": "Last click, close up",
+     "text": "Input {number}",
      "index": 23
     },
     {
      "id": "e24",
      "widget": "Text",
-     "text": "The time from a sound in the headphones to its coming back through your input. Measured once, it puts what you play where you played it.",
+     "text": "Latency",
      "index": 24
     },
     {
      "id": "e25",
      "widget": "Text",
-     "text": "One earcup held on the guitar's pickup; the guitar and the headphones plugged into the sound card; then Start",
+     "text": "Last click, close up",
      "index": 25
     },
     {
      "id": "e26",
      "widget": "Text",
-     "text": "Sound card",
+     "text": "The time from a sound in the headphones to its coming back through your input. Measured once, it puts what you play where you played it.",
      "index": 26
     },
     {
      "id": "e27",
      "widget": "Text",
-     "text": "Start",
+     "text": "One earcup held on the guitar's pickup; the guitar and the headphones plugged into the sound card; then Start",
      "index": 27
     },
     {
      "id": "e28",
      "widget": "Text",
-     "text": "Plug in as you play: the instrument (or microphone) into the input chosen in Settings → Plugins → Practice, wired headphones into the output. Wireless headphones cannot be measured.",
+     "text": "Sound card",
      "index": 28
     },
     {
      "id": "e29",
      "widget": "Text",
-     "text": "Hold one earcup against the pickup (for an acoustic instrument or a voice, against the microphone), the song's volume as you play.",
+     "text": "Start",
      "index": 29
     },
     {
      "id": "e30",
      "widget": "Text",
-     "text": "Press Start and keep still: clicks play one at a time and the recorded ones move into line with the played ones. «Stable» keeps the result for this input and output; measure again after changing either.",
+     "text": "Plug in as you play: the instrument (or microphone) into the input chosen in Settings → Plugins → Practice, wired headphones into the output. Wireless headphones cannot be measured.",
      "index": 30
     },
     {
      "id": "e31",
      "widget": "Text",
-     "text": "Close",
+     "text": "Hold one earcup against the pickup (for an acoustic instrument or a voice, against the microphone), the song's volume as you play.",
      "index": 31
     },
     {
      "id": "e32",
      "widget": "Text",
-     "text": "Measured before for this input and output",
+     "text": "Press Start and keep still: clicks play one at a time and the recorded ones move into line with the played ones. «Stable» keeps the result for this input and output; measure again after changing either.",
      "index": 32
     },
     {
      "id": "e33",
      "widget": "Text",
-     "text": "Not measured yet",
+     "text": "Close",
      "index": 33
     },
     {
      "id": "e34",
      "widget": "Text",
-     "text": "Adjust by hand",
+     "text": "Measured before for this input and output",
      "index": 34
     },
     {
      "id": "e35",
      "widget": "Text",
-     "text": "Latency in ms",
+     "text": "Not measured yet",
      "index": 35
     },
     {
      "id": "e36",
      "widget": "Text",
-     "text": "Start again",
+     "text": "Adjust by hand",
      "index": 36
     },
     {
      "id": "e37",
      "widget": "Text",
-     "text": "Stable",
+     "text": "Latency in ms",
      "index": 37
     },
     {
      "id": "e38",
      "widget": "Text",
-     "text": "{count} clicks · spread {spread} · saved for this input and output",
+     "text": "Start again",
      "index": 38
     },
     {
      "id": "e39",
      "widget": "Text",
-     "text": "No click heard",
+     "text": "Stable",
      "index": 39
     },
     {
      "id": "e40",
      "widget": "Text",
-     "text": "Not stable",
+     "text": "{count} clicks · spread {spread} · saved for this input and output",
      "index": 40
     },
     {
      "id": "e41",
      "widget": "Text",
-     "text": "Hold the earcup closer to the pickup or turn the volume up.",
+     "text": "No click heard",
      "index": 41
     },
     {
      "id": "e42",
      "widget": "Text",
-     "text": "The clicks came back at different times; wireless headphones cannot be measured. Not saved.",
+     "text": "Not stable",
      "index": 42
     },
     {
      "id": "e43",
      "widget": "Text",
-     "text": "Click 1",
+     "text": "Hold the earcup closer to the pickup or turn the volume up.",
      "index": 43
     },
     {
      "id": "e44",
      "widget": "Text",
-     "text": "Click {count} · spread {spread}",
+     "text": "The clicks came back at different times; wireless headphones cannot be measured. Not saved.",
      "index": 44
     },
     {
      "id": "e45",
      "widget": "Text",
-     "text": "Stopped",
+     "text": "Click 1",
      "index": 45
     },
     {
      "id": "e46",
      "widget": "Text",
-     "text": "Not saved",
+     "text": "Click {count} · spread {spread}",
      "index": 46
     },
     {
      "id": "e47",
      "widget": "Text",
-     "text": "Waiting for the first click",
+     "text": "Stopped",
      "index": 47
     },
     {
      "id": "e48",
      "widget": "Text",
-     "text": "Stop",
+     "text": "Not saved",
      "index": 48
     },
     {
      "id": "e49",
      "widget": "Text",
-     "text": "Played",
+     "text": "Waiting for the first click",
      "index": 49
     },
     {
      "id": "e50",
      "widget": "Text",
-     "text": "Recorded, moved back {latency}",
+     "text": "Stop",
      "index": 50
     },
     {
      "id": "e51",
      "widget": "Text",
-     "text": "Recorded · off by {latency}",
+     "text": "Played",
      "index": 51
     },
     {
      "id": "e52",
      "widget": "Text",
-     "text": "Recorded",
+     "text": "Recorded, moved back {latency}",
      "index": 52
     },
     {
      "id": "e53",
      "widget": "Text",
-     "text": "Set by hand · saved for this input and output",
+     "text": "Recorded · off by {latency}",
      "index": 53
+    },
+    {
+     "id": "e54",
+     "widget": "Text",
+     "text": "Recorded",
+     "index": 54
+    },
+    {
+     "id": "e55",
+     "widget": "Text",
+     "text": "Set by hand · saved for this input and output",
+     "index": 55
     }
    ]
   },
@@ -2555,44 +2684,50 @@
     {
      "id": "e30",
      "widget": "Message",
-     "text": "This project cannot be deleted while its batch is active",
+     "text": "Set not found",
      "index": 30
     },
     {
      "id": "e31",
      "widget": "Message",
-     "text": "Project files could not all be removed; retry delete to continue cleanup",
+     "text": "This project cannot be deleted while its batch is active",
      "index": 31
     },
     {
      "id": "e32",
      "widget": "Message",
-     "text": "Job not found",
+     "text": "Project files could not all be removed; retry delete to continue cleanup",
      "index": 32
     },
     {
      "id": "e33",
      "widget": "Message",
-     "text": "The job has already finished",
+     "text": "Job not found",
      "index": 33
     },
     {
      "id": "e34",
      "widget": "Message",
-     "text": "Asset not found",
+     "text": "The job has already finished",
      "index": 34
     },
     {
      "id": "e35",
      "widget": "Message",
-     "text": "Waveform data is available for WAV and FLAC assets",
+     "text": "Asset not found",
      "index": 35
     },
     {
      "id": "e36",
      "widget": "Message",
-     "text": "Asset file is not available",
+     "text": "Waveform data is available for WAV and FLAC assets",
      "index": 36
+    },
+    {
+     "id": "e37",
+     "widget": "Message",
+     "text": "Asset file is not available",
+     "index": 37
     }
    ]
   },

@@ -133,6 +133,8 @@ const queueTrigger = document.querySelector("#queue-trigger");
 const queuePopover = document.querySelector("#queue-popover");
 const tabsTrigger = document.querySelector("#tabs-trigger");
 const tabsPopover = document.querySelector("#tabs-popover");
+const setsTrigger = document.querySelector("#sets-trigger");
+const setsPopover = document.querySelector("#sets-popover");
 let pollingTimer = null;
 let activeTransport = null;
 let activeMixer = null;
@@ -616,14 +618,16 @@ function followSelectedJob(projects) {
 }
 
 function renderProjects(projects) {
+  libraryProjects = projects;
   scheduleProjectPoll(projects);
   followSelectedJob(projects);
   if (reordering) return;  // the next poll (or the drop's reload) draws them
   renderTabList(projects);
+  const shown = shownProjects(projects);
   const tabs = [...projectTabs.querySelectorAll(".project-tab")];
   // Same projects in the same order: update in place, so polling never resets hover, drag or scroll.
-  if (tabs.length && tabs.length === projects.length && tabs.every((tab, index) => tab.dataset.projectId === projects[index].project_id)) {
-    tabs.forEach((tab, index) => updateProjectTab(tab, projects[index]));
+  if (tabs.length && tabs.length === shown.length && tabs.every((tab, index) => tab.dataset.projectId === shown[index].project_id)) {
+    tabs.forEach((tab, index) => updateProjectTab(tab, shown[index]));
     return;
   }
   if (projects.length === 0) {
@@ -637,7 +641,14 @@ function renderProjects(projects) {
     projectDetail.hidden = true;
     return;
   }
-  projectTabs.replaceChildren(...projects.map((project) => {
+  if (!shown.length) {
+    const empty = document.createElement("p");
+    empty.className = "tabs-empty";
+    empty.textContent = t("No songs in this set yet: mark them in the list of all songs");
+    projectTabs.replaceChildren(empty);
+    return;
+  }
+  projectTabs.replaceChildren(...shown.map((project) => {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "project-tab";
@@ -748,6 +759,8 @@ function renderTabList(projects) {
       openProject(project.project_id);
     });
     row.append(title, remove);
+    const set = chosenSet();
+    if (set) row.prepend(setMark(set, project, nameText));
     return row;
   }));
 }
@@ -874,7 +887,7 @@ projectTabs.addEventListener("click", (event) => {
 // (where a move scrolls: the tab strip, and the list by touch); otherwise a 5 px move starts the drag.
 let reordering = false;  // while an item is lifted the polls leave the tabs and the list alone
 
-function reorderable(container, scroller, selector, axis, hold) {
+function reorderable(container, scroller, selector, axis, hold, save) {
   const along = (event) => (axis === "x" ? event.clientX : event.clientY);
   const scrolled = () => (axis === "x" ? scroller.scrollLeft : scroller.scrollTop);
   const translate = (offset) => (axis === "x" ? `translateX(${offset}px)` : `translateY(${offset}px)`);
@@ -942,7 +955,7 @@ function reorderable(container, scroller, selector, axis, hold) {
     }
     if (event.type === "pointercancel" || to === from) return;
     container.insertBefore(item, to > from ? items[to].nextSibling : items[to]);
-    saveProjectOrder([...container.querySelectorAll(selector)].map((other) => other.dataset.projectId));
+    save([...container.querySelectorAll(selector)].map((other) => other.dataset.projectId));
   };
   container.addEventListener("pointerdown", (event) => {
     const item = event.target.closest(selector);
@@ -982,8 +995,180 @@ async function saveProjectOrder(projectIds) {
   loadProjects();
 }
 
-reorderable(projectTabs, projectTabs, ".project-tab", "x", () => true);
-reorderable(document.querySelector("#tabs-list"), tabsPopover, ".tabs-item", "y", (event) => event.pointerType !== "mouse");
+// In a set the tabs are its songs, so dragging them orders the set; the list of all songs orders the library.
+reorderable(projectTabs, projectTabs, ".project-tab", "x", () => true,
+  (ids) => (chosenSet() ? saveSetSongs(chosenSet(), ids) : saveProjectOrder(ids)));
+reorderable(document.querySelector("#tabs-list"), tabsPopover, ".tabs-item", "y", (event) => event.pointerType !== "mouse", saveProjectOrder);
+
+// Sets of songs (version 31), e.g. a rehearsal or a band. With none the tabs are the whole library, as before; a
+// chosen set (remembered on this device) shows its songs in its order, and a song added meanwhile joins it.
+let songSets = [];
+let chosenSetId = null;
+try { chosenSetId = localStorage.getItem("audio-stems-set") || null; } catch (_error) { /* storage blocked */ }
+let libraryProjects = [];
+
+function chosenSet() {
+  return songSets.find((set) => set.set_id === chosenSetId) || null;
+}
+
+function shownProjects(projects) {
+  const set = chosenSet();
+  if (!set) return projects;
+  const byId = new Map(projects.map((project) => [project.project_id, project]));
+  return set.project_ids.map((id) => byId.get(id)).filter(Boolean);
+}
+
+async function loadSets() {
+  try {
+    songSets = await requestJson("/api/v1/sets");
+  } catch (_error) {
+    songSets = [];  // the tabs show the library
+  }
+  renderSets();
+}
+
+function setMark(set, project, nameText) {
+  const inSet = set.project_ids.includes(project.project_id);
+  const mark = document.createElement("button");
+  mark.type = "button";
+  mark.className = "set-mark";
+  mark.dataset.action = "toggle-set";
+  mark.setAttribute("aria-pressed", String(inSet));
+  mark.setAttribute("aria-label", t("In the set “{set}”: {name}", { set: set.name, name: nameText }));
+  mark.title = inSet ? t("Remove from the set") : t("Add to the set");
+  setIcon(mark, "check");
+  mark.addEventListener("click", (event) => {
+    event.stopPropagation();
+    saveSetSongs(set, inSet ? set.project_ids.filter((id) => id !== project.project_id) : [...set.project_ids, project.project_id]);
+  });
+  return mark;
+}
+
+function renderSets() {
+  const set = chosenSet();
+  const name = document.querySelector("#sets-name");
+  name.textContent = set ? set.name : t("All songs");
+  name.hidden = !songSets.length;
+  setsTrigger.toggleAttribute("data-chosen", Boolean(set));
+  setsTrigger.title = set ? t("Set: {name}", { name: set.name }) : t("Song sets");
+  setsTrigger.setAttribute("aria-label", setsTrigger.title);
+  const row = (id, text) => {
+    const item = document.createElement("div");
+    item.className = "queue-item sets-item";
+    item.dataset.setId = id || "";
+    item.setAttribute("aria-current", String(id === (set?.set_id || null)));
+    const title = document.createElement("span");
+    title.className = "queue-title";
+    title.textContent = title.title = text;
+    item.append(title);
+    item.addEventListener("click", () => chooseSet(id));
+    return item;
+  };
+  const actions = document.createElement("div");
+  actions.className = "sets-actions";
+  const action = (text, run) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "sets-action";
+    button.textContent = text;
+    button.addEventListener("click", () => run(button));
+    actions.append(button);
+  };
+  // A name is typed in place: Enter or leaving the field saves it, Esc gives up.
+  const nameField = (replaced, before, save) => {
+    const field = document.createElement("input");
+    field.className = "sets-name-field";
+    field.maxLength = 200;
+    field.value = before;
+    field.placeholder = field.ariaLabel = t("Set name");
+    replaced.replaceWith(field);
+    editName(field, () => field.value.trim(), renderSets, (text) => (text ? save(text) : renderSets()));
+    field.addEventListener("blur", () => window.setTimeout(renderSets, 0), { once: true });
+    field.focus();
+    field.select();
+  };
+  action(t("New set"), (button) => nameField(button, "", createSet));
+  if (set) {
+    action(t("Rename the set"), () => nameField(setsPopover.querySelector('.sets-item[aria-current="true"]'), set.name, (text) => renameSet(set, text)));
+    action(t("Delete the set"), () => askConfirm({
+      title: t("Delete the set?"),
+      text: t("The set “{name}” will be deleted. Its songs stay in the library.", { name: set.name }),
+      action: t("Delete"),
+      run: () => deleteSet(set),
+    }));
+  }
+  const rows = songSets.length ? [row(null, t("All songs")), ...songSets.map((item) => row(item.set_id, item.name))] : [];
+  const divider = document.createElement("div");
+  divider.className = "sets-list-divider";
+  document.querySelector("#sets-list").replaceChildren(...rows, ...(rows.length ? [divider] : []), actions);
+}
+
+function chooseSet(id) {
+  chosenSetId = id;
+  storeSetting("audio-stems-set", id || "");
+  closeSets();
+  renderSets();
+  renderProjects(libraryProjects);
+  const shown = shownProjects(libraryProjects);
+  if (shown.length && !shown.some((project) => project.project_id === selectedProjectId)) openProject(shown[0].project_id);
+}
+
+async function setsRequest(path, options) {
+  try {
+    return await requestJson(path, options);
+  } catch (error) {
+    detailError.textContent = error.message;
+    detailError.hidden = false;
+    return null;
+  } finally {
+    if (options.method !== "POST") {  // the server's sets again: a song deleted meanwhile drops out
+      await loadSets();
+      renderProjects(libraryProjects);
+    }
+  }
+}
+
+async function createSet(name) {
+  const set = await setsRequest("/api/v1/sets", { method: "POST", body: JSON.stringify({ name }) });
+  if (!set) return;
+  songSets.push(set);
+  chooseSet(set.set_id);
+}
+
+function renameSet(set, name) {
+  return setsRequest(`/api/v1/sets/${encodeURIComponent(set.set_id)}`, { method: "PATCH", body: JSON.stringify({ name }) });
+}
+
+async function deleteSet(set) {
+  await requestJson(`/api/v1/sets/${encodeURIComponent(set.set_id)}`, { method: "DELETE" });
+  await loadSets();
+  chooseSet(null);
+}
+
+function putSetSongs(set) {
+  const known = new Set(libraryProjects.map((project) => project.project_id));
+  set.project_ids = set.project_ids.filter((id) => known.has(id));  // a song deleted meanwhile is not sent back
+  return setsRequest(`/api/v1/sets/${encodeURIComponent(set.set_id)}/songs`, {
+    method: "PUT", body: JSON.stringify({ project_ids: set.project_ids }) });
+}
+
+function saveSetSongs(set, projectIds) {
+  set.project_ids = projectIds;  // at once, so the tabs and marks follow
+  renderProjects(libraryProjects);
+  return putSetSongs(set);
+}
+
+function openSets() {
+  renderSets();
+  setsPopover.hidden = false;
+  setsPopover.style.maxHeight = `${innerHeight - setsPopover.getBoundingClientRect().top - 12}px`;
+  setsTrigger.setAttribute("aria-expanded", "true");
+}
+
+function closeSets() {
+  setsPopover.hidden = true;
+  setsTrigger.setAttribute("aria-expanded", "false");
+}
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -1134,7 +1319,7 @@ function renderMissingFiles(project, missing) {
         body: JSON.stringify(model ? { inputs: [project.input_value], model_name: model } : { inputs: [project.input_value] }),
       });
       selectedProjectId = null;
-      await loadProjects(created.job_ids[0]);
+      await loadProjects(created.job_ids[0], created.job_ids);
     } catch (error) {
       message.textContent = error.message;
       retry.disabled = false;
@@ -2364,15 +2549,20 @@ async function openProject(projectId) {
   }
 }
 
-async function loadProjects(selectJobId = null) {
+async function loadProjects(selectJobId = null, newJobIds = []) {
   try {
     const projects = await requestJson("/api/v1/projects");
+    const set = chosenSet();
+    const joining = set ? projects.filter((project) => newJobIds.includes(project.job_id)
+      && !set.project_ids.includes(project.project_id)).map((project) => project.project_id) : [];
+    if (joining.length) set.project_ids = [...set.project_ids, ...joining];
     renderProjects(projects);
+    if (joining.length) putSetSongs(set);
     if (selectJobId) {
       const match = projects.find((project) => project.job_id === selectJobId);
       if (match) await openProject(match.project_id);
     } else if (!selectedProjectId && projects.length) {
-      await openProject(projects[0].project_id);
+      await openProject((shownProjects(projects)[0] || projects[0]).project_id);
     } else if (selectedProjectId) {
       const selected = projects.find((project) => project.project_id === selectedProjectId);
       if (!selected) {
@@ -2553,7 +2743,7 @@ async function submitSearch(event) {
     inputField.value = "";
     inputField.style.height = "";
     closeSearch({ restoreFocus: false });
-    await loadProjects(created.job_ids[0]);
+    await loadProjects(created.job_ids[0], created.job_ids);
     pollingTimer = window.setTimeout(() => refreshBatch(created.batch_id, created.job_ids[0]), 1200);
   } catch (error) {
     // The API names the problem with a link in English; the only place the dialog mentions YouTube.
@@ -2590,7 +2780,7 @@ async function uploadFiles(files) {
     fileInput.value = "";
   }
   if (created) {
-    await loadProjects(created.job_ids[0]);
+    await loadProjects(created.job_ids[0], created.job_ids);
     pollingTimer = window.setTimeout(() => refreshBatch(created.batch_id, created.job_ids[0]), 1200);
   }
 }
@@ -2688,9 +2878,13 @@ document.querySelector("#close-settings").addEventListener("click", closeSetting
 document.querySelector("#help-trigger").addEventListener("click", openHelp);
 queueTrigger.addEventListener("click", () => (queuePopover.hidden ? openQueue() : closeQueue()));
 tabsTrigger.addEventListener("click", () => (tabsPopover.hidden ? openTabList() : closeTabList()));
+setsTrigger.addEventListener("click", () => (setsPopover.hidden ? openSets() : closeSets()));
 document.addEventListener("click", (event) => {
+  // composedPath: a click that replaced its own button (a name field, a redrawn mark) is still inside
+  const inside = (element) => event.composedPath().includes(element);
+  if (!setsPopover.hidden && !inside(setsPopover) && !inside(setsTrigger) && !inside(confirmDialog)) closeSets();
   if (!queuePopover.hidden && !queuePopover.contains(event.target) && !queueTrigger.contains(event.target)) closeQueue();
-  if (!tabsPopover.hidden && !tabsPopover.contains(event.target) && !tabsTrigger.contains(event.target) && !confirmDialog.contains(event.target)) closeTabList();
+  if (!tabsPopover.hidden && !inside(tabsPopover) && !inside(tabsTrigger) && !inside(confirmDialog)) closeTabList();
 });
 document.querySelector("#close-help").addEventListener("click", closeHelp);
 helpOverlay.addEventListener("click", (event) => {
@@ -2743,6 +2937,10 @@ document.addEventListener("keydown", (event) => {
   }
   if (event.key === "Escape" && !tabsPopover.hidden && !confirmDialog.open) {
     closeTabList();
+    return;
+  }
+  if (event.key === "Escape" && !setsPopover.hidden && !confirmDialog.open) {
+    closeSets();
     return;
   }
   if (event.key === "Escape" && !helpOverlay.hidden) {
@@ -3442,6 +3640,7 @@ async function setLanguage(code) {
   translatePage(previous);
   renderLanguageMenu();
   document.querySelector("#hotkey-list").replaceChildren();  // built again in the new language when opened
+  renderSets();
   loadProjects();
   loadModels();
   loadStorage();
@@ -3509,7 +3708,7 @@ async function askAboutInstall() {
 }
 
 loadPlugins();
-loadProjects();
+loadSets().finally(() => loadProjects());
 loadModels();
 refreshQueue();
 askAboutInstall();

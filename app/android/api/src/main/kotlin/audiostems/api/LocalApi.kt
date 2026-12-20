@@ -89,6 +89,7 @@ class LocalApi(
                 store.order((0 until ids.length()).map(ids::getString))
                 empty()
             }
+            parts[0] == "sets" && parts.size <= 3 -> sets(method, parts, body)
             method == "GET" && parts.size == 2 && parts[0] == "batches" -> batch(parts[1])
             method == "POST" && path == "/api/v1/batches" && sources != null -> createBatch(body(), sources)
             method == "POST" && parts.size == 3 && parts[0] == "jobs" && parts[2] == "cancel" -> cancel(parts[1])
@@ -105,6 +106,38 @@ class LocalApi(
                 if (points != "1024" && points != "8192") return invalid()
                 val file = store.asset(parts[1])?.second?.let { File(it.parentFile, "${parts[1]}.$points.json") }
                 if (file != null && file.isFile) Answer(200, JSON, file.inputStream()) else missing("Asset not found")
+            }
+            else -> missing("Not found")
+        }
+    }
+
+    /** Sets of songs, as the desktop's /api/v1/sets: `sets.json` in the store's root, a list of {set_id, name,
+     *  project_ids}. A deleted project is dropped from the sets when they are next read. */
+    private fun sets(method: String, parts: List<String>, body: () -> JSONObject): Answer = synchronized(store) {
+        val file = File(store.root, "sets.json")
+        val known = store.all().map { it.getString("project_id") }.toSet()
+        val ids = { array: JSONArray -> (0 until array.length()).map(array::getString) }
+        val sets = file.takeIf { it.isFile }?.let { JSONArray(it.readText()) }?.let { all -> (0 until all.length()).map(all::getJSONObject) }
+            .orEmpty().onEach { it.put("project_ids", JSONArray(ids(it.getJSONArray("project_ids")).filter { id -> id in known })) }
+        val save = { list: List<JSONObject> ->
+            val temporary = File(store.root, "sets.json.tmp").apply { writeText(JSONArray(list).toString()) }
+            check(temporary.renameTo(file) || run { file.delete(); temporary.renameTo(file) })
+        }
+        val name = { body().optString("name", "").split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ").takeIf { it.isNotEmpty() && it.length <= 200 } }
+        if (parts.size == 1) return when (method) {
+            "GET" -> json(JSONArray(sets))
+            "POST" -> name()?.let { JSONObject().put("set_id", java.util.UUID.randomUUID().toString()).put("name", it).put("project_ids", JSONArray()) }
+                ?.let { set -> save(sets + set); json(set) } ?: invalid()
+            else -> missing("Not found")
+        }
+        val set = sets.firstOrNull { it.getString("set_id") == parts[1] } ?: return missing("Set not found")
+        when {
+            parts.size == 2 && method == "PATCH" -> name()?.let { set.put("name", it); save(sets); empty() } ?: invalid()
+            parts.size == 2 && method == "DELETE" -> { save(sets - set); empty() }
+            parts.size == 3 && parts[2] == "songs" && method == "PUT" -> {
+                val songs = body().optJSONArray("project_ids")?.let(ids) ?: return invalid()
+                if (songs.toSet().size != songs.size || !known.containsAll(songs)) return error(409, "conflict", "The project list has changed")
+                set.put("project_ids", JSONArray(songs)); save(sets); empty()
             }
             else -> missing("Not found")
         }
@@ -490,7 +523,7 @@ class LocalApi(
 
     /** As the desktop's storage report: files no project uses (a project folder without its project.json, a file its
      *  project does not list) and temporary ones (a cut-off run's work folder, partial files, the app's cache). The
-     *  store's own index files (plugins.json, order.json) and anything not named as a project are left alone. */
+     *  store's own index files (plugins.json, order.json, sets.json) and anything not named as a project are left alone. */
     private fun leftovers(): Pair<List<File>, List<File>> {
         val unused = mutableListOf<File>()
         val temporary = mutableListOf<File>()

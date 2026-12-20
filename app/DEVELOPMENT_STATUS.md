@@ -780,3 +780,14 @@ and links (`android/youtube`, left out with `-Pyoutube=false`), the plugin store
   a grid turned off in the store before stays hidden. Tests: `test_the_beat_grid_tuner_and_zoom_are_part_of_the_app`,
   the store test (5 cards now), `test_plugins.py` and `LocalApiTest` each got a built-in case; node 65,
   `test_plugins_browser.py` + `test_web.py` + `test_plugins.py` + `test_documentation.py` 37, `LocalApiTest` 15 passed.
+- **Step 5, sets of songs:** a switcher left of the tabs (only its icon while there is no set, so the simple way of
+  working is unchanged): «New set», «All songs» and the sets, «Rename the set», «Delete the set». A chosen set
+  (remembered in localStorage) shows its songs in the tabs in its order, and dragging a tab orders the set; the list of
+  all songs keeps the library and marks the set's songs, a click on a mark adds or removes one; a song added while a set
+  is shown joins it. Desktop: migration 015 (`song_sets`, `song_set_items`, cascade on project deletion), API
+  `/api/v1/sets` (GET, POST; PATCH, DELETE `{id}`; PUT `{id}/songs`, 409 for an unknown or repeated project). Phones:
+  `sets.json` in the store's root, a deleted project dropped when read. Found on the way: a click that redraws its own
+  button (the mark, «New set») counted as a click outside and closed the popover; both popovers use `composedPath` now.
+  Tests: `test_sets_of_songs_keep_their_order_share_songs_and_lose_a_deleted_project`, `LocalApiTest` (16 passed),
+  `test_sets_browser.py` on the real API at 1365 and 360 px (2 passed), `test_ui_browser.py` 2 passed (the tab row's
+  left edge is the switcher's now), `test_metadata.py` (schema 15), `test_i18n.py` (catalog regenerated).

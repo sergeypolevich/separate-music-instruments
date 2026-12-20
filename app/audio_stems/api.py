@@ -107,6 +107,11 @@ class ProjectOrder(BaseModel):
     project_ids: list[UUID] = Field(max_length=10_000)
 
 
+class SongSetName(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: Annotated[str, Field(max_length=200)]
+
+
 class StorageCleanupRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     confirmed: StrictBool
@@ -933,6 +938,45 @@ def create_app(
         # The whole list, so a project added meanwhile is never left without a place: the page reloads and retries.
         if not repository.reorder_projects(_OWNER_ID, body.project_ids):
             raise HTTPException(status_code=409, detail={"code": "conflict", "message": "The project list has changed"})
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+    def set_name(body: SongSetName) -> str:
+        name = " ".join(body.name.split())
+        if not name:
+            raise HTTPException(status_code=422, detail={"code": "invalid_request", "message": "Request data is invalid"})
+        return name
+
+    def missing_set() -> HTTPException:
+        return HTTPException(status_code=404, detail={"code": "not_found", "message": "Set not found"})
+
+    @app.get("/api/v1/sets")
+    def list_sets() -> list[dict[str, object]]:
+        return repository.list_sets(_OWNER_ID)
+
+    @app.post("/api/v1/sets")
+    def create_set(body: SongSetName) -> dict[str, object]:
+        name = set_name(body)
+        return {"set_id": repository.create_set(_OWNER_ID, name), "name": name, "project_ids": []}
+
+    @app.patch("/api/v1/sets/{set_id}", status_code=status.HTTP_204_NO_CONTENT)
+    def rename_set(set_id: UUID, body: SongSetName) -> Response:
+        if not repository.rename_set(set_id, _OWNER_ID, set_name(body)):
+            raise missing_set()
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+    @app.delete("/api/v1/sets/{set_id}", status_code=status.HTTP_204_NO_CONTENT)
+    def delete_set(set_id: UUID) -> Response:
+        if not repository.delete_set(set_id, _OWNER_ID):
+            raise missing_set()
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+    @app.put("/api/v1/sets/{set_id}/songs", status_code=status.HTTP_204_NO_CONTENT)
+    def set_songs(set_id: UUID, body: ProjectOrder) -> Response:
+        try:
+            if not repository.set_songs(set_id, _OWNER_ID, body.project_ids):
+                raise missing_set()
+        except ValueError as exc:  # a project deleted meanwhile: the page reloads and retries
+            raise HTTPException(status_code=409, detail={"code": "conflict", "message": str(exc)}) from exc
         return Response(status_code=status.HTTP_204_NO_CONTENT)
 
     @app.get("/api/v1/queue")

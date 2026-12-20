@@ -30,6 +30,32 @@ class LocalApiTest {
     private fun ids(api: LocalApi) = JSONArray(text(api.handle("GET", "/api/v1/projects"))).let { l -> (0 until l.length()).map { l.getJSONObject(it).getString("project_id") } }
 
     @Test
+    fun `sets of songs keep their order and lose a deleted project`() {
+        val a = "00000000-0000-0000-0000-00000000000a"; val b = "00000000-0000-0000-0000-00000000000b"
+        project(a, "2026-01-01T00:00:00Z"); project(b, "2026-01-02T00:00:00Z")
+        val api = LocalApi(store)
+        val sets = { JSONArray(text(api.handle("GET", "/api/v1/sets"))) }
+        assertEquals(0, sets().length())
+        val set = JSONObject(text(api.handle("POST", "/api/v1/sets", headers = body(JSONObject().put("name", "  Band   A ")))))
+        val id = set.getString("set_id")
+        assertEquals("Band A", set.getString("name"))
+        assertEquals(204, api.handle("PUT", "/api/v1/sets/$id/songs", headers = body(JSONObject().put("project_ids", JSONArray(listOf(b, a))))).status)
+        assertEquals(204, api.handle("PATCH", "/api/v1/sets/$id", headers = body(JSONObject().put("name", "Rehearsal"))).status)
+        assertEquals("Rehearsal", sets().getJSONObject(0).getString("name"))
+        assertEquals(listOf(b, a), sets().getJSONObject(0).getJSONArray("project_ids").let { l -> (0 until l.length()).map(l::getString) })
+        assertEquals(listOf(a, b), ids(api)) // the library's order stays
+        for (wrong in listOf(listOf(a, a), listOf("00000000-0000-0000-0000-000000000000")))
+            assertEquals(409, api.handle("PUT", "/api/v1/sets/$id/songs", headers = body(JSONObject().put("project_ids", JSONArray(wrong)))).status)
+        assertEquals(422, api.handle("POST", "/api/v1/sets", headers = body(JSONObject().put("name", "  "))).status)
+        assertEquals(404, api.handle("DELETE", "/api/v1/sets/unknown").status)
+        api.handle("DELETE", "/api/v1/projects/$b")
+        assertEquals(listOf(a), sets().getJSONObject(0).getJSONArray("project_ids").let { l -> (0 until l.length()).map(l::getString) })
+        assertEquals(204, api.handle("DELETE", "/api/v1/sets/$id").status)
+        assertEquals(0, sets().length())
+        assertEquals(listOf(a), ids(api))
+    }
+
+    @Test
     fun `projects are listed in the user's order, then by creation, and renamed`() {
         val a = "00000000-0000-0000-0000-00000000000a"; val b = "00000000-0000-0000-0000-00000000000b"; val c = "00000000-0000-0000-0000-00000000000c"
         project(a, "2026-01-01T00:00:00Z"); project(b, "2026-01-02T00:00:00Z"); project(c, "2026-01-03T00:00:00Z")
