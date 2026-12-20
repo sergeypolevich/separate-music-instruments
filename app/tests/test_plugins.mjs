@@ -287,3 +287,18 @@ test("practice: the take as heard is raised by its gain; the compressor narrows 
   assert.ok(rms(squeezed, 12000, 15000) / rms(squeezed, 4000, 7000) < 0.6 * (rms(plain, 12000, 15000) / rms(plain, 4000, 7000)));
   assert.equal(take[100], Math.fround(0.01 * Math.sin(100 / 3)));  // the recorded take itself is not changed
 });
+
+test("a section's boundary goes to the nearest bar within half a bar, and verses are numbered", async () => {
+  const { snap, arrange } = await import("../web/plugins/sections/plugin.mjs");
+  const bars = [0, 2, 4, 6, 8, 10, 12];
+  assert.equal(snap(4.3, bars), 4);
+  assert.equal(snap(5.2, bars), 6);
+  assert.equal(snap(20, bars), 20);  // past the bars (a fade-out): where the model put it
+  assert.equal(snap(3.3, []), 3.3);
+  const found = [{ start: 0, end: 3.9, label: "intro" }, { start: 3.9, end: 6.1, label: "verse" }, { start: 6.1, end: 6.3, label: "chorus" },
+    { start: 6.3, end: 10.2, label: "verse" }, { start: 10.2, end: 14, label: "outro" }];
+  const shown = arrange(found, bars, { "10.20": "Coda" });
+  // The short chorus lands on the same bar as the verse after it and is dropped; the next verse is still «Verse 2».
+  assert.deepEqual(shown.map((part) => [part.start, part.end, part.text]), [[0, 4, "intro"], [4, 6, "verse 1"], [6, 10, "verse 2"], [10, 14, "Coda"]]);
+  assert.equal(shown[3].key, "10.20");  // a name is kept by the found start, whatever the bars
+});

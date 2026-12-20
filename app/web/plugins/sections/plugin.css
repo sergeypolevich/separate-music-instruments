@@ -1,0 +1,16 @@
+/* A row of the song's parts over the stems, one colour per kind of part, in both themes. */
+.section-layer { position: relative; height: 24px; margin-bottom: 2px; overflow: hidden; }
+.section-layer[hidden] { display: none; }
+.section-track { position: absolute; top: 0; bottom: 0; left: 0; will-change: transform; }
+.section-block { --part: #9aa3ad; position: absolute; top: 1px; bottom: 1px; min-width: 0; padding: 0 6px; overflow: hidden; border: 0; border-right: 2px solid var(--bg);
+  border-radius: 5px; background: color-mix(in srgb, var(--part) 42%, var(--panel)); color: var(--text); font-size: 12px; font-weight: 600; line-height: 22px;
+  text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; pointer-events: auto; }
+.section-block:hover { background: color-mix(in srgb, var(--part) 60%, var(--panel)); }
+.section-block[data-label="verse"] { --part: #4f8fe0; }
+.section-block[data-label="chorus"] { --part: #f08c2b; }
+.section-block[data-label="bridge"] { --part: #a173e0; }
+.section-block[data-label="inst"], .section-block[data-label="solo"] { --part: #3fae68; }
+.section-block[data-label="break"] { --part: #d6b62e; }
+.section-block[contenteditable="plaintext-only"], .section-block[contenteditable="true"] { z-index: 1; outline: 1px solid var(--accent); cursor: text; text-overflow: clip; }
+.footer-toggle.sections-toggle { min-width: 0; }
+.sections-toggle[data-analyzing] { background: linear-gradient(to right, color-mix(in srgb, var(--accent) 22%, transparent) var(--job-progress, 0%), transparent var(--job-progress, 0%)); }

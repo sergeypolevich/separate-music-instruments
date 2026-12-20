@@ -535,8 +535,8 @@ class DatabaseWorker:
 
     def run_upgrade(self, *, delete_attempts: int = 20, delete_pause: float = 0.5) -> bool:
         """Work one queued «Improve quality»; True when one ran."""
-        # The beats and chords analysis goes first: the upgrade waits in the queue so both never share the memory.
-        if self.repository.active_analyses("beats") or self.repository.active_analyses("chords"):
+        # The beats, chords and sections analysis goes first: the upgrade waits in the queue so both never share the memory.
+        if any(self.repository.active_analyses(kind) for kind in ("beats", "chords", "sections")):
             return False
         task = self.repository.claim_analysis("upgrade")
         if task is None:

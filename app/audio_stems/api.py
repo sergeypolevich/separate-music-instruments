@@ -37,6 +37,7 @@ from audio_stems.models import (
 from audio_stems import analytics, i18n, plugins
 from audio_stems.chords import ALGORITHM as CHORDS_ALGORITHM
 from audio_stems.beats import ALGORITHM as BEATS_ALGORITHM
+from audio_stems.sections import ALGORITHM as SECTIONS_ALGORITHM
 from audio_stems.separator import BEST_MODEL, StemSeparator
 from audio_stems.storage import LocalMediaStorage
 from audio_stems.db import SqliteMetadataStore
@@ -279,7 +280,7 @@ def create_app(
                          cwd=application_root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     start_analysis = start_analysis or spawn_analysis_runner
-    interrupted = [repository.requeue_interrupted_analyses(kind) for kind in ("beats", "chords")]
+    interrupted = [repository.requeue_interrupted_analyses(kind) for kind in ("beats", "chords", "sections")]
     if any(interrupted):
         start_analysis()
 
@@ -498,6 +499,49 @@ def create_app(
         }, redo=outdated)
         start_analysis()
         return JSONResponse(chords_state(project_id), status_code=202)
+
+    def sections_state(project_id: UUID) -> dict[str, object]:
+        state = repository.get_analysis(project_id, "sections") or {"status": "none", "progress": 0, "result": None, "error": None}
+        outdated = bool(state["status"] == "done" and (state["result"] or {}).get("algorithm") != SECTIONS_ALGORITHM)
+        return {**{key: state[key] for key in ("status", "progress", "result", "error")}, "outdated": outdated}
+
+    @app.get("/api/v1/projects/{project_id}/sections")
+    def get_sections(project_id: UUID) -> dict[str, object]:
+        if repository.get_project(project_id, _OWNER_ID) is None:
+            raise HTTPException(status_code=404, detail={"code": "not_found", "message": "Project not found"})
+        return sections_state(project_id)
+
+    @app.post("/api/v1/projects/{project_id}/sections")
+    def request_sections(project_id: UUID) -> JSONResponse:
+        """Song sections for the sections plugin (version 31): a background analysis of all the stems."""
+        project = repository.get_project(project_id, _OWNER_ID)
+        job = repository.get_job(project.job_id, _OWNER_ID) if project else None
+        if job is None:
+            raise HTTPException(status_code=404, detail={"code": "not_found", "message": "Project not found"})
+        state = sections_state(project_id)
+        if state["status"] not in ("none", "failed") and not state["outdated"]:
+            return JSONResponse(state, status_code=200 if state["status"] == "done" else 202)
+        stems = {a.stem_name: a for a in repository.list_assets(job.job_id, _OWNER_ID) if a.asset_type is MediaAssetType.STEM}
+        try:
+            paths = {name: storage.resolve_path(asset.storage_key) for name, asset in stems.items()}
+        except AdapterError:
+            paths = {}
+        if (job.status is not JobStatus.COMPLETED or not {"bass", "drums", "vocals"} <= paths.keys()
+                or not all(path.is_file() for path in paths.values())):
+            raise HTTPException(
+                status_code=409,
+                detail={"code": "source_unavailable", "message": "Sections need the stems of a finished project"},
+            )
+        try:
+            minutes = soundfile.info(paths["vocals"]).duration / 60
+        except (OSError, RuntimeError):
+            minutes = 4.0
+        repository.queue_analysis(project_id, "sections", {
+            "stem_paths": {name: str(path) for name, path in paths.items()}, "start_seconds": job.start_seconds or 0.0,
+            "minutes": minutes,
+        }, redo=state["outdated"])
+        start_analysis()
+        return JSONResponse(sections_state(project_id), status_code=202)
 
     # --- plugins (version 22): the store is the plugin folders shipped in web/plugins -----------------------
     def plugin_manifest(plugin_id: str) -> dict[str, object]:

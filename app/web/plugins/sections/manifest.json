@@ -1,0 +1,9 @@
+{
+  "id": "sections",
+  "order": 6,
+  "name": "Song sections",
+  "description": "Finds the song's parts in the background (intro, verses, chorus, bridge, outro) and shows them as coloured blocks over the tracks. A click jumps to a part.",
+  "author": "Audio Stems",
+  "version": "1.0",
+  "permissions": ["analysis"]
+}

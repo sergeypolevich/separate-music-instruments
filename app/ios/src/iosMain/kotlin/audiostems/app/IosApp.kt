@@ -141,7 +141,8 @@ class IosApp(
             mapOf("Cache-Control" to "no-cache", "Content-Length" to "${file.length()}"))
     }
 
-    private fun plugins() = File(web, "plugins").listFiles().orEmpty()
+    // shortcut: song sections have no phone analysis yet, drop the filter when the ONNX sections land
+    private fun plugins() = File(web, "plugins").listFiles().orEmpty().filter { it.name != "sections" }
         .mapNotNull { web("plugins/${it.name}/manifest.json")?.let(::JSONObject) }.sortedBy { it.optInt("order", 99) }
 
     private fun translate(text: String): String = Page.choose(language, languages, Page.offered(::web))

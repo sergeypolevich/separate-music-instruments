@@ -13,7 +13,7 @@ from typing import Callable
 import imageio_ffmpeg
 import numpy as np
 
-from audio_stems import beats, chords
+from audio_stems import beats, chords, sections
 from audio_stems.config import Settings, configure_logging
 from audio_stems.db import SqliteMetadataStore
 from audio_stems.separator import sha256_file
@@ -24,6 +24,8 @@ logger = logging.getLogger("audio_stems.analysis")
 # and load torch and the model (DEVELOPMENT_STATUS, version 11).
 SECONDS_PER_MINUTE = 6.5
 STARTUP_SECONDS = 12.0
+# Song sections, eight All-In-One models on a desktop CPU: 80-100 s per 4-minute song (docs/SONG_SECTIONS.md).
+SECTIONS_SECONDS_PER_MINUTE = 22.0
 BEAT_CHECKPOINT_URL = "https://cloud.cp.jku.at/public.php/dav/files/7ik4RrBKTS273gp/final0.ckpt"
 BEAT_CHECKPOINT_SHA256 = "8c328b45f59d8dd3dff219253ff6a8d6482be57d0133a29140e2febbf8eb8331"
 
@@ -91,6 +93,19 @@ def detect_chords(request: dict[str, object]) -> dict[str, object]:
     return {"chords": spans, "algorithm": chords.ALGORITHM}
 
 
+def detect_sections(request: dict[str, object]) -> dict[str, object]:
+    """Song sections in song time from all the stems (by name); the page puts their boundaries on the bars."""
+    import torch
+
+    start = float(request.get("start_seconds", 0.0))
+    stems = {name: decode_mono(Path(path), sections.RATE) for name, path in request["stem_paths"].items()}
+    models = [sections.load(path) for path in sections.checkpoints(Path(torch.hub.get_dir()) / "checkpoints")]
+    found = sections.detect(stems, models)
+    parts = [{**part, "start": round(max(0.0, part["start"] - start), 2), "end": round(part["end"] - start, 2)}
+             for part in found if part["end"] - start > 0]
+    return {"sections": parts, "algorithm": sections.ALGORITHM}
+
+
 def run_queue(
     store: SqliteMetadataStore,
     detect: Callable[..., dict[str, object]] = detect_beats,
@@ -98,12 +113,13 @@ def run_queue(
     tick: float = 0.5,
     kind: str = "beats",
 ) -> int:
-    """Work queued analyses of a kind (beats, chords) one by one until none is left; return how many ran."""
+    """Work queued analyses of a kind (beats, chords, sections) one by one until none is left; return how many ran."""
     done = 0
     while (task := store.claim_analysis(kind)) is not None:
         project_id, request = task
         minutes = request.get("minutes", 4)
-        expected = max(5.0, STARTUP_SECONDS + minutes * SECONDS_PER_MINUTE) if kind == "beats" else 2.0 + minutes
+        expected = (max(5.0, STARTUP_SECONDS + minutes * SECONDS_PER_MINUTE) if kind == "beats"
+                    else STARTUP_SECONDS + minutes * SECTIONS_SECONDS_PER_MINUTE if kind == "sections" else 2.0 + minutes)
         finished = threading.Event()
 
         def report(started=time.monotonic()):
@@ -121,8 +137,11 @@ def run_queue(
         except Exception:
             logger.exception("Analysis failed", extra={"event": f"{kind}_analysis_failed", "project_id": project_id})
             finished.set()
+            # literal calls: the i18n catalog collects the messages from fail_analysis(...)
             if kind == "beats":
                 store.fail_analysis(project_id, kind, "Could not find the beats of this song")
+            elif kind == "sections":
+                store.fail_analysis(project_id, kind, "Could not find the sections of this song")
             else:
                 store.fail_analysis(project_id, kind, "Could not find the chords of this song")
         else:
@@ -138,8 +157,10 @@ def main(argv: list[str] | None = None) -> int:
     settings = Settings.load()
     configure_logging(settings)
     store = SqliteMetadataStore(Path(arguments[0]))
-    # Chords take seconds and beats half a minute: chords first, and again after the beats in case one came meanwhile.
-    while run_queue(store, detect_chords, kind="chords") + run_queue(store) + run_queue(store, detect_chords, kind="chords"):
+    # Chords take seconds, beats half a minute and sections over a minute: chords first, and again after the others in
+    # case one came meanwhile.
+    while (run_queue(store, detect_chords, kind="chords") + run_queue(store)
+           + run_queue(store, detect_sections, kind="sections") + run_queue(store, detect_chords, kind="chords")):
         pass
     return 0
 

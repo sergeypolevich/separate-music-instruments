@@ -16,10 +16,10 @@ WEB = i18n.WEB
 
 def test_the_store_lists_the_plugins_with_valid_manifests():
     found = plugins.catalog(WEB)
-    assert list(found) == ["zoom", "beat-grid", "trim", "eq", "chords", "tuner", "practice"]
+    assert list(found) == ["zoom", "beat-grid", "trim", "eq", "chords", "sections", "tuner", "practice"]
     assert found["eq"]["permissions"] == ["sound"] and found["trim"]["permissions"] == ["playback"]
     assert found["tuner"]["permissions"] == ["tone"] and found["practice"]["permissions"] == ["input"]
-    assert found["zoom"]["permissions"] == []
+    assert found["zoom"]["permissions"] == [] and found["sections"]["permissions"] == ["analysis"]
     assert found["practice"]["storage_mb"] == 100 and "storage_mb" not in found["eq"]
 
 
@@ -61,7 +61,7 @@ def _app(tmp_path):
 def test_install_turn_off_on_report_an_error_and_remove(tmp_path):
     call, repository, storage, _queued, _settings = _app(tmp_path)
     listed = call("GET", "/api/v1/plugins").json()
-    assert [item["id"] for item in listed] == ["zoom", "beat-grid", "trim", "eq", "chords", "tuner", "practice"]
+    assert [item["id"] for item in listed] == ["zoom", "beat-grid", "trim", "eq", "chords", "sections", "tuner", "practice"]
     assert not any(item["installed"] for item in listed)
 
     assert call("PUT", "/api/v1/plugins/trim", {"enabled": True}).json()["enabled"] is True

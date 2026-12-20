@@ -809,3 +809,14 @@ and links (`android/youtube`, left out with `-Pyoutube=false`), the plugin store
   a wrong file refused, the right one added, a newer file refused); `:app:compileDebugKotlin` builds; node 68,
   `test_ui_browser.py` + `test_exports.py` + `test_i18n.py` + `test_documentation.py` + `test_project_library.py` +
   `test_sets_browser.py` passed.
+- **Step 7, Song sections (desktop):** the All-In-One structure model (Kim and Nam, 2023, MIT) ported into
+  `audio_stems/sections.py` without the `allin1` package (no madmom, no natten build): the eight Harmonix folds from
+  Hugging Face, pinned by SHA-256, in the torch hub `checkpoints/allinone-<name>`; the port matches the original's
+  output exactly on ten stored songs (docs/SONG_SECTIONS.md). A third background analysis kind, `sections`, runs in the
+  analysis process after beats and chords; `GET/POST /api/v1/projects/{id}/sections` (409 without a finished
+  project's bass, drums and vocals); interrupted runs are queued again and an upgrade waits for them. The plugin
+  `web/plugins/sections` (permission analysis, store order 6) shows coloured blocks over the tracks, snaps boundaries to
+  the bars in the page, seeks on click/Enter/Space and renames on double-click (names kept as plugin data, so they go
+  into a shared set). Phones hide the plugin until the ONNX port (stage 3). Tests: `test_sections.py` (6, plus a live
+  run with `RUN_LIVE_E2E=1` that downloads and checks the eight models), node `test_plugins.mjs` (snap, arrange),
+  `test_song_sections_show_on_the_bars_jump_and_are_renamed[320/1365]`, the store and catalog tests.

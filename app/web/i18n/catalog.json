@@ -2495,6 +2495,101 @@
    ]
   },
   {
+   "block": "plugin: sections",
+   "elements": [
+    {
+     "id": "e0",
+     "widget": "Title",
+     "text": "Song sections",
+     "index": 0
+    },
+    {
+     "id": "e1",
+     "widget": "Description",
+     "text": "Finds the song's parts in the background (intro, verses, chorus, bridge, outro) and shows them as coloured blocks over the tracks. A click jumps to a part.",
+     "index": 1
+    },
+    {
+     "id": "e2",
+     "widget": "Text",
+     "text": "Sections",
+     "index": 2
+    },
+    {
+     "id": "e3",
+     "widget": "Text",
+     "text": "Sections hidden",
+     "index": 3
+    },
+    {
+     "id": "e4",
+     "widget": "Text",
+     "text": "Find sections",
+     "index": 4
+    },
+    {
+     "id": "e5",
+     "widget": "Text",
+     "text": "Intro",
+     "index": 5
+    },
+    {
+     "id": "e6",
+     "widget": "Text",
+     "text": "Verse {n}",
+     "index": 6
+    },
+    {
+     "id": "e7",
+     "widget": "Text",
+     "text": "Chorus",
+     "index": 7
+    },
+    {
+     "id": "e8",
+     "widget": "Text",
+     "text": "Bridge",
+     "index": 8
+    },
+    {
+     "id": "e9",
+     "widget": "Text",
+     "text": "Instrumental",
+     "index": 9
+    },
+    {
+     "id": "e10",
+     "widget": "Text",
+     "text": "Solo",
+     "index": 10
+    },
+    {
+     "id": "e11",
+     "widget": "Text",
+     "text": "Break",
+     "index": 11
+    },
+    {
+     "id": "e12",
+     "widget": "Text",
+     "text": "Outro",
+     "index": 12
+    },
+    {
+     "id": "e13",
+     "widget": "Text",
+     "text": "Click to go there, double-click to rename",
+     "index": 13
+    },
+    {
+     "id": "e14",
+     "widget": "Text",
+     "text": "Finding sections · {percent}%",
+     "index": 14
+    }
+   ]
+  },
+  {
    "block": "plugin: trim",
    "elements": [
     {
@@ -2641,8 +2736,14 @@
     {
      "id": "e1",
      "widget": "Message",
-     "text": "Could not find the chords of this song",
+     "text": "Could not find the sections of this song",
      "index": 1
+    },
+    {
+     "id": "e2",
+     "widget": "Message",
+     "text": "Could not find the chords of this song",
+     "index": 2
     }
    ]
   },
@@ -2682,200 +2783,206 @@
     {
      "id": "e5",
      "widget": "Message",
-     "text": "Plugin not found",
+     "text": "Sections need the stems of a finished project",
      "index": 5
     },
     {
      "id": "e6",
      "widget": "Message",
-     "text": "The plugin data is too large",
+     "text": "Plugin not found",
      "index": 6
     },
     {
      "id": "e7",
      "widget": "Message",
-     "text": "The plugin is not installed",
+     "text": "The plugin data is too large",
      "index": 7
     },
     {
      "id": "e8",
      "widget": "Message",
-     "text": "The plugin keeps no files",
+     "text": "The plugin is not installed",
      "index": 8
     },
     {
      "id": "e9",
      "widget": "Message",
-     "text": "Invalid file name",
+     "text": "The plugin keeps no files",
      "index": 9
     },
     {
      "id": "e10",
      "widget": "Message",
-     "text": "The plugin's files would take more than its space",
+     "text": "Invalid file name",
      "index": 10
     },
     {
      "id": "e11",
      "widget": "Message",
-     "text": "File not found",
+     "text": "The plugin's files would take more than its space",
      "index": 11
     },
     {
      "id": "e12",
      "widget": "Message",
-     "text": "The file is larger than {limit} MB",
+     "text": "File not found",
      "index": 12
     },
     {
      "id": "e13",
      "widget": "Message",
-     "text": "The export is not a WAV file",
+     "text": "The file is larger than {limit} MB",
      "index": 13
     },
     {
      "id": "e14",
      "widget": "Message",
-     "text": "This project has not failed",
+     "text": "The export is not a WAV file",
      "index": 14
     },
     {
      "id": "e15",
      "widget": "Message",
-     "text": "The project is missing",
+     "text": "This project has not failed",
      "index": 15
     },
     {
      "id": "e16",
      "widget": "Message",
-     "text": "The report could not be sent: check the internet connection",
+     "text": "The project is missing",
      "index": 16
     },
     {
      "id": "e17",
      "widget": "Message",
-     "text": "The project is already separated with the best model",
+     "text": "The report could not be sent: check the internet connection",
      "index": 17
     },
     {
      "id": "e18",
      "widget": "Message",
-     "text": "Improving needs the source audio of a finished project",
+     "text": "The project is already separated with the best model",
      "index": 18
     },
     {
      "id": "e19",
      "widget": "Message",
-     "text": "No quality improvement is running",
+     "text": "Improving needs the source audio of a finished project",
      "index": 19
     },
     {
      "id": "e20",
      "widget": "Message",
-     "text": "Confirm the cleanup first",
+     "text": "No quality improvement is running",
      "index": 20
     },
     {
      "id": "e21",
      "widget": "Message",
-     "text": "Wait until the separation ends, then clean up",
+     "text": "Confirm the cleanup first",
      "index": 21
     },
     {
      "id": "e22",
      "widget": "Message",
-     "text": "Confirm the update before continuing",
+     "text": "Wait until the separation ends, then clean up",
      "index": 22
     },
     {
      "id": "e23",
      "widget": "Message",
-     "text": "The update could not be installed",
+     "text": "Confirm the update before continuing",
      "index": 23
     },
     {
      "id": "e24",
      "widget": "Message",
-     "text": "Batch exceeds the configured item limit",
+     "text": "The update could not be installed",
      "index": 24
     },
     {
      "id": "e25",
      "widget": "Message",
-     "text": "File name is required",
+     "text": "Batch exceeds the configured item limit",
      "index": 25
     },
     {
      "id": "e26",
      "widget": "Message",
-     "text": "This does not look like an audio file that can be separated",
+     "text": "File name is required",
      "index": 26
     },
     {
      "id": "e27",
      "widget": "Message",
-     "text": "Upload could not be saved",
+     "text": "This does not look like an audio file that can be separated",
      "index": 27
     },
     {
      "id": "e28",
      "widget": "Message",
-     "text": "Batch not found",
+     "text": "Upload could not be saved",
      "index": 28
     },
     {
      "id": "e29",
      "widget": "Message",
-     "text": "The project list has changed",
+     "text": "Batch not found",
      "index": 29
     },
     {
      "id": "e30",
      "widget": "Message",
-     "text": "Set not found",
+     "text": "The project list has changed",
      "index": 30
     },
     {
      "id": "e31",
      "widget": "Message",
-     "text": "This project cannot be deleted while its batch is active",
+     "text": "Set not found",
      "index": 31
     },
     {
      "id": "e32",
      "widget": "Message",
-     "text": "Project files could not all be removed; retry delete to continue cleanup",
+     "text": "This project cannot be deleted while its batch is active",
      "index": 32
     },
     {
      "id": "e33",
      "widget": "Message",
-     "text": "Job not found",
+     "text": "Project files could not all be removed; retry delete to continue cleanup",
      "index": 33
     },
     {
      "id": "e34",
      "widget": "Message",
-     "text": "The job has already finished",
+     "text": "Job not found",
      "index": 34
     },
     {
      "id": "e35",
      "widget": "Message",
-     "text": "Asset not found",
+     "text": "The job has already finished",
      "index": 35
     },
     {
      "id": "e36",
      "widget": "Message",
-     "text": "Waveform data is available for WAV and FLAC assets",
+     "text": "Asset not found",
      "index": 36
     },
     {
      "id": "e37",
      "widget": "Message",
-     "text": "Asset file is not available",
+     "text": "Waveform data is available for WAV and FLAC assets",
      "index": 37
+    },
+    {
+     "id": "e38",
+     "widget": "Message",
+     "text": "Asset file is not available",
+     "index": 38
     }
    ]
   },

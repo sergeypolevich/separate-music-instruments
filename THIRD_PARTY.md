@@ -22,6 +22,7 @@ time it is needed; none of it is redistributed here.
 | Demucs `htdemucs` (the Android app, which keeps only the network's structure, `app/android/app/src/main/assets/htdemucs_graph.onnx`, and builds it with these weights on the phone) | separation on the phone, 4 stems | Alexandre Défossez (Meta AI) | [huggingface.co/adefossez/HTDemucs](https://huggingface.co/adefossez/HTDemucs), `955717e8.safetensors` at a pinned revision | as above; the author writes that the weights' license is not clear |
 | BS-RoFormer SW (the Android app too, on a phone with the memory: it fetches `BS-Roformer-SW.ckpt`, SHA-256 checked, and builds the network from it) | Improve quality, 6 stems | jarredou | GitHub releases used by [audio-separator](https://github.com/nomadkaraoke/python-audio-separator) | no license published |
 | beat_this `final0` | beats for the metronome | CPJKU, Johannes Kepler University Linz | [github.com/CPJKU/beat_this](https://github.com/CPJKU/beat_this), weights from cloud.cp.jku.at | MIT (code and published weights) |
+| All-In-One `harmonix-fold0`…`fold7` (eight models, 11 MB in all; the network is ported into `app/audio_stems/sections.py`, the `allin1` package is not installed) | the Song sections plugin | Taejun Kim and Juhan Nam | [github.com/mir-aidj/all-in-one](https://github.com/mir-aidj/all-in-one), weights from [huggingface.co/taejunkim/allinone](https://huggingface.co/taejunkim/allinone), SHA-256 checked | MIT (code); the weights are published with it |
 
 ## In the Android app
 

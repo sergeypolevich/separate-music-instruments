@@ -14,7 +14,7 @@ it records, what it can send, and what happens to it. Questions and deletion req
 On a phone (the Android and iPhone apps) the same holds: the projects and the app's log (`app.jsonl`: what was separated, how long
 each step took and what failed; no audio, no song titles) stay in the app's folder, and nothing is sent without Send.
 The phone app downloads the separation model's weights from Hugging Face on the first separation, and BS-RoFormer's
-from GitHub on the first «Improve quality», as the desktop app does; a build with YouTube search talks to YouTube only when you search or paste a link.
+from GitHub on the first «Improve quality», as the desktop app does; the desktop app also downloads the Song sections plugin's eight small models from Hugging Face the first time you press «Find sections»; a build with YouTube search talks to YouTube only when you search or paste a link.
 
 «Share the set» (version 31) only writes a file (on a phone, hands it to the phone's «Share»): the set's name, its songs'
 names and YouTube links, the first 16 hex digits of your own files' SHA-256 and their file names, and, if you leave

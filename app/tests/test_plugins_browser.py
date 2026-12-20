@@ -66,6 +66,8 @@ def _serve(web, state, wav=None):
                 self._json(BEATS)
             elif path.endswith("/chords"):
                 self._json(state["chords"])
+            elif path.endswith("/sections"):
+                self._json(state.get("sections", {"status": "none", "progress": 0, "error": None, "result": None}))
             elif path == "/api/v1/projects/p1":
                 self._json({**_project_detail("p1", "j1", "Song", STEMS), "start_seconds": state.get("start_seconds", 0.0)})
             elif path in ("/api/v1/queue", "/api/v1/models"):
@@ -123,6 +125,11 @@ def _serve(web, state, wav=None):
                 plugin_id = self.path.split("/")[-2]
                 state["installed"][plugin_id] = {"enabled": False, "error": body["message"]}
                 self._json(self._plugin(plugin_id))
+            elif self.path.endswith("/sections"):
+                state["sections"] = {"status": "done", "progress": 1, "error": None, "result": {"sections": [
+                    {"start": 0.0, "end": 1.9, "label": "intro"}, {"start": 1.9, "end": 4.1, "label": "verse"},
+                    {"start": 4.1, "end": 5.0, "label": "chorus"}], "algorithm": "all-in-one-8"}}
+                self._json({"status": "running", "progress": 0.4, "error": None, "result": None}, 202)
             elif self.path.endswith("/chords"):
                 state["chords"] = {"status": "done", "progress": 1, "error": None, "result": {"chords": [
                     {"start": 0.0, "end": 2.0, "chord": "C"}, {"start": 2.0, "end": 4.0, "chord": "Am"}], "algorithm": 1}}
@@ -171,10 +178,10 @@ def test_plugins_from_the_store_on_a_project(tmp_path):
             page.goto(base, wait_until="load")
             page.locator('a[data-screen="settings"]').click()
             # Version 31: the wheel zoom, the beat grid and the tuner are part of the app, not in the store.
-            assert page.locator("#plugins-summary").text_content() == "0 of 5 installed"
+            assert page.locator("#plugins-summary").text_content() == "0 of 6 installed"
             page.locator("#open-store").click()
             cards = page.locator(".store-card")
-            assert [cards.nth(i).get_attribute("data-plugin") for i in range(cards.count())] == ["trim", "eq", "chords", "practice", "broken"]
+            assert [cards.nth(i).get_attribute("data-plugin") for i in range(cards.count())] == ["trim", "eq", "chords", "sections", "practice", "broken"]
             assert page.locator('.store-card[data-plugin="eq"] .store-permissions').text_content() == "Changes the sound while playing"
             # «Read more» shows the plugin's README.md over the store; Esc closes only it. Without a README: the card's text.
             page.locator('.store-card[data-plugin="eq"] [data-action="readme"]').click()
@@ -1092,6 +1099,53 @@ def test_the_beat_grid_tuner_and_zoom_are_part_of_the_app():
                 browser.close()
         finally:
             server.shutdown()
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("width", [320, 1365])
+def test_song_sections_show_on_the_bars_jump_and_are_renamed(width):
+    sync_playwright = pytest.importorskip("playwright.sync_api").sync_playwright
+    state = {"installed": {"sections": {"enabled": True}}, "data": {}, "requests": [],
+             "chords": {"status": "none", "progress": 0, "error": None, "result": None}}
+    server = _serve(ROOT / "web", state)
+    try:
+        with sync_playwright() as playwright:
+            browser, launch_error = _launch_browser(playwright)
+            if browser is None:
+                pytest.skip(f"No browser: {launch_error}")
+            page = browser.new_page(viewport={"width": width, "height": 800})
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.goto(f"http://127.0.0.1:{server.server_port}", wait_until="load")
+            page.locator(".project-tab").first.click()
+            page.wait_for_function("activeTransport && activeTransport.duration > 0")
+            button = page.locator('[data-action="sections"]')
+            assert button.inner_text() == "Find sections" and page.locator(".section-layer").is_hidden()
+            button.click()
+            page.wait_for_function("document.querySelectorAll('.section-block').length === 3")
+            assert page.locator(".section-block").all_text_contents() == ["Intro", "Verse 1", "Chorus"]
+            assert button.inner_text() == "Sections" and button.get_attribute("aria-pressed") == "true"
+            # On the bars (0, 2, 4 s of a 5 s song): the verse starts at 2 s, not at the model's 1.9 s.
+            edges = page.evaluate("""[...document.querySelectorAll('.section-block')].map(b => b.style.left)""")
+            assert edges == ["0%", "40%", "80%"], edges
+            # Below the controls row, over the waveforms, inside the window.
+            layer = page.locator(".section-layer").bounding_box()
+            assert layer["x"] >= 0 and layer["x"] + layer["width"] <= width + 1
+            page.locator(".section-block").nth(2).click()
+            page.wait_for_function("Math.abs(activeTransport.currentTime - 4) < 0.05")
+            page.locator(".section-block").nth(1).dblclick()
+            page.keyboard.press("Control+A")
+            page.keyboard.type("Pre-chorus")
+            page.keyboard.press("Enter")
+            page.wait_for_function("document.querySelectorAll('.section-block')[1].textContent === 'Pre-chorus'")
+            assert state["data"]["sections"] == {"names": {"1.90": "Pre-chorus"}}
+            page.screenshot(path=r"C:/Users/Sergey/AppData/Local/Temp/claude/f09982abb3ca9c34/5af5cee2-3e0c-4547-9ecf-063b8235f573/scratchpad/sections-{}.png".format(width))
+            button.click()
+            assert page.locator(".section-layer").is_hidden() and button.inner_text() == "Sections hidden"
+            assert errors == []
+            browser.close()
+    finally:
+        server.shutdown()
 
 
 def _bursts(samples, rate, start=0.0, times=None):
