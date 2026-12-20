@@ -499,6 +499,8 @@ def create_app(
         manifest = plugins.catalog(web_root).get(plugin_id)
         if manifest is None:
             raise HTTPException(status_code=404, detail={"code": "not_found", "message": "Plugin not found"})
+        if manifest.get("builtin") and plugin_id not in repository.list_plugins():
+            repository.set_plugin(plugin_id, True)  # version 31: part of the app, so its settings and data have a place
         return manifest
 
     def plugin_state(plugin_id: str, manifest: dict[str, object]) -> dict[str, object]:
@@ -543,7 +545,7 @@ def create_app(
         return plugin_state(plugin_id, manifest)
 
     def installed_plugin(plugin_id: str, project_id: UUID) -> None:
-        plugin_manifest(plugin_id)
+        plugin_manifest(plugin_id)  # a built-in one is installed here
         if repository.get_project(project_id, _OWNER_ID) is None:
             raise HTTPException(status_code=404, detail={"code": "not_found", "message": "Project not found"})
         if plugin_id not in repository.list_plugins():

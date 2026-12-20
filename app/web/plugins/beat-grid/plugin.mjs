@@ -1,4 +1,5 @@
-// Beat grid: lines on the song's beats over the waveforms. Bar starts are strong lines, the other beats pale ones.
+// Beat grid (part of the app since version 31, shown unless «Show the beat grid» is off in Settings, for every song):
+// lines on the song's beats over the waveforms. Bar starts are strong lines, the other beats pale ones.
 // The pale lines show only when at least GAP pixels apart, all or none; the strong ones every bar, else every 2nd,
 // else every 4th bar, each needing BAR_GAP pixels (version 26: at 12 px a whole long song was striped).
 // The beats are the metronome's: found once per song, in the background.
@@ -11,10 +12,11 @@ export const BRIGHTNESS = { min: 0, max: 100, normal: 35 };
 export function look(settings = {}) {
   const value = Number(settings.brightness);
   const bars = Number.isFinite(value) ? Math.min(BRIGHTNESS.max, Math.max(BRIGHTNESS.min, value)) : BRIGHTNESS.normal;
-  return { brightness: bars, beats: Math.round(bars * 20 / 35 * 10) / 10 };
+  return { show: settings.show !== false, brightness: bars, beats: Math.round(bars * 20 / 35 * 10) / 10 };
 }
 
-const dress = (element, { brightness, beats }) => {
+const dress = (element, { show, brightness, beats }) => {
+  element.hidden = !show;
   element.style.setProperty("--bar-alpha", `${brightness}%`);
   element.style.setProperty("--beat-alpha", `${beats}%`);
 };
@@ -86,10 +88,23 @@ export function project(ctx) {
   return () => resize.disconnect();
 }
 
-// The settings: one slider for the bar lines' brightness, shown in % (the open project follows at once).
+// The settings, under Appearance: «Show the beat grid» and the bar lines' brightness in % (the open project follows at once).
 export function settings(panel, api) {
   const value = look(api.values);
+  const save = () => api.save({ show: value.show, brightness: value.brightness });
+  const toggle = document.createElement("label");
+  toggle.className = "plugin-switch";
+  const check = Object.assign(document.createElement("input"), { type: "checkbox", checked: value.show });
+  check.dataset.setting = "show";
+  check.addEventListener("change", () => {
+    value.show = check.checked;
+    row.hidden = !value.show;
+    save();
+  });
+  toggle.append(Object.assign(document.createElement("span"), { textContent: api.t("Show the beat grid") }), check);
+  panel.append(toggle);
   const row = document.createElement("label");
+  row.hidden = !value.show;
   row.className = "plugin-setting";
   const name = document.createElement("span");
   name.textContent = api.t("Bar line brightness");
@@ -101,7 +116,7 @@ export function settings(panel, api) {
   slider.addEventListener("input", () => {
     value.brightness = Number(slider.value);
     show();
-    api.save({ brightness: value.brightness });
+    save();
   });
   show();
   row.append(name, shown, slider);

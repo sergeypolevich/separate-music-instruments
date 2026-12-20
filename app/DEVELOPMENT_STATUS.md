@@ -773,3 +773,10 @@ and links (`android/youtube`, left out with `-Pyoutube=false`), the plugin store
   the media elements knew the song's length got 0 frames and stayed silent (the decoded length is used now).
   Tests: node 65 passed (level, limiter, compressor, engine start), `test_plugins_browser.py` + `test_web.py` 14 passed
   and 1 updated (the 200 % check), the in-time test 12 of 12 after the fixes (a take four times quieter is heard as loud).
+- **Step 4, the beat grid, the tuner and wheel zoom are part of the app:** their manifests say `"builtin": true`; the
+  page keeps them installed and on, leaves them out of the store, the plugin count and the alert, and shows their
+  settings under Settings → Appearance. The beat grid got «Show the beat grid» (checked by default, the whole app).
+  The server creates a built-in's row on first use (desktop and LocalApi), so its settings and data need no migration;
+  a grid turned off in the store before stays hidden. Tests: `test_the_beat_grid_tuner_and_zoom_are_part_of_the_app`,
+  the store test (5 cards now), `test_plugins.py` and `LocalApiTest` each got a built-in case; node 65,
+  `test_plugins_browser.py` + `test_web.py` + `test_plugins.py` + `test_documentation.py` 37, `LocalApiTest` 15 passed.

@@ -30,6 +30,10 @@ app/web/plugins/<id>/
 }
 ```
 
+`"builtin": true` (version 31) marks a tool that is part of the app (the beat grid, the tuner, wheel zoom): it is always
+on, the store and the plugin count do not show it, its settings sit under «Settings» → «Appearance», and it cannot be
+turned off or removed.
+
 ## Permissions
 
 The store card lists them, and `ctx` has the matching functions only when the manifest names the permission:

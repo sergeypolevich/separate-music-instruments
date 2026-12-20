@@ -101,6 +101,19 @@ def test_install_turn_off_on_report_an_error_and_remove(tmp_path):
     assert call("POST", "/api/v1/plugins/eq/error", {"message": "x" * 501}).status_code == 422
 
 
+def test_a_plugin_that_is_part_of_the_app_keeps_settings_and_data_without_being_installed(tmp_path):
+    """Version 31: the beat grid, the tuner and the wheel zoom are part of the app: their settings and a project's data are
+    kept from their first use, without the store's install."""
+    call, repository, storage, _queued, _settings = _app(tmp_path)
+    states = {item["id"]: item for item in call("GET", "/api/v1/plugins").json()}
+    assert {plugin_id for plugin_id, item in states.items() if item.get("builtin")} == {"beat-grid", "tuner", "zoom"}
+    saved = call("PUT", "/api/v1/plugins/beat-grid/settings", {"settings": {"show": False, "brightness": 50}})
+    assert saved.status_code == 200 and saved.json()["settings"] == {"show": False, "brightness": 50}
+    project_id = add_song(repository, storage)
+    assert call("GET", f"/api/v1/projects/{project_id}/plugins/tuner").status_code == 200
+    assert call("PUT", "/api/v1/plugins/chords/settings", {"settings": {}}).status_code == 409  # a store plugin still needs installing
+
+
 def test_plugin_data_goes_with_the_project(tmp_path):
     call, repository, storage, _queued, _settings = _app(tmp_path)
     call("PUT", "/api/v1/plugins/eq", {"enabled": True})

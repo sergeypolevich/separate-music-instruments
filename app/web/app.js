@@ -2908,6 +2908,13 @@ async function loadPlugins() {
   } catch (_error) {
     pluginList = [];  // an older server or a broken answer: the app works without plugins
   }
+  // Version 31: the beat grid, the tuner and the wheel zoom are part of the app, always on and not in the store; a beat
+  // grid its user had turned off in the store stays hidden («Show the beat grid» in Settings).
+  for (const plugin of pluginList.filter((item) => item.builtin)) {
+    const turnedOff = plugin.installed && !plugin.enabled && !plugin.error;
+    plugin.settings = { ...(turnedOff ? { show: false } : {}), ...(plugin.settings || {}) };
+    Object.assign(plugin, { installed: true, enabled: true, error: null });
+  }
   for (const plugin of pluginList.filter((item) => item.enabled && !loadedPlugins.has(item.id))) {
     try {
       loadedPlugins.set(plugin.id, await import(`./plugins/${plugin.id}/plugin.mjs`));
@@ -2923,11 +2930,12 @@ function renderPluginViews() {
   renderStore();
   renderPluginAlert();
   const withSettings = renderInstalledPlugins();
-  const installed = pluginList.filter((plugin) => plugin.installed).length;
+  const store = pluginList.filter((plugin) => !plugin.builtin);
+  const installed = store.filter((plugin) => plugin.installed).length;
   const summary = document.querySelector("#plugins-summary");
   summary.hidden = withSettings > 0;  // the plugins' settings say it then
-  summary.textContent = pluginList.length
-    ? t("{installed} of {count} installed", { installed, count: pluginList.length })
+  summary.textContent = store.length
+    ? t("{installed} of {count} installed", { installed, count: store.length })
     : t("No plugins are available.");
 }
 
@@ -3210,7 +3218,17 @@ function changePluginSettings(plugin, values) {
 // drawn by the plugin); turning one on or off, installing and removing are the store's.
 function renderInstalledPlugins() {
   const shown = pluginList.filter((plugin) => plugin.installed && plugin.enabled && typeof loadedPlugins.get(plugin.id)?.settings === "function");
-  document.querySelector("#installed-plugins").replaceChildren(...shown.map((plugin) => {
+  // the app's own (version 31) under Appearance, without a heading: their settings name themselves
+  document.querySelector("#builtin-settings").replaceChildren(...shown.filter((plugin) => plugin.builtin).map((plugin) => {
+    const panel = document.createElement("div");
+    panel.className = "plugin-settings";
+    panel.dataset.plugin = plugin.id;
+    guarded(plugin.id, loadedPlugins.get(plugin.id).settings)(panel, {
+      values: { ...(plugin.settings || {}) }, save: (values) => changePluginSettings(plugin, { ...values }), t, tn, formatDecimal,
+    });
+    return panel;
+  }));
+  document.querySelector("#installed-plugins").replaceChildren(...shown.filter((plugin) => !plugin.builtin).map((plugin) => {
     const item = document.createElement("div");
     item.className = "installed-plugin";
     item.dataset.plugin = plugin.id;
@@ -3223,11 +3241,11 @@ function renderInstalledPlugins() {
     });
     return item;
   }));
-  return shown.length;
+  return shown.filter((plugin) => !plugin.builtin).length;
 }
 
 function renderStore() {
-  storeList.replaceChildren(...pluginList.map((plugin) => {
+  storeList.replaceChildren(...pluginList.filter((plugin) => !plugin.builtin).map((plugin) => {
     const card = document.createElement("article");
     card.className = "store-card";
     card.dataset.plugin = plugin.id;
@@ -3327,7 +3345,7 @@ async function showReadme(plugin) {
 }
 
 function renderPluginAlert() {
-  const broken = pluginList.filter((plugin) => plugin.installed && plugin.error);
+  const broken = pluginList.filter((plugin) => plugin.installed && plugin.error && !plugin.builtin);
   pluginAlert.hidden = !broken.length;
   if (!broken.length) pluginAlertPopover.hidden = true;
   document.querySelector("#plugin-alert-list").replaceChildren(...broken.map((plugin) => {

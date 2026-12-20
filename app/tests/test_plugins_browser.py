@@ -99,7 +99,7 @@ def _serve(web, state, wav=None):
                 return
             if self.path.endswith("/settings"):
                 plugin_id = self.path.split("/")[-2]
-                state["installed"][plugin_id]["settings"] = body["settings"]
+                state["installed"].setdefault(plugin_id, {"enabled": True})["settings"] = body["settings"]  # a built-in one: installed now
                 self._json(self._plugin(plugin_id))
                 return
             plugin_id = self.path.rsplit("/", 1)[1]
@@ -170,11 +170,11 @@ def test_plugins_from_the_store_on_a_project(tmp_path):
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.goto(base, wait_until="load")
             page.locator('a[data-screen="settings"]').click()
-            assert page.locator("#plugins-summary").text_content() == "0 of 8 installed"
+            # Version 31: the wheel zoom, the beat grid and the tuner are part of the app, not in the store.
+            assert page.locator("#plugins-summary").text_content() == "0 of 5 installed"
             page.locator("#open-store").click()
             cards = page.locator(".store-card")
-            assert cards.count() == 8
-            assert cards.first.locator("h2").text_content() == "Wheel zoom"
+            assert [cards.nth(i).get_attribute("data-plugin") for i in range(cards.count())] == ["trim", "eq", "chords", "practice", "broken"]
             assert page.locator('.store-card[data-plugin="eq"] .store-permissions').text_content() == "Changes the sound while playing"
             # «Read more» shows the plugin's README.md over the store; Esc closes only it. Without a README: the card's text.
             page.locator('.store-card[data-plugin="eq"] [data-action="readme"]').click()
@@ -189,7 +189,7 @@ def test_plugins_from_the_store_on_a_project(tmp_path):
             assert readme.locator("h2").text_content() == "Broken" and readme.locator("p").text_content() == "Throws."
             readme.locator(".readme-close").click()
             readme.wait_for(state="detached")
-            for plugin_id in ("zoom", "beat-grid", "trim", "eq", "chords", "tuner"):
+            for plugin_id in ("trim", "eq", "chords"):
                 page.locator(f'.store-card[data-plugin="{plugin_id}"] [data-action="install"]').click()
                 page.locator(f'.store-card[data-plugin="{plugin_id}"] [data-action="disable"]').wait_for()
             page.keyboard.press("Escape")  # the store closes first, then Settings
@@ -354,7 +354,7 @@ def test_plugins_from_the_store_on_a_project(tmp_path):
             page.locator('a[data-screen="settings"]').click()
             assert page.locator("#plugins-summary").is_hidden()
             # Only the plugins that are on and have settings; the others are only in the store.
-            assert page.locator(".installed-plugin h3").all_text_contents() == ["Beat grid", "Chords"]
+            assert page.locator(".installed-plugin h3").all_text_contents() == ["Chords"]
             # Version 26: the grid's bar lines 35 % opaque by default, the pale beats 20 %; one slider sets the bar
             # lines (0-100 % in 5 % steps), the pale ones follow at 20/35 of it, in the open project at once.
             alpha = """(() => [...document.querySelectorAll('.beat-line.strong, .beat-line:not(.strong)')].slice(0, 99)
@@ -362,7 +362,7 @@ def test_plugins_from_the_store_on_a_project(tmp_path):
             opacity = lambda color: float(re.search(r"[/,]\s*([\d.]+)\)$", color).group(1))
             colors = page.evaluate(alpha)
             assert (opacity(colors["bar"]), opacity(colors["beat"])) == (pytest.approx(0.35, abs=0.005), pytest.approx(0.2, abs=0.005))
-            grid_settings = page.locator('.installed-plugin[data-plugin="beat-grid"] .plugin-settings')
+            grid_settings = page.locator('#builtin-settings [data-plugin="beat-grid"]')  # under Appearance (version 31)
             brightness = grid_settings.locator('[data-setting="brightness"]')
             assert (brightness.get_attribute("min"), brightness.get_attribute("max"), brightness.get_attribute("step"), brightness.input_value()) == ("0", "100", "5", "35")
             assert brightness.get_attribute("aria-label") == "Bar line brightness" and grid_settings.locator("output").text_content() == "35 %"
@@ -371,10 +371,22 @@ def test_plugins_from_the_store_on_a_project(tmp_path):
             colors = page.evaluate(alpha)
             assert (opacity(colors["bar"]), opacity(colors["beat"])) == (pytest.approx(0.7, abs=0.005), pytest.approx(0.4, abs=0.005))
             for _ in range(40):
-                if state["installed"]["beat-grid"].get("settings"):
+                if state["installed"].get("beat-grid", {}).get("settings"):
                     break
                 page.wait_for_timeout(50)
-            assert state["installed"]["beat-grid"]["settings"] == {"brightness": 70}
+            assert state["installed"]["beat-grid"]["settings"] == {"show": True, "brightness": 70}
+            # «Show the beat grid» (on by default) hides the grid in every song, and shows it again.
+            show = grid_settings.locator('[data-setting="show"]')
+            assert show.is_checked()
+            show.click()
+            assert page.locator(".beat-grid").is_hidden() and brightness.is_hidden()
+            for _ in range(40):
+                if state["installed"]["beat-grid"]["settings"].get("show") is False:
+                    break
+                page.wait_for_timeout(50)
+            assert state["installed"]["beat-grid"]["settings"] == {"show": False, "brightness": 70}
+            show.click()
+            assert page.locator(".beat-grid").is_visible()
             chords_settings = page.locator('.installed-plugin[data-plugin="chords"] .plugin-settings')
             slider = chords_settings.locator('[data-setting="size"]')
             assert (slider.get_attribute("min"), slider.get_attribute("max")) == ("5.5", "33")
@@ -419,7 +431,7 @@ def test_plugins_from_the_store_on_a_project(tmp_path):
             assert [note.get_attribute("data-note") for note in notes.all()] == ["B0", "E1", "A1", "D2", "G2"]
             page.locator(".tuner-volume input").evaluate("(el) => { el.value = '0.8'; el.dispatchEvent(new Event('input', { bubbles: true })); }")
             for _ in range(40):
-                if state["installed"]["tuner"].get("settings", {}).get("volume") == 0.8:
+                if state["installed"].get("tuner", {}).get("settings", {}).get("volume") == 0.8:
                     break
                 page.wait_for_timeout(50)
             assert state["installed"]["tuner"]["settings"] == {"tuning": "bass-5", "volume": 0.8}
@@ -1038,6 +1050,48 @@ def test_practice_plays_the_last_take_in_time(start):
     assert abs(lag) < 1, lag  # milliseconds
     heard, _ = _song_grid(recording, 1.2, 1.9)
     assert len(recording["blocks"]) > 100 and np.dot(heard, heard) < 1e-3 * np.dot(b, b)  # silent while recording
+
+
+@pytest.mark.browser
+def test_the_beat_grid_tuner_and_zoom_are_part_of_the_app():
+    """Version 31: without the store the wheel zoom and the tuner work and the grid shows; a beat grid its user had
+    turned off in the store stays hidden until «Show the beat grid» is checked in Settings."""
+    sync_playwright = pytest.importorskip("playwright.sync_api").sync_playwright
+    for installed, grid in (({}, True), ({"beat-grid": {"enabled": False}}, False)):
+        state = {"installed": installed, "data": {}, "requests": [], "chords": {"status": "none", "progress": 0, "error": None, "result": None}}
+        server = _serve(ROOT / "web", state)
+        try:
+            with sync_playwright() as playwright:
+                browser, launch_error = _launch_browser(playwright)
+                if browser is None:
+                    pytest.skip(f"No browser: {launch_error}")
+                page = browser.new_page(viewport={"width": 1365, "height": 900})
+                errors = []
+                page.on("pageerror", lambda error: errors.append(str(error)))
+                page.goto(f"http://127.0.0.1:{server.server_port}", wait_until="load")
+                page.locator(".project-tab").first.click()
+                page.wait_for_function("activeTransport && activeTransport.duration > 0")
+                assert page.locator('[data-action="tuner"]').is_visible()
+                if grid:
+                    page.wait_for_function("document.querySelectorAll('.beat-line').length === 10")
+                assert page.locator(".beat-grid").is_visible() is grid
+                box = page.locator(".playhead-layer").bounding_box()
+                page.mouse.move(box["x"] + box["width"] / 2, box["y"] + 20)
+                page.mouse.wheel(0, -600)
+                page.wait_for_function("document.querySelector('.waveform-preview').getBoundingClientRect().width > 1.1 * document.querySelector('.mixer-waveform').clientWidth")
+                page.locator('a[data-screen="settings"]').click()
+                show = page.locator('#builtin-settings [data-setting="show"]')
+                assert show.is_checked() is grid
+                if not grid:
+                    show.click()
+                    assert page.locator(".beat-grid").is_visible()
+                    page.wait_for_function("document.querySelectorAll('.beat-line.strong').length > 0")  # drawn once shown
+                page.locator("#open-store").click()
+                assert page.locator('.store-card[data-plugin="zoom"], .store-card[data-plugin="tuner"], .store-card[data-plugin="beat-grid"]').count() == 0
+                assert errors == []
+                browser.close()
+        finally:
+            server.shutdown()
 
 
 def _bursts(samples, rate, start=0.0, times=None):

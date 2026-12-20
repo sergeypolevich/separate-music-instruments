@@ -61,11 +61,12 @@ test("the grid shows the pale beats only when there is room for them", () => {
 });
 
 test("the grid's brightness: bar lines 35 % by default, the pale beats at 20/35 of it, within 0-100 %", () => {
-  assert.deepEqual(gridLook({}), { brightness: 35, beats: 20 });
-  assert.deepEqual(gridLook({ brightness: 70 }), { brightness: 70, beats: 40 });
-  assert.deepEqual(gridLook({ brightness: 50 }), { brightness: 50, beats: 28.6 });
-  assert.deepEqual(gridLook({ brightness: 300 }), { brightness: 100, beats: 57.1 });
-  assert.deepEqual(gridLook({ brightness: "x" }), { brightness: 35, beats: 20 });
+  assert.deepEqual(gridLook({}), { show: true, brightness: 35, beats: 20 });
+  assert.deepEqual(gridLook({ brightness: 70 }), { show: true, brightness: 70, beats: 40 });
+  assert.deepEqual(gridLook({ brightness: 50 }), { show: true, brightness: 50, beats: 28.6 });
+  assert.deepEqual(gridLook({ brightness: 300 }), { show: true, brightness: 100, beats: 57.1 });
+  assert.deepEqual(gridLook({ brightness: "x" }), { show: true, brightness: 35, beats: 20 });
+  assert.equal(gridLook({ show: false }).show, false);
 });
 
 test("a trim cuts at the playhead and never leaves less than a second", () => {

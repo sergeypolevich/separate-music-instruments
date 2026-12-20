@@ -213,9 +213,17 @@ class LocalApi(
             .put("permissions", manifest.optJSONArray("permissions") ?: JSONArray())
     }
 
+    // The desktop's version 31: a plugin that is part of the app (the beat grid, the tuner, the zoom) has its row from
+    // its first use, so its settings and data have a place.
+    private fun builtin(manifest: JSONObject) {
+        val id = manifest.getString("id")
+        if (manifest.optBoolean("builtin") && !plugins().has(id)) plugins { it.put(id, JSONObject().put("settings", JSONObject()).put("enabled", true).put("error", JSONObject.NULL)) }
+    }
+
     private fun pluginRoute(method: String, parts: List<String>, body: () -> JSONObject): Answer {
         val id = parts[1]
         val manifest = catalog().firstOrNull { it.getString("id") == id } ?: return missing("Plugin not found")
+        builtin(manifest)
         val action = parts.getOrNull(2)
         return when {
             action == null && method == "PUT" -> { // install (the first time) and turn on, or turn off; on again clears an error
@@ -245,7 +253,7 @@ class LocalApi(
     }
 
     private fun pluginData(method: String, projectId: String, id: String, body: () -> JSONObject): Answer {
-        if (catalog().none { it.getString("id") == id }) return missing("Plugin not found")
+        builtin(catalog().firstOrNull { it.getString("id") == id } ?: return missing("Plugin not found"))
         val dir = store.read(projectId)?.let { store.dir(projectId) } ?: return missing("Project not found")
         if (!plugins().has(id)) return error(409, "plugin_not_installed", "The plugin is not installed")
         val file = File(dir, "plugins/$id.json")

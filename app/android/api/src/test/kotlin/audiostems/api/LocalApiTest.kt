@@ -265,6 +265,18 @@ class LocalApiTest {
     }
 
     @Test
+    fun `a plugin that is part of the app keeps settings and data without being installed`() {
+        val a = "00000000-0000-0000-0000-00000000000a"
+        project(a, "2026-01-01T00:00:00Z")
+        val manifests = listOf(JSONObject().put("id", "beat-grid").put("name", "Beat grid").put("builtin", true))
+        val api = LocalApi(store, catalog = { manifests })
+        assertEquals(200, api.handle("GET", "/api/v1/projects/$a/plugins/beat-grid").status)
+        val saved = JSONObject(text(api.handle("PUT", "/api/v1/plugins/beat-grid/settings", headers = body(JSONObject().put("settings", JSONObject().put("show", false))))))
+        assertEquals(false, saved.getJSONObject("settings").getBoolean("show"))
+        assertEquals(true, saved.getBoolean("builtin"))
+    }
+
+    @Test
     fun `storage counts and cleans files no project uses and temporary ones, never a project's own`() {
         val a = "00000000-0000-0000-0000-00000000000a"
         val dir = project(a, "2026-01-01T00:00:00Z")
