@@ -766,7 +766,7 @@ and links (`android/youtube`, left out with `-Pyoutube=false`), the plugin store
   Tests: node 21 passed (the same peaks for a view moved by 0.37 of a column), the drawing browser tests 4 passed.
 - **Step 3, the take as loud as the song:** one gain for the whole take, the chosen stem's level over the take's where
   the take is heard (never lowered, at most +30 dB); a look-ahead limiter at -1 dBFS; a compressor button on «You» (off
-  until pressed, kept with the project); «You» goes to 400 %. All three are computed on the recorded sound, so nothing
+  until pressed, kept with the project); «You» went to 400 %, then back to 200 % like the stems after a listen (the raised take is loud enough). All three are computed on the recorded sound, so nothing
   moves in time (a DynamicsCompressorNode delays by about 6 ms). The mix export uses the take as heard, the raw one as
   recorded. Found on the way, both real: the exact engine started its sources at the present clock time, which the
   audio thread had already passed, so they sounded 3-12 ms late by turns (now 30 ms ahead); and a take prepared before

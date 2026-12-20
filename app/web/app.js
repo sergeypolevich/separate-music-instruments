@@ -1894,7 +1894,7 @@ async function setupProjectPlayback(assets, setupId, startOffset = 0, project = 
     });
 
     // A mixer row's left side: the name, S and M, the volume (0-200 %, 100 in the middle); for the stems and the plugins' tracks.
-    const mixerLeft = (index, label, icon, max = 200) => {
+    const mixerLeft = (index, label, icon) => {
       const left = document.createElement("div");
       left.className = "mixer-left";
       const name = document.createElement("span");
@@ -1934,17 +1934,17 @@ async function setupProjectPlayback(assets, setupId, startOffset = 0, project = 
       const gain = document.createElement("input");
       gain.type = "range";
       gain.min = "0";
-      gain.max = String(max);
+      gain.max = "200";
       gain.step = "1";
       gain.value = "100";
-      // Filled part of the custom track, as a share of its range (0-200 %, the practice take 0-400 %).
-      const showFill = () => gain.style.setProperty("--fill", `${(Number(gain.value) / max) * 100}%`);
+      // Filled part of the custom track, as a share of the 0-200 % range.
+      const showFill = () => gain.style.setProperty("--fill", `${Number(gain.value) / 2}%`);
       showFill();
       gain.dataset.control = "gain";
       gain.tabIndex = -1; // volume is mouse-only; arrow keys belong to the global hotkeys
       gain.setAttribute("aria-label", t("{stem} volume", { stem: label }));
       gain.addEventListener("input", () => {
-        const percent = snapFaderPercent(Number(gain.value), max);
+        const percent = snapFaderPercent(Number(gain.value));
         gain.value = String(percent);
         showFill();
         mixer.setGain(index, percent / 100);
@@ -2524,15 +2524,15 @@ async function setupProjectPlayback(assets, setupId, startOffset = 0, project = 
     const trackListeners = new Set();
     // A plugin's track (version 24): a mixer row under stem `after` with the stems' controls; its sound goes into
     // `input`, then its volume, S and M, a plugin's effect (EQ) and the master. Hotkeys select stems only.
-    const addTrack = ({ name, label, after = stems.length - 1, max = 200 }) => {
+    const addTrack = ({ name, label, after = stems.length - 1 }) => {
       const gain = audioContext.createGain();
       gain.connect(masterGain);
       effects.push(null);
-      const index = mixer.add(gain, max / 100);
+      const index = mixer.add(gain);
       const row = document.createElement("div");
       row.className = "mixer-row plugin-track";
       row.dataset.track = name;
-      const { left } = mixerLeft(index, label, null, max);
+      const { left } = mixerLeft(index, label, null);
       const wave = document.createElement("div");
       wave.className = "mixer-waveform";
       row.append(left, wave);

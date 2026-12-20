@@ -277,7 +277,7 @@ async function deviceKey(input) {
 
 export async function project(ctx) {
   stylesheet(document.head, ctx.add);
-  const track = ctx.addTrack({ name: "practice", label: ctx.t("You"), max: 400 });  // under the chosen stem; up to 400 %
+  const track = ctx.addTrack({ name: "practice", label: ctx.t("You") });  // under the chosen stem
   track.place(-1);
   const lane = track.wave;
   lane.classList.add("practice-lane");

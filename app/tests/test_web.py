@@ -66,7 +66,7 @@ def test_api_serves_v3_screen_bundle_and_keeps_updates_contract(tmp_path):
     assert 'gain.dataset.control = "gain"' in script.text
     assert 'mute.dataset.control = "mute"' in script.text
     assert 'solo.dataset.control = "solo"' in script.text
-    assert 'const mixerLeft = (index, label, icon, max = 200)' in script.text and 'gain.max = String(max)' in script.text  # stems 0-200 %
+    assert 'gain.max = "200"' in script.text
     assert 'gain.value = "100"' in script.text
     assert "AudioContext" in script.text
     assert "showModal()" in script.text

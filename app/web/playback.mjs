@@ -11,13 +11,11 @@ export class MixerSession {
     this.gains = gainNodes.map(() => 1);
     this.mutes = gainNodes.map(() => false);
     this.solos = gainNodes.map(() => false);
-    this.limits = gainNodes.map(() => 2);  // the highest gain of each track: 200 %, the practice take 400 %
     this.apply();
   }
 
-  add(node, limit = 2) {  // a plugin's track (the practice take): one more channel under the same solo and mute
+  add(node) {  // a plugin's track (the practice take): one more channel under the same solo and mute
     this.gainNodes.push(node);
-    this.limits.push(limit);
     this.gains.push(1);
     this.mutes.push(false);
     this.solos.push(false);
@@ -28,7 +26,7 @@ export class MixerSession {
   setGain(index, gain) {
     this.assertIndex(index);
     const value = Number(gain);
-    this.gains[index] = Number.isFinite(value) ? Math.min(this.limits[index], Math.max(0, value)) : 0;
+    this.gains[index] = Number.isFinite(value) ? Math.min(2, Math.max(0, value)) : 0;
     this.apply();
   }
 
@@ -89,10 +87,10 @@ export function wavFile(channels, rate, gain = 1) {
   return bytes;
 }
 
-export function snapFaderPercent(percent, max = 200) {
+export function snapFaderPercent(percent) {
   const value = Number(percent);
   if (!Number.isFinite(value)) return 0;
-  const clamped = Math.min(max, Math.max(0, value));
+  const clamped = Math.min(200, Math.max(0, value));
   return clamped >= 95 && clamped <= 105 ? 100 : clamped;
 }
 

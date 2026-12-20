@@ -578,12 +578,12 @@ def test_practice_records_the_input_under_the_chosen_stem(tmp_path):
             page.locator('[data-action="practice-record"]').click()  # a new take: the lane starts empty
             page.wait_for_function(YOU_BARS + " === 0")
             page.locator('[data-action="practice-record"]').click()
-            # Version 31: «You» goes up to 400 % (the stems to 200 %); its compressor is off until pressed, then kept.
+            # «You» goes up to 200 % like the stems (its take is raised to the stem's loudness); the compressor is off
+            # until pressed, then kept.
             you = page.locator('[data-track="practice"]')
-            assert you.locator('[data-control="gain"]').get_attribute("max") == "400"
-            assert page.locator('.mixer-row[data-stem="bass"] [data-control="gain"]').get_attribute("max") == "200"
-            you.locator('[data-control="gain"]').fill("350")
-            assert page.evaluate("activeMixer.gainNodes[activeMixer.gainNodes.length - 1].gain.value") == 3.5
+            assert you.locator('[data-control="gain"]').get_attribute("max") == "200"
+            you.locator('[data-control="gain"]').fill("150")
+            assert page.evaluate("activeMixer.gainNodes[activeMixer.gainNodes.length - 1].gain.value") == 1.5
             assert you.locator('[data-control="compressor"]').get_attribute("aria-pressed") == "false"
             you.locator('[data-control="compressor"]').click()
             for _ in range(50):  # kept with the project
