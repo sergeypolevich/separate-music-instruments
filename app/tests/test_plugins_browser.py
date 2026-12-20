@@ -1201,6 +1201,7 @@ def test_practice_take_recorded_slower_keeps_its_pitch():
                 pytest.skip(f"No browser: {launch_error}")
             page = browser.new_page(viewport={"width": 1365, "height": 900})
             page.add_init_script(OUTPUT_TAP)
+            page.route("**/take-worker.mjs", lambda route: route.abort())  # no worker (an old WebView): processed on the page
             page.goto(f"http://127.0.0.1:{server.server_port}", wait_until="load")
             page.locator(".project-tab").first.click()
             page.wait_for_function("activeTransport.exact && activeTransport.exact.buffers.length === 5")

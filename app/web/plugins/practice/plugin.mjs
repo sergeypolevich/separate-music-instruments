@@ -599,13 +599,24 @@ export async function project(ctx) {
   }
   // The take as heard now (its level, the compressor, the limiter) on the engines; the one before goes once it plays.
   // Computed in a worker, so the page never stops; only the last asked for (the compressor pressed twice) plays.
+  // Where a module worker cannot start (an old phone WebView), on the page as before: a second's pause, same sound.
   let asking = 0;
   function processAway(song, gain, compress) {
-    return new Promise((resolve, reject) => {
-      const worker = new Worker(new URL("./take-worker.mjs", import.meta.url), { type: "module" });
+    const rate = ctx.audioContext.sampleRate, here = (reason) => {
+      ctx.log("take_worker_failed", { message: String((reason && reason.message) || reason) }, "warning");
+      return processTake(song, rate, gain, compress);
+    };
+    return new Promise((resolve) => {
+      let worker;
+      try {
+        worker = new Worker(new URL("./take-worker.mjs", import.meta.url), { type: "module" });
+      } catch (error) {
+        resolve(here(error));
+        return;
+      }
       worker.onmessage = ({ data: out }) => { worker.terminate(); resolve(out); };
-      worker.onerror = (event) => { worker.terminate(); reject(new Error(event.message || "The take could not be processed")); };
-      worker.postMessage({ song, rate: ctx.audioContext.sampleRate, gain, compress });
+      worker.onerror = (event) => { worker.terminate(); resolve(here(event.message || "worker error")); };
+      worker.postMessage({ song, rate, gain, compress });
     });
   }
   async function play(ticket) {
