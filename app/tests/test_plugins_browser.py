@@ -1134,12 +1134,11 @@ def test_song_sections_show_on_the_bars_jump_and_are_renamed(width):
             page.locator(".section-block").nth(2).click()
             page.wait_for_function("Math.abs(activeTransport.currentTime - 4) < 0.05")
             page.locator(".section-block").nth(1).dblclick()
-            page.keyboard.press("Control+A")
+            page.keyboard.press("ControlOrMeta+A")
             page.keyboard.type("Pre-chorus")
             page.keyboard.press("Enter")
             page.wait_for_function("document.querySelectorAll('.section-block')[1].textContent === 'Pre-chorus'")
             assert state["data"]["sections"] == {"names": {"1.90": "Pre-chorus"}}
-            page.screenshot(path=r"C:/Users/Sergey/AppData/Local/Temp/claude/f09982abb3ca9c34/5af5cee2-3e0c-4547-9ecf-063b8235f573/scratchpad/sections-{}.png".format(width))
             button.click()
             assert page.locator(".section-layer").is_hidden() and button.inner_text() == "Sections hidden"
             assert errors == []

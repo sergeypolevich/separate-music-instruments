@@ -46,7 +46,7 @@ def _serve(web):
                 code = i18n.choose(cookie.value if cookie else None, self.headers.get("Accept-Language", ""), i18n.offered(web))
                 self._send(i18n.page(code, web).encode(), "text/html; charset=utf-8")
             elif path.startswith("/api/v1/"):
-                answers = {"/api/v1/projects": [], "/api/v1/queue": [], "/api/v1/models": [],
+                answers = {"/api/v1/projects": [], "/api/v1/queue": [], "/api/v1/models": [], "/api/v1/sets": [],
                            "/api/v1/storage": {"projects_bytes": 3 * 2**30, "unused_bytes": 0, "temp_bytes": 0, "models_bytes": 0, "busy": False}}
                 self._send(json.dumps(answers.get(path, {})).encode(), "application/json", 200 if path in answers else 404)
             else:

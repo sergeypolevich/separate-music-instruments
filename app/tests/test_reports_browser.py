@@ -35,7 +35,7 @@ def _serve(posted):
                 detail["job"].update(status="failed", error_summary="Video search failed")
                 detail["assets"] = []
                 self._json(detail)
-            elif path in ("/api/v1/queue", "/api/v1/models", "/api/v1/plugins"):
+            elif path in ("/api/v1/queue", "/api/v1/models", "/api/v1/plugins", "/api/v1/sets"):
                 self._json([])
             elif path.startswith("/api/v1/"):
                 self._json({})
