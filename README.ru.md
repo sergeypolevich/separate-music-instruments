@@ -35,6 +35,20 @@
 
 ## Как скачать и запустить
 
+**Установщиком** (с версии 32):
+- **Windows**: **[Audio-Stems-Setup.exe](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Audio-Stems-Setup.exe)** ставит приложение только для вашего
+  пользователя, без пароля администратора, и добавляет **Audio Stems** в меню «Пуск» (**Start**). Установщик пока не
+  подписан, поэтому Windows может написать *“Windows protected your PC”*: нажмите **More info → Run anyway**. Или в
+  терминале: `winget install SergeyPolevich.AudioStems` (когда пакет опубликуют) — тогда предупреждения нет.
+- **macOS**: **[Audio-Stems.dmg](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Audio-Stems.dmg)**: откройте его и перетащите **Audio Stems** в
+  **Applications**. Приложение открывает окно Terminal, где виден ход первого запуска. Если macOS не даёт открыть его
+  в первый раз, разрешите в **System Settings → Privacy & Security → Open Anyway**, как описано ниже.
+
+При удалении (Windows: **Settings → Apps → Installed apps → Audio Stems → Uninstall**; macOS: перетащите приложение в
+корзину) ваши песни в папке `Audio Stems` остаются.
+
+**Или из архива:**
+
 1. Скачайте архив для своей системы — **[Audio Stems для Windows](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Audio-Stems-Windows.zip)** или
    **[Audio Stems для macOS](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Audio-Stems-macOS.zip)** — и распакуйте его в любую папку, например в папку пользователя
    (Windows: правый щелчок → **Извлечь все**).

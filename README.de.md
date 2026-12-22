@@ -37,6 +37,20 @@ Alles läuft auf Ihrem Computer; Ihre Musik verlässt ihn nicht. Die Oberfläche
 
 ## Herunterladen und starten
 
+**Mit einem Installationsprogramm** (ab Version 32):
+- **Windows**: **[Audio-Stems-Setup.exe](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Audio-Stems-Setup.exe)** installiert nur für Ihren Benutzer, ohne
+  Administratorkennwort, und fügt **Audio Stems** dem Startmenü hinzu. Es ist noch nicht signiert, daher meldet
+  Windows eventuell *„Der Computer wurde durch Windows geschützt“*: **Weitere Informationen → Trotzdem ausführen**.
+  Oder im Terminal: `winget install SergeyPolevich.AudioStems` (sobald das Paket veröffentlicht ist), ohne Warnung.
+- **macOS**: **[Audio-Stems.dmg](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Audio-Stems.dmg)** öffnen und **Audio Stems** nach **Programme** ziehen. Die App
+  öffnet ein Terminal-Fenster, das den Fortschritt des ersten Starts zeigt. Blockiert macOS das erste Öffnen, erlauben
+  Sie es unter **Systemeinstellungen → Datenschutz & Sicherheit → Dennoch öffnen**, wie unten beschrieben.
+
+Beim Deinstallieren (Windows: **Einstellungen → Apps → Installierte Apps → Audio Stems → Deinstallieren**; macOS: die
+App in den Papierkorb legen) bleiben Ihre Songs im Ordner `Audio Stems`.
+
+**Oder aus einem Archiv:**
+
 1. Laden Sie das Archiv für Ihr System herunter — **[Audio Stems für Windows](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Audio-Stems-Windows.zip)** oder
    **[Audio Stems für macOS](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Audio-Stems-macOS.zip)** — und entpacken Sie es an einen beliebigen Ort, zum Beispiel in Ihren
    Benutzerordner (Windows: Rechtsklick → **Alle extrahieren**).

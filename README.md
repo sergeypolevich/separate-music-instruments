@@ -36,6 +36,20 @@ Everything runs on your computer; your music never leaves it. The interface is i
 
 ## Download and start
 
+**With an installer** (version 32 and later):
+- **Windows**: **[Audio-Stems-Setup.exe](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Audio-Stems-Setup.exe)** installs for your user only, without an
+  administrator password, and adds **Audio Stems** to the Start menu. The installer is not signed yet, so Windows may
+  say *“Windows protected your PC”*: click **More info → Run anyway**. Or in a terminal: `winget install
+  SergeyPolevich.AudioStems` (once the package is published), which shows no warning.
+- **macOS**: **[Audio-Stems.dmg](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Audio-Stems.dmg)**: open it and drag **Audio Stems** to **Applications**. The
+  app opens a Terminal window that shows the first start's progress. If macOS blocks the first opening, allow it in
+  **System Settings → Privacy & Security → Open Anyway**, as described below.
+
+Uninstalling (Windows: **Settings → Apps → Installed apps → Audio Stems → Uninstall**; macOS: move the app to the
+Bin) keeps your songs in the `Audio Stems` folder.
+
+**Or from an archive:**
+
 1. Download the archive for your system — **[Audio Stems for Windows](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Audio-Stems-Windows.zip)** or
    **[Audio Stems for macOS](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Audio-Stems-macOS.zip)** — and unpack it anywhere, for example into your user folder
    (Windows: right-click → **Extract All**).
