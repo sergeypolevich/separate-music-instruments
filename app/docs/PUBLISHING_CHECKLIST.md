@@ -5,14 +5,20 @@ publication itself per channel, and after it. The reasons and the plan are in `d
 texts in `docs/ANDROID_STORE.md` and `docs/IOS_STORE.md`. **(A)** marks the author's part (accounts, money, secrets,
 devices); everything else the repository or the coding agent does.
 
+Decided on 2026-12-22: a **personal** Play account with the 12-tester closed test; a **separate project e-mail**
+as the public contact in both stores; the Mac DMG **signed** (the certificate made on the author's Intel MacBook);
+the GitHub APK **without YouTube**, the same build as Play.
+
 ## 1. Once, before the first publication
 
 ### Accounts
+- [ ] (A) A project e-mail (for example a new Gmail address) used as the public contact in Play, App Store Connect
+      (App Review contact), SignPath and winget; your private e-mail stays out of the stores.
 - [ ] (A) GitHub: two-factor authentication on (SignPath requires it).
 - [ ] (A) **Google Play Console**: play.google.com/console → sign up, personal account, $25, identity check (an ID
       document; takes a few days). Note the developer account ID.
 - [ ] (A) Play Console → **Account details**: the public developer name («Sergey Polevich» or a name for the
-      project) and the contact e-mail shown on the store page.
+      project) and the project e-mail as the contact shown on the store page.
 - [ ] (A) **Apple Developer Program**: developer.apple.com/programs → Enroll, as an individual, $99 a year; the
       seller name shown in the store is the legal name.
 - [ ] (A) App Store Connect → **Business**: accept the Free Apps agreement (the paid one is not needed).
@@ -28,10 +34,19 @@ devices); everything else the repository or the coding agent does.
       Generate API Key**, role **Admin**; download the `.p8` once; note the Key ID and the Issuer ID.
 - [ ] (A) GitHub → the repository → **Settings → Secrets and variables → Actions → New repository secret**:
       `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`.
-- [ ] (A) Mac app signing (optional; without it the DMG is unsigned and macOS asks once for «Open Anyway»):
-      a **Developer ID Application** certificate (developer.apple.com → Certificates → +), exported with its private
-      key as `.p12`, base64, and an app-specific password from account.apple.com → secrets `MACOS_CERTIFICATE_P12`,
-      `MACOS_CERTIFICATE_PASSWORD`, `APPLE_ID`, `APPLE_APP_PASSWORD`.
+- [ ] (A) Mac app signing, on the MacBook (Intel is fine; any macOS that runs Keychain Access):
+  1. **Keychain Access → Keychain Access menu → Certificate Assistant → Request a Certificate From a Certificate
+     Authority**: your Apple ID e-mail, your name, **Saved to disk** → `CertificateSigningRequest.certSigningRequest`.
+  2. developer.apple.com → **Certificates, Identifiers & Profiles → Certificates → +** → **Developer ID
+     Application** → upload the request → download `developerID_application.cer` and double-click it (it joins the
+     login keychain next to its private key).
+  3. Keychain Access → **My Certificates** → «Developer ID Application: …» → right-click → **Export** → `.p12` with a
+     new password. Back it up outside the repository.
+  4. Terminal: `base64 -i Certificates.p12 | pbcopy` → secret `MACOS_CERTIFICATE_P12`; the password →
+     `MACOS_CERTIFICATE_PASSWORD`.
+  5. account.apple.com → **Sign-In and Security → App-Specific Passwords → +** → secret `APPLE_APP_PASSWORD`; your
+     Apple ID → `APPLE_ID`. (`APPLE_TEAM_ID` is set above.)
+  6. The next release's DMG is signed and notarized; open it on the MacBook: no «Open Anyway» should appear.
 
 ### App records
 - [ ] (A) Apple: developer.apple.com → **Certificates, Identifiers & Profiles → Identifiers → +** → App IDs →
@@ -129,8 +144,8 @@ devices); everything else the repository or the coding agent does.
 - [ ] **+ Version**, What's New in the languages, the new build, **Submit to App Review**, then release.
 
 ### Android APK on GitHub
-- [ ] A release `android-vN` with `app-release.apk` (signed with the same key); in 2027 the app must also be
-      registered for Android developer verification.
+- [ ] A release `android-vN` with `app-release.apk`: the Play build (`-Pyoutube=false`), signed with the same key;
+      in 2027 the app must also be registered for Android developer verification (the Play account covers it).
 
 ## 4. After the publication
 - [ ] README: the Google Play and App Store links (and the store badges) in the three languages.
