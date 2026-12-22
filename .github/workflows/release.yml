@@ -1,6 +1,7 @@
-# Builds the archives users download: one for Windows, one for macOS (its launcher with the app icon, which only a
-# Mac can set and only ditto keeps in a zip). A published release gets them attached; a push to mac-check builds
-# them as a run artifact, to check before a release.
+# Builds what users download: the zip archives for Windows and macOS (the macOS launcher with the app icon, which
+# only a Mac can set and only ditto keeps in a zip), the Mac app in a disk image (signed and notarized when the
+# Developer ID secrets are set, docs/DISTRIBUTION.md) and the Windows installer. A published release gets them
+# attached; a push to mac-check builds them as run artifacts, to check before a release.
 name: Release archives
 
 on:
@@ -44,14 +45,69 @@ jobs:
           ls -l "$dist"
           unzip -l "$dist/Audio-Stems-Windows.zip" | grep -q "Audio Stems/Start Windows.bat"
           unzip -l "$dist/Audio-Stems-macOS.zip" | grep -q "Audio Stems/Start MacOS.command"
+      - name: Build the Mac app
+        env:
+          MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: sh app/packaging/macos/build-app.sh "$RUNNER_TEMP/macOS/Audio Stems" "$(tr -d '[:space:]' < app/VERSION)" "$RUNNER_TEMP/dist"
       - name: Attach them to the release
         if: github.event_name == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" "$RUNNER_TEMP/dist/"*.zip --clobber
+        run: gh release upload "${{ github.event.release.tag_name }}" "$RUNNER_TEMP/dist/"*.zip "$RUNNER_TEMP/dist/"*.dmg --clobber
       - name: Keep them as a run artifact
         if: github.event_name != 'release'
         uses: actions/upload-artifact@v4
         with:
           name: archives
-          path: ${{ runner.temp }}/dist/*.zip
+          path: |
+            ${{ runner.temp }}/dist/*.zip
+            ${{ runner.temp }}/dist/*.dmg
+
+  installer:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the installer
+        run: |
+          set -e
+          source="$RUNNER_TEMP/source/Audio Stems"
+          mkdir -p "$source"
+          git archive HEAD | tar -x -C "$source"
+          rm -rf "$source/.github" "$source/.claude" "$source/AGENTS.md" "$source/CLAUDE.md" "$source/Start MacOS.command"
+          iscc="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
+          [ -x "$iscc" ] || choco install innosetup -y --no-progress
+          "$iscc" -Q "-DSource=$(cygpath -w "$source")" "-DAppVersion=$(tr -d '[:space:]' < app/VERSION)" \
+            "-O$(cygpath -w "$RUNNER_TEMP/dist")" app/packaging/windows/AudioStems.iss
+          ls -l "$RUNNER_TEMP/dist"
+      - name: Install, check and uninstall it
+        run: |
+          set -e
+          target="$RUNNER_TEMP/installed"
+          songs="$USERPROFILE/Audio Stems/Music"
+          mkdir -p "$songs" && echo kept > "$songs/keep.txt"
+          "$RUNNER_TEMP/dist/Audio-Stems-Setup.exe" //VERYSILENT //SUPPRESSMSGBOXES //NORESTART "//DIR=$(cygpath -w "$target")"
+          test -f "$target/Start Windows.bat" && test -f "$target/app/VERSION" && test -f "$target/unins000.exe"
+          test ! -e "$target/Start MacOS.command"
+          mkdir -p "$target/app/.venv" && echo x > "$target/app/.venv/python.exe"  # what the first start makes
+          "$target/unins000.exe" //VERYSILENT //SUPPRESSMSGBOXES
+          for _ in $(seq 60); do [ -e "$target" ] || break; sleep 1; done  # the uninstaller finishes in a copy of itself
+          test ! -e "$target"
+          test "$(cat "$songs/keep.txt")" = kept
+      - name: Attach it to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" "$RUNNER_TEMP/dist/Audio-Stems-Setup.exe" --clobber
+      - name: Keep it as a run artifact
+        if: github.event_name != 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: ${{ runner.temp }}/dist/Audio-Stems-Setup.exe
