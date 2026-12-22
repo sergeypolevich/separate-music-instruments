@@ -47,6 +47,7 @@ cat > "$app/Contents/Info.plist" <<EOF
 </plist>
 EOF
 ditto "$source" "$app/Contents/Resources/Audio Stems"
+xattr -cr "$app" # codesign refuses extended attributes («resource fork, Finder information, or similar detritus»)
 
 identity="-"
 if [ -n "${MACOS_CERTIFICATE_P12:-}" ]; then
