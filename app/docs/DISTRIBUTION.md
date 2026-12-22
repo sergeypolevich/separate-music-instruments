@@ -78,8 +78,10 @@ Paid ways not taken: an OV/EV certificate (about $200–400 a year), Azure Artif
 
 1. Play: upload the AAB to the closed test, invite the 12 testers, wait 14 days, apply for production; then fill the
    listing from `docs/ANDROID_STORE.md` and upload `store/android/`.
-2. App Store: set the secrets, run the iOS workflow's release job (archive → TestFlight), test on the author's iPhone
-   through TestFlight, fill the listing from `docs/IOS_STORE.md`, upload `store/ios/`, submit for review.
+2. App Store: set the secrets, run the iOS workflow with **testflight** ticked (archive → TestFlight), test on the
+   author's iPhone through TestFlight, fill the listing from `docs/IOS_STORE.md`, upload `store/ios/`, submit for
+   review. Before that, deploy the receiver (`receiver/`, `npx wrangler deploy`): the deployed one predates the
+   platform `ios` and refuses iPhone reports.
 3. Mac: set the Developer ID secrets; the next release attaches a notarized DMG.
 4. Windows: the next release attaches the installer; apply to SignPath; submit the winget manifest.
 
@@ -104,9 +106,7 @@ in a folder the user can write to, so the in-app updater keeps working:
 |---|---|---|
 | `MACOS_CERTIFICATE_P12`, `MACOS_CERTIFICATE_PASSWORD` | the Mac app | Developer ID Application certificate exported from Keychain as .p12, base64 |
 | `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD` | notarizing the Mac app | the Apple ID, the team ID (10 characters), an app-specific password from account.apple.com |
-| `IOS_DISTRIBUTION_P12`, `IOS_DISTRIBUTION_PASSWORD` | the App Store build | Apple Distribution certificate as .p12, base64 |
-| `IOS_PROFILE` | the App Store build | the App Store provisioning profile for the bundle ID, base64 |
-| `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` | uploading to TestFlight | App Store Connect → Users and Access → Integrations → App Store Connect API, a key with the App Manager role |
+| `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` | signing (in the cloud: no certificate or profile to export) and uploading the App Store build | App Store Connect → Users and Access → Integrations → App Store Connect API → Team Keys, a key with the **Admin** role; the .p8 file's text |
 
 The Android upload key stays on the author's computer (`keystore.properties`); the AAB is built there.
 
