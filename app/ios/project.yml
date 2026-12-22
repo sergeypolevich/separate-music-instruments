@@ -18,6 +18,9 @@ targets:
     platform: iOS
     sources:
       - path: app
+        excludes: [PrivacyInfo.xcprivacy]
+      - path: app/PrivacyInfo.xcprivacy # the App Store's privacy manifest, copied into the app
+        buildPhase: resources
       - path: ../web # the desktop's page as it is
         type: folder
         buildPhase: resources
