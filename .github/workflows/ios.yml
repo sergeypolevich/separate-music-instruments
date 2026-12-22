@@ -14,6 +14,10 @@ on:
         description: Build the store version and upload it to TestFlight
         type: boolean
         default: false
+      store:
+        description: Leave YouTube out of the unsigned app too (to check the store version on an iPhone)
+        type: boolean
+        default: false
 
 concurrency:
   group: ios-${{ github.ref }}
@@ -95,7 +99,7 @@ jobs:
       - name: The shared framework, ONNX Runtime and the Xcode project
         working-directory: app/ios
         run: |
-          sh ../android/gradlew -p . --no-daemon linkReleaseFrameworkIosSimulatorArm64 linkReleaseFrameworkIosArm64
+          sh ../android/gradlew -p . --no-daemon ${{ inputs.store && '-Pyoutube=false' || '' }} linkReleaseFrameworkIosSimulatorArm64 linkReleaseFrameworkIosArm64
           sh prepare.sh
           brew install xcodegen
           xcodegen
