@@ -30,6 +30,13 @@ class LocalApiTest {
     private fun ids(api: LocalApi) = JSONArray(text(api.handle("GET", "/api/v1/projects"))).let { l -> (0 until l.length()).map { l.getJSONObject(it).getString("project_id") } }
 
     @Test
+    fun `health tells the page whether songs can be searched`() {
+        assertEquals(false, JSONObject(text(LocalApi(store).handle("GET", "/api/v1/health"))).getBoolean("search"))
+        val searching = LocalApi(store, sources = { "search_query" to it })
+        assertEquals(true, JSONObject(text(searching.handle("GET", "/api/v1/health"))).getBoolean("search"))
+    }
+
+    @Test
     fun `sets of songs keep their order and lose a deleted project`() {
         val a = "00000000-0000-0000-0000-00000000000a"; val b = "00000000-0000-0000-0000-00000000000b"
         project(a, "2026-01-01T00:00:00Z"); project(b, "2026-01-02T00:00:00Z")

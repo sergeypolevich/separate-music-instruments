@@ -62,7 +62,7 @@ class LocalApi(
         val body = { (header("X-Body")?.let { URLDecoder.decode(it, "UTF-8") }
             ?: header("X-Body-File")?.let(bodies)?.let { f -> f.readText().also { f.delete() } })?.let(::JSONObject) ?: JSONObject() }
         return when {
-            method == "GET" && path == "/api/v1/health" -> json(JSONObject().put("status", "ok").put("process", PROCESS))
+            method == "GET" && path == "/api/v1/health" -> json(JSONObject().put("status", "ok").put("process", PROCESS).put("search", sources != null))
             method == "GET" && path == "/api/v1/projects" -> json(JSONArray(store.all().map(::listed)))
             method == "GET" && path == "/api/v1/queue" -> json(JSONArray(store.all().filter { active(it) }.map(::queueItem)
                 + store.all().filter { upgrading(it) }.map(::upgradeItem)))

@@ -3882,4 +3882,12 @@ loadSets().finally(() => loadProjects());
 loadModels();
 refreshQueue();
 askAboutInstall();
+// The phone apps built for the stores have no YouTube: only files can be opened there.
+requestJson("/api/v1/health").then((health) => {
+  if (health.search !== false) return;
+  document.querySelectorAll("#submit-form, #search-overlay .or-divider").forEach((element) => { element.hidden = true; });
+  const preview = document.querySelector("#search-preview");
+  preview.textContent = t("Open audio file");
+  preview.dataset.short = t("Open audio file");
+}).catch(() => {});
 if (location.hash === "#settings") openSettings();

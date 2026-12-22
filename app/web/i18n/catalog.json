@@ -1967,6 +1967,12 @@
      "widget": "Text",
      "text": "No, thanks",
      "index": 3
+    },
+    {
+     "id": "e4",
+     "widget": "Text",
+     "text": "Open audio file",
+     "index": 4
     }
    ]
   },
