@@ -3,13 +3,14 @@
 Planned on 2026-12-22. What each channel needs, who does what, and in which order. The author registers the accounts
 and pays; everything that can be prepared without an account is in the repository. Store requirements were checked
 on that day (sources at the end); check them again before each submission.
+The step-by-step list to tick off is `docs/PUBLISHING_CHECKLIST.md`.
 
 ## The channels
 
 | Channel | Package | Signed by | Cost | YouTube |
 |---|---|---|---|---|
 | Google Play | AAB, `./gradlew :app:bundleRelease -Pyoutube=false` | the author's upload key; Google re-signs (Play App Signing) | $25 once | left out |
-| App Store (iPhone, iPad) | IPA archived and uploaded by `.github/workflows/ios.yml` | the author's Apple Distribution certificate | $99 a year | left out |
+| App Store (iPhone, iPad) | IPA archived and uploaded by `.github/workflows/ios.yml` | Apple, in the cloud, through the author's App Store Connect API key | $99 a year | left out |
 | Mac app (outside the Mac App Store) | `Audio Stems.dmg` with `Audio Stems.app`, from `release.yml` | Developer ID Application certificate, notarized by Apple | in the $99 above | kept |
 | Windows installer (GitHub) | `Audio-Stems-Setup.exe` (Inno Setup), from `release.yml` | unsigned, later SignPath Foundation (free for open source) | free | kept |
 | `winget install AudioStems` | the same installer, a manifest in microsoft/winget-pkgs | — | free | kept |
