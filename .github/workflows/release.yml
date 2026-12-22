@@ -72,31 +72,35 @@ jobs:
     defaults:
       run:
         shell: bash
+    env:
+      MSYS_NO_PATHCONV: "1"  # Inno's /SWITCHES stay as they are
     steps:
       - uses: actions/checkout@v4
       - name: Build the installer
         run: |
           set -e
-          source="$RUNNER_TEMP/source/Audio Stems"
+          temp="$(cygpath -u "$RUNNER_TEMP")"
+          source="$temp/source/Audio Stems"
           mkdir -p "$source"
           git archive HEAD | tar -x -C "$source"
           rm -rf "$source/.github" "$source/.claude" "$source/AGENTS.md" "$source/CLAUDE.md" "$source/Start MacOS.command"
           iscc="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
           [ -x "$iscc" ] || choco install innosetup -y --no-progress
           "$iscc" -Q "-DSource=$(cygpath -w "$source")" "-DAppVersion=$(tr -d '[:space:]' < app/VERSION)" \
-            "-O$(cygpath -w "$RUNNER_TEMP/dist")" app/packaging/windows/AudioStems.iss
-          ls -l "$RUNNER_TEMP/dist"
+            "-O$(cygpath -w "$temp/dist")" app/packaging/windows/AudioStems.iss
+          ls -l "$temp/dist"
       - name: Install, check and uninstall it
         run: |
           set -e
-          target="$RUNNER_TEMP/installed"
-          songs="$USERPROFILE/Audio Stems/Music"
+          temp="$(cygpath -u "$RUNNER_TEMP")"
+          target="$temp/installed"
+          songs="$(cygpath -u "$USERPROFILE")/Audio Stems/Music"
           mkdir -p "$songs" && echo kept > "$songs/keep.txt"
-          "$RUNNER_TEMP/dist/Audio-Stems-Setup.exe" //VERYSILENT //SUPPRESSMSGBOXES //NORESTART "//DIR=$(cygpath -w "$target")"
+          "$temp/dist/Audio-Stems-Setup.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART "/DIR=$(cygpath -w "$target")"
           test -f "$target/Start Windows.bat" && test -f "$target/app/VERSION" && test -f "$target/unins000.exe"
           test ! -e "$target/Start MacOS.command"
           mkdir -p "$target/app/.venv" && echo x > "$target/app/.venv/python.exe"  # what the first start makes
-          "$target/unins000.exe" //VERYSILENT //SUPPRESSMSGBOXES
+          "$target/unins000.exe" /VERYSILENT /SUPPRESSMSGBOXES
           for _ in $(seq 60); do [ -e "$target" ] || break; sleep 1; done  # the uninstaller finishes in a copy of itself
           test ! -e "$target"
           test "$(cat "$songs/keep.txt")" = kept
