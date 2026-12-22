@@ -15,8 +15,9 @@ What the Google Play listing says and how a release is built. The store build le
    keyAlias=audio-stems
    keyPassword=...
    ```
-3. Export `beat_this.onnx` into `app/src/main/assets/` (`tools/android_models/export_beat_this.py`), raise
-   `versionCode` and `versionName` in `app/build.gradle.kts`, then from `app/android`:
+3. Export `beat_this.onnx` into `app/src/main/assets/` (`tools/android_models/export_beat_this.py`; the song
+   sections' models with `export_sections.py`), then from `app/android` (`versionCode` and `versionName` are the
+   number in `app/VERSION`, so each upload needs a new version; Play refuses a code it has seen):
    - Google Play: `./gradlew :app:bundleRelease -Pyoutube=false` → `app/build/outputs/bundle/release/app-release.aab`
      (69 MB on 2026-12-15);
    - GitHub (`android-vN`): `./gradlew :app:assembleRelease -Pyoutube=false` → `app/build/outputs/apk/release/app-release.apk`
@@ -45,6 +46,23 @@ Without `keystore.properties` the release build is unsigned and the debug build 
 - **Permissions:** `RECORD_AUDIO` only for Practice, asked when the user starts a recording; `POST_NOTIFICATIONS` for
   the queue's progress.
 
+- **Content rating** (IARC questionnaire): no violence, sexuality, language, controlled substances or gambling; no
+  user-to-user communication or shared location; users cannot buy anything. The expected rating is the lowest one
+  (Everyone / PEGI 3); the target audience stays 13 and older because the app is not designed for children.
+- **App access:** everything works without an account; no login for the reviewers.
+
+## Closed test (a personal account made after 13 November 2023)
+
+Production is locked until a closed test has had **at least 12 testers opted in for 14 days in a row**.
+
+1. Play Console → **Test and release → Testing → Closed testing → Create track**; upload the AAB from step 3 to it.
+2. **Testers:** a Google Group or an email list of at least 12 people with Google accounts on Android phones (a
+   margin of 15–20 covers those who leave: the 14 days restart for anyone below the count).
+3. Send them the **opt-in link** from the Testers tab; each one presses **Become a tester**, then installs from Play.
+   They must stay opted in for the 14 days; using the app daily is not required, but feedback helps the next step.
+4. After the 14 days: **Dashboard → Apply for production**, answering how the test went (testers, feedback, what
+   changed). Review takes about a week; then the same AAB can go to **Production**.
+
 ## Listing
 
 The title is «Audio Stems» in every language. The short description has at most 80 characters, the full one at most
@@ -63,7 +81,8 @@ A practice tool for musicians. Audio Stems separates a song into four tracks —
 • A queue of songs that keeps working in the background, with the time left in the notification.
 • Volume, solo and mute for every track, waveforms, a loop, and speed from 25 % to 150 % without changing the pitch.
 • A metronome on the song's own beats and a four-beat count-in.
-• Plugins: chords, a beat grid, an equalizer, trim, zoom, a tuner, and Practice to record yourself over the song.
+• A beat grid, zoom and a tuner; plugins: chords, song sections (intro, verse, chorus…), an equalizer, trim, and Practice to record yourself over the song.
+• Sets of songs for each rehearsal or band, shared as a small file without the audio.
 • Save your mix as FLAC and share the tracks.
 • Keeps playing with the screen off, with lock-screen and headset controls.
 • 26 languages, light and dark themes, no ads.
@@ -83,7 +102,8 @@ Një mjet ushtrimi për muzikantët. Audio Stems e ndan një këngë në katër 
 • Një radhë këngësh që vazhdon të punojë në sfond, me kohën e mbetur te njoftimi.
 • Volum, solo dhe heshtje për çdo pistë, forma vale, përsëritje e një pjese dhe shpejtësi nga 25 % deri në 150 % pa ndryshuar lartësinë e zërit.
 • Një metronom mbi rrahjet e vetë këngës dhe një numërim prej katër rrahjesh para nisjes.
-• Shtesa: akordet, rrjeta e rrahjeve, barazues, shkurtim, zmadhim, akordues dhe Ushtrimi për ta regjistruar veten mbi këngë.
+• Rrjeta e rrahjeve, zmadhimi dhe akorduesi; shtesa: akordet, pjesët e këngës (hyrja, strofa, refreni…), barazues, shkurtim dhe Ushtrimi për ta regjistruar veten mbi këngë.
+• Repertorë këngësh për çdo provë ose grup, që i ndan si një skedar të vogël pa audio.
 • Ruaje miksin si FLAC dhe ndaji pistat.
 • Vazhdon të luajë me ekran të fikur, me kontrolle në ekranin e kyçjes dhe nga kufjet.
 • 26 gjuhë, temë e çelët dhe e errët, pa reklama.
@@ -103,7 +123,8 @@ Ndarja në telefon kërkon kohë: në një telefon të lirë rreth pesë minuta 
 • قائمة انتظار للأغاني تواصل العمل في الخلفية، مع الوقت المتبقي في الإشعار.
 • مستوى الصوت والعزف المنفرد والكتم لكل مسار، وأشكال الموجات، وتكرار مقطع، وسرعة من 25 % إلى 150 % دون تغيير طبقة الصوت.
 • مترونوم على إيقاع الأغنية نفسها وعدّ تمهيدي من أربع ضربات.
-• إضافات: الأكوردات، وشبكة الإيقاع، ومعادل صوت، وقصّ، وتكبير، وموالف، و«التمرين» لتسجيل نفسك فوق الأغنية.
+• شبكة الإيقاع والتكبير والموالف؛ وإضافات: الأكوردات، وأقسام الأغنية (المقدمة، المقطع، اللازمة…)، ومعادل صوت، وقصّ، و«التمرين» لتسجيل نفسك فوق الأغنية.
+• مجموعات أغانٍ لكل بروفة أو فرقة، تشاركها كملف صغير بلا صوت.
 • احفظ المزيج بصيغة FLAC وشارك المسارات.
 • يواصل التشغيل والشاشة مطفأة، مع أزرار التحكم على شاشة القفل وفي سماعة الرأس.
 • 26 لغة، ومظهر فاتح وداكن، بلا إعلانات.
@@ -123,7 +144,8 @@ Ndarja në telefon kërkon kohë: në një telefon të lirë rreth pesë minuta 
 • Чарга песень працуе ў фоне, а ў апавяшчэнні відаць, колькі часу засталося.
 • Гучнасць, сола і заглушэнне для кожнай дарожкі, хвалевыя формы, паўтор фрагмента і хуткасць ад 25 % да 150 % без змены вышыні гуку.
 • Метраном па долях самой песні і адлік на чатыры долі перад пачаткам.
-• Плагіны: акорды, сетка доляў, эквалайзер, абрэзка, маштаб, цюнер і «Практыка», каб запісаць сябе паверх песні.
+• Сетка доляў, маштаб і цюнер; плагіны: акорды, часткі песні (уступ, куплет, прыпеў…), эквалайзер, абрэзка і «Практыка», каб запісаць сябе паверх песні.
+• Наборы песень для кожнай рэпетыцыі ці калектыву — дзяліцеся імі невялікім файлам без аўдыя.
 • Захоўвайце мікс у FLAC і абагульвайце дарожкі.
 • Іграе з выключаным экранам, з кіраваннем на экране блакіроўкі і з навушнікаў.
 • 26 моў, светлая і цёмная тэмы, без рэкламы.
@@ -143,7 +165,8 @@ Alat za vježbanje za muzičare. Audio Stems razdvaja pjesmu na četiri trake �
 • Red pjesama koji nastavlja raditi u pozadini, s preostalim vremenom u obavještenju.
 • Jačina, solo i utišavanje za svaku traku, valni oblici, ponavljanje dijela i brzina od 25 % do 150 % bez promjene visine tona.
 • Metronom na otkucajima same pjesme i odbrojavanje od četiri otkucaja prije početka.
-• Dodaci: akordi, mreža otkucaja, ekvilajzer, skraćivanje, zumiranje, štimer i Vježba za snimanje sebe preko pjesme.
+• Mreža otkucaja, zumiranje i štimer; dodaci: akordi, dijelovi pjesme (uvod, strofa, refren…), ekvilajzer, skraćivanje i Vježba za snimanje sebe preko pjesme.
+• Repertoari pjesama za svaku probu ili bend, koje dijelite kao malu datoteku bez zvuka.
 • Sačuvajte miks kao FLAC i dijelite trake.
 • Svira i s ugašenim ekranom, s kontrolama na zaključanom ekranu i na slušalicama.
 • 26 jezika, svijetla i tamna tema, bez reklama.
@@ -163,7 +186,8 @@ Razdvajanje na telefonu traje: na jeftinijem telefonu oko pet minuta po minuti m
 • Опашка от песни, която продължава да работи на заден план, с оставащото време в известието.
 • Сила на звука, соло и заглушаване за всяка писта, вълнови форми, повторение на откъс и скорост от 25 % до 150 % без промяна на височината.
 • Метроном по ударите на самата песен и броене от четири удара преди началото.
-• Добавки: акорди, мрежа на ударите, еквалайзер, отрязване, мащаб, тунер и „Упражнение“ за запис на себе си върху песента.
+• Мрежа на ударите, мащаб и тунер; добавки: акорди, части на песента (интро, куплет, припев…), еквалайзер, отрязване и „Упражнение“ за запис на себе си върху песента.
+• Сетове от песни за всяка репетиция или група, които споделяте като малък файл без аудио.
 • Запазете микса като FLAC и споделяйте пистите.
 • Свири и при изключен екран, с управление от заключения екран и от слушалките.
 • 26 езика, светла и тъмна тема, без реклами.
@@ -183,7 +207,8 @@ Una eina de pràctica per a músics. Audio Stems separa una cançó en quatre pi
 • Una cua de cançons que continua treballant en segon pla, amb el temps restant a la notificació.
 • Volum, solo i silenci per a cada pista, formes d'ona, un bucle i velocitat del 25 % al 150 % sense canviar el to.
 • Un metrònom sobre els temps de la mateixa cançó i un compte enrere de quatre temps.
-• Connectors: acords, una graella de temps, un equalitzador, retall, zoom, un afinador i Pràctica per enregistrar-te sobre la cançó.
+• Una graella de temps, zoom i un afinador; connectors: acords, seccions de la cançó (introducció, estrofa, tornada…), un equalitzador, retall i Pràctica per enregistrar-te sobre la cançó.
+• Repertoris de cançons per a cada assaig o grup, que comparteixes com un petit fitxer sense àudio.
 • Desa la teva mescla en FLAC i comparteix les pistes.
 • Continua sonant amb la pantalla apagada, amb controls a la pantalla de bloqueig i als auriculars.
 • 26 idiomes, tema clar i fosc, sense anuncis.
@@ -203,7 +228,8 @@ Separar triga una estona en un telèfon: en un telèfon econòmic, uns cinc minu
 • 歌曲队列在后台持续运行，通知中显示剩余时间。
 • 每条音轨都有音量、独奏和静音，显示波形，可循环一段，速度可在 25% 到 150% 之间调节且不改变音高。
 • 按歌曲本身节拍走的节拍器，开始前有四拍预备。
-• 插件：和弦、节拍网格、均衡器、裁剪、缩放、调音器，以及可在歌曲上录下自己演奏的“练习”。
+• 节拍网格、缩放和调音器；插件：和弦、歌曲段落（前奏、主歌、副歌…）、均衡器、裁剪，以及可在歌曲上录下自己演奏的“练习”。
+• 为每次排练或每个乐队建立歌单，并以不含音频的小文件分享。
 • 把混音保存为 FLAC，并分享各条音轨。
 • 锁屏后继续播放，可用锁屏界面和耳机控制。
 • 26 种语言，浅色和深色主题，无广告。
@@ -223,7 +249,8 @@ Alat za vježbanje za glazbenike. Audio Stems razdvaja pjesmu na četiri trake �
 • Red pjesama koji nastavlja raditi u pozadini, s preostalim vremenom u obavijesti.
 • Glasnoća, solo i utišavanje za svaku traku, valni oblici, ponavljanje dijela i brzina od 25 % do 150 % bez promjene visine tona.
 • Metronom na udarcima same pjesme i odbrojavanje od četiri udarca prije početka.
-• Dodaci: akordi, mreža udaraca, ekvilizator, rezanje, zumiranje, ugađač i Vježba za snimanje sebe preko pjesme.
+• Mreža udaraca, zumiranje i ugađač; dodaci: akordi, dijelovi pjesme (uvod, kitica, refren…), ekvilizator, rezanje i Vježba za snimanje sebe preko pjesme.
+• Repertoari pjesama za svaku probu ili bend, koje dijelite kao malu datoteku bez zvuka.
 • Spremite miks kao FLAC i dijelite trake.
 • Svira i s ugašenim zaslonom, s kontrolama na zaključanom zaslonu i na slušalicama.
 • 26 jezika, svijetla i tamna tema, bez oglasa.
@@ -243,7 +270,8 @@ Nástroj na cvičení pro muzikanty. Audio Stems rozdělí skladbu na čtyři st
 • Fronta skladeb, která pracuje i na pozadí, se zbývajícím časem v oznámení.
 • Hlasitost, sólo a ztlumení pro každou stopu, průběhy vln, smyčka a rychlost od 25 % do 150 % beze změny výšky tónu.
 • Metronom podle dob samotné skladby a předtaktí na čtyři doby.
-• Pluginy: akordy, mřížka dob, ekvalizér, oříznutí, přiblížení, ladička a Cvičení pro nahrání sebe přes skladbu.
+• Mřížka dob, přiblížení a ladička; pluginy: akordy, části skladby (úvod, sloka, refrén…), ekvalizér, oříznutí a Cvičení pro nahrání sebe přes skladbu.
+• Setlisty skladeb pro každou zkoušku nebo kapelu, které sdílíte jako malý soubor bez zvuku.
 • Uložte svůj mix jako FLAC a sdílejte stopy.
 • Hraje i se zhasnutou obrazovkou, s ovládáním na zamčené obrazovce a ze sluchátek.
 • 26 jazyků, světlý a tmavý motiv, bez reklam.
@@ -263,7 +291,8 @@ Et øveværktøj til musikere. Audio Stems deler en sang op i fire spor — voka
 • En kø af sange, der arbejder videre i baggrunden, med den resterende tid i notifikationen.
 • Lydstyrke, solo og mute for hvert spor, bølgeformer, en løkke og hastighed fra 25 % til 150 % uden at ændre tonehøjden.
 • En metronom på sangens egne taktslag og en indtælling på fire slag.
-• Plugins: akkorder, et taktslagsgitter, en equalizer, beskæring, zoom, et stemmeapparat og Øvning, så du kan optage dig selv oven på sangen.
+• Et taktslagsgitter, zoom og et stemmeapparat; plugins: akkorder, sangens dele (intro, vers, omkvæd…), en equalizer, beskæring og Øvning, så du kan optage dig selv oven på sangen.
+• Setlister til hver prøve eller hvert band, som du deler som en lille fil uden lyd.
 • Gem dit mix som FLAC, og del sporene.
 • Spiller videre med skærmen slukket, med betjening fra låseskærmen og headsettet.
 • 26 sprog, lyst og mørkt tema, ingen reklamer.
@@ -283,7 +312,8 @@ Een oefentool voor muzikanten. Audio Stems splitst een nummer in vier sporen —
 • Een wachtrij van nummers die op de achtergrond doorwerkt, met de resterende tijd in de melding.
 • Volume, solo en dempen per spoor, golfvormen, een lus en een snelheid van 25 % tot 150 % zonder dat de toonhoogte verandert.
 • Een metronoom op de tellen van het nummer zelf en een aftelling van vier tellen.
-• Plug-ins: akkoorden, een tellenraster, een equalizer, inkorten, zoomen, een stemapparaat en Oefenen om jezelf over het nummer op te nemen.
+• Een tellenraster, zoomen en een stemapparaat; plug-ins: akkoorden, delen van het nummer (intro, couplet, refrein…), een equalizer, inkorten en Oefenen om jezelf over het nummer op te nemen.
+• Setlijsten voor elke repetitie of band, die je deelt als een klein bestand zonder audio.
 • Sla je mix op als FLAC en deel de sporen.
 • Speelt door met het scherm uit, met bediening op het vergrendelscherm en via je headset.
 • 26 talen, licht en donker thema, geen advertenties.
@@ -303,7 +333,8 @@ Unha ferramenta de práctica para músicos. Audio Stems separa unha canción en 
 • Unha cola de cancións que segue traballando en segundo plano, co tempo restante na notificación.
 • Volume, solo e silencio para cada pista, formas de onda, un bucle e velocidade do 25 % ao 150 % sen cambiar o ton.
 • Un metrónomo sobre os tempos da propia canción e unha conta previa de catro tempos.
-• Complementos: acordes, unha grade de tempos, un ecualizador, recorte, zoom, un afinador e Práctica para gravarte sobre a canción.
+• Unha grade de tempos, zoom e un afinador; complementos: acordes, seccións da canción (introdución, estrofa, refrán…), un ecualizador, recorte e Práctica para gravarte sobre a canción.
+• Repertorios de cancións para cada ensaio ou grupo, que compartes como un pequeno ficheiro sen audio.
 • Garda a túa mestura en FLAC e comparte as pistas.
 • Segue soando coa pantalla apagada, con controis na pantalla de bloqueo e nos auriculares.
 • 26 idiomas, tema claro e escuro, sen anuncios.
@@ -323,7 +354,8 @@ Ein Übungswerkzeug für Musiker. Audio Stems zerlegt einen Song direkt auf dein
 • Eine Warteschlange von Songs, die im Hintergrund weiterarbeitet, mit der Restzeit in der Benachrichtigung.
 • Lautstärke, Solo und Stumm für jede Spur, Wellenformen, eine Schleife und Tempo von 25 % bis 150 % ohne Änderung der Tonhöhe.
 • Ein Metronom auf den Schlägen des Songs selbst und ein Einzählen über vier Schläge.
-• Plugins: Akkorde, ein Taktraster, ein Equalizer, Zuschneiden, Zoom, ein Stimmgerät und Üben, um dich selbst über dem Song aufzunehmen.
+• Ein Taktraster, Zoom und ein Stimmgerät; Plugins: Akkorde, Songteile (Intro, Strophe, Refrain…), ein Equalizer, Zuschneiden und Üben, um dich selbst über dem Song aufzunehmen.
+• Setlisten für jede Probe oder Band, die du als kleine Datei ohne Audio teilst.
 • Speichere deinen Mix als FLAC und teile die Spuren.
 • Spielt bei ausgeschaltetem Bildschirm weiter, mit Steuerung auf dem Sperrbildschirm und am Headset.
 • 26 Sprachen, helles und dunkles Design, keine Werbung.
@@ -343,7 +375,8 @@ Die Trennung braucht auf dem Handy Zeit: auf einem günstigen Handy etwa fünf M
 • Μια ουρά τραγουδιών που συνεχίζει να δουλεύει στο παρασκήνιο, με τον χρόνο που απομένει στην ειδοποίηση.
 • Ένταση, σόλο και σίγαση για κάθε κανάλι, κυματομορφές, επανάληψη τμήματος και ταχύτητα από 25 % έως 150 % χωρίς αλλαγή τονικότητας.
 • Ένας μετρονόμος στους χτύπους του ίδιου του τραγουδιού και μέτρημα τεσσάρων χτύπων πριν την αρχή.
-• Πρόσθετα: συγχορδίες, πλέγμα χτύπων, ισοσταθμιστής, περικοπή, μεγέθυνση, κουρδιστήρι και Εξάσκηση για να ηχογραφήσετε τον εαυτό σας πάνω στο τραγούδι.
+• Πλέγμα χτύπων, μεγέθυνση και κουρδιστήρι· πρόσθετα: συγχορδίες, μέρη του τραγουδιού (εισαγωγή, στροφή, ρεφρέν…), ισοσταθμιστής, περικοπή και Εξάσκηση για να ηχογραφήσετε τον εαυτό σας πάνω στο τραγούδι.
+• Ρεπερτόρια τραγουδιών για κάθε πρόβα ή συγκρότημα, που τα μοιράζεστε ως μικρό αρχείο χωρίς ήχο.
 • Αποθηκεύστε τη μίξη σας ως FLAC και μοιραστείτε τα κανάλια.
 • Συνεχίζει να παίζει με σβηστή οθόνη, με χειριστήρια στην οθόνη κλειδώματος και στα ακουστικά.
 • 26 γλώσσες, φωτεινό και σκοτεινό θέμα, χωρίς διαφημίσεις.
@@ -363,7 +396,8 @@ Die Trennung braucht auf dem Handy Zeit: auf einem günstigen Handy etwa fünf M
 • תור שירים שממשיך לעבוד ברקע, עם הזמן שנותר בהתראה.
 • עוצמה, סולו והשתקה לכל ערוץ, צורות גל, לולאה ומהירות מ־25% עד 150% בלי לשנות את גובה הצליל.
 • מטרונום על הפעמות של השיר עצמו וספירה של ארבע פעמות לפני ההתחלה.
-• תוספים: אקורדים, רשת פעמות, אקולייזר, חיתוך, זום, טיונר ו„תרגול” כדי להקליט את עצמכם מעל השיר.
+• רשת פעמות, זום וטיונר; תוספים: אקורדים, חלקי השיר (פתיחה, בית, פזמון…), אקולייזר, חיתוך ו„תרגול” כדי להקליט את עצמכם מעל השיר.
+• סטים של שירים לכל חזרה או להקה, שמשתפים כקובץ קטן בלי שמע.
 • שמרו את המיקס כ־FLAC ושתפו את הערוצים.
 • ממשיך לנגן כשהמסך כבוי, עם שליטה ממסך הנעילה ומהאוזניות.
 • 26 שפות, ערכת נושא בהירה וכהה, בלי פרסומות.
@@ -383,7 +417,8 @@ Die Trennung braucht auf dem Handy Zeit: auf einem günstigen Handy etwa fünf M
 • गानों की कतार जो बैकग्राउंड में चलती रहती है, सूचना में बचा हुआ समय दिखता है।
 • हर ट्रैक के लिए वॉल्यूम, सोलो और म्यूट, वेवफ़ॉर्म, लूप और 25 % से 150 % तक की गति, सुर बदले बिना।
 • गाने की अपनी बीट पर मेट्रोनोम और शुरू करने से पहले चार बीट की गिनती।
-• प्लगइन: कॉर्ड, बीट ग्रिड, इक्वलाइज़र, ट्रिम, ज़ूम, ट्यूनर और गाने के ऊपर खुद को रिकॉर्ड करने के लिए «अभ्यास»।
+• बीट ग्रिड, ज़ूम और ट्यूनर; प्लगइन: कॉर्ड, गाने के हिस्से (इंट्रो, अंतरा, कोरस…), इक्वलाइज़र, ट्रिम और गाने के ऊपर खुद को रिकॉर्ड करने के लिए «अभ्यास»।
+• हर रिहर्सल या बैंड के लिए गानों के सेट, जिन्हें बिना ऑडियो की छोटी फ़ाइल के रूप में साझा करें।
 • अपना मिक्स FLAC के रूप में सहेजें और ट्रैक शेयर करें।
 • स्क्रीन बंद होने पर भी बजता रहता है, लॉक स्क्रीन और हेडसेट से कंट्रोल के साथ।
 • 26 भाषाएँ, हल्की और गहरी थीम, कोई विज्ञापन नहीं।
@@ -403,7 +438,8 @@ Pratybų įrankis muzikantams. Audio Stems išskaido dainą į keturis takelius 
 • Dainų eilė, kuri dirba fone, o pranešime matosi likęs laikas.
 • Kiekvieno takelio garsumas, solo ir nutildymas, bangų formos, ištraukos kartojimas ir greitis nuo 25 % iki 150 % nekeičiant tono aukščio.
 • Metronomas pagal pačios dainos dūžius ir keturių dūžių atskaita prieš pradžią.
-• Papildiniai: akordai, dūžių tinklelis, ekvalaizeris, apkarpymas, mastelis, derintuvas ir „Pratybos“, kad įsirašytumėte save ant dainos.
+• Dūžių tinklelis, mastelis ir derintuvas; papildiniai: akordai, dainos dalys (įžanga, posmas, priedainis…), ekvalaizeris, apkarpymas ir „Pratybos“, kad įsirašytumėte save ant dainos.
+• Dainų repertuarai kiekvienai repeticijai ar grupei, kuriais dalijatės kaip nedideliu failu be garso.
 • Išsaugokite miksą FLAC formatu ir bendrinkite takelius.
 • Groja ir išjungus ekraną, su valdymu užrakinimo ekrane ir ausinėse.
 • 26 kalbos, šviesi ir tamsi tema, jokių reklamų.
@@ -423,7 +459,8 @@ Išskaidymas telefone užtrunka: pigiame telefone apie penkias minutes vienai mu
 • Редица песни што продолжува да работи во позадина, со преостанатото време во известувањето.
 • Јачина, соло и стишување за секоја трака, бранови форми, повторување дел и брзина од 25 % до 150 % без промена на висината на тонот.
 • Метроном на ударите на самата песна и одбројување од четири удари пред почетокот.
-• Додатоци: акорди, мрежа на удари, еквилајзер, кратење, зумирање, штимер и „Вежбање“ за да се снимите себеси врз песната.
+• Мрежа на удари, зумирање и штимер; додатоци: акорди, делови на песната (вовед, строфа, рефрен…), еквилајзер, кратење и „Вежбање“ за да се снимите себеси врз песната.
+• Репертоари на песни за секоја проба или бенд, што ги споделувате како мала датотека без звук.
 • Зачувајте го миксот како FLAC и споделувајте ги траките.
 • Свири и со исклучен екран, со контроли на заклучениот екран и на слушалките.
 • 26 јазици, светла и темна тема, без реклами.
@@ -443,7 +480,8 @@ Et øveverktøy for musikere. Audio Stems deler en sang i fire spor — vokal, t
 • En kø av sanger som jobber videre i bakgrunnen, med gjenstående tid i varselet.
 • Volum, solo og demping for hvert spor, bølgeformer, en løkke og hastighet fra 25 % til 150 % uten å endre tonehøyden.
 • En metronom på sangens egne slag og en inntelling på fire slag.
-• Programtillegg: akkorder, et slagrutenett, en equalizer, trimming, zoom, et stemmeapparat og Øving for å ta opp deg selv over sangen.
+• Et slagrutenett, zoom og et stemmeapparat; programtillegg: akkorder, sangens deler (intro, vers, refreng…), en equalizer, trimming og Øving for å ta opp deg selv over sangen.
+• Setlister for hver øving eller hvert band, som du deler som en liten fil uten lyd.
 • Lagre miksen som FLAC, og del sporene.
 • Spiller videre med skjermen av, med kontroller på låseskjermen og i hodesettet.
 • 26 språk, lyst og mørkt tema, ingen reklame.
@@ -463,7 +501,8 @@ Delingen tar tid på en telefon: på en rimelig telefon omtrent fem minutter per
 • Очередь песен работает в фоне, а в уведомлении видно, сколько времени осталось.
 • Громкость, соло и заглушение для каждой дорожки, волновые формы, повтор фрагмента и скорость от 25 % до 150 % без изменения высоты звука.
 • Метроном по долям самой песни и отсчёт на четыре доли перед началом.
-• Плагины: аккорды, сетка долей, эквалайзер, обрезка, масштаб, тюнер и «Практика», чтобы записать себя поверх песни.
+• Сетка долей, масштаб и тюнер; плагины: аккорды, части песни (вступление, куплет, припев…), эквалайзер, обрезка и «Практика», чтобы записать себя поверх песни.
+• Наборы песен для каждой репетиции или коллектива — делитесь ими небольшим файлом без аудио.
 • Сохраняйте микс в FLAC и делитесь дорожками.
 • Играет с выключенным экраном, с управлением на экране блокировки и с наушников.
 • 26 языков, светлая и тёмная темы, без рекламы.
@@ -483,7 +522,8 @@ Delingen tar tid på en telefon: på en rimelig telefon omtrent fem minutter per
 • Ред песама који наставља да ради у позадини, са преосталим временом у обавештењу.
 • Јачина, соло и утишавање за сваку траку, таласни облици, понављање дела и брзина од 25 % до 150 % без промене висине тона.
 • Метроном на ударима саме песме и одбројавање од четири удара пре почетка.
-• Додаци: акорди, мрежа удара, еквилајзер, скраћивање, зумирање, штимер и „Вежбање“ да снимите себе преко песме.
+• Мрежа удара, зумирање и штимер; додаци: акорди, делови песме (увод, строфа, рефрен…), еквилајзер, скраћивање и „Вежбање“ да снимите себе преко песме.
+• Репертоари песама за сваку пробу или бенд, које делите као малу датотеку без звука.
 • Сачувајте микс као FLAC и делите траке.
 • Свира и са угашеним екраном, са контролама на закључаном екрану и на слушалицама.
 • 26 језика, светла и тамна тема, без реклама.
@@ -503,7 +543,8 @@ Nástroj na cvičenie pre hudobníkov. Audio Stems rozdelí skladbu na štyri st
 • Front skladieb, ktorý pracuje aj na pozadí, so zostávajúcim časom v upozornení.
 • Hlasitosť, sólo a stlmenie pre každú stopu, priebehy vĺn, slučka a rýchlosť od 25 % do 150 % bez zmeny výšky tónu.
 • Metronóm podľa dôb samotnej skladby a odpočítavanie na štyri doby.
-• Doplnky: akordy, mriežka dôb, ekvalizér, orezanie, priblíženie, ladička a Cvičenie na nahranie seba cez skladbu.
+• Mriežka dôb, priblíženie a ladička; doplnky: akordy, časti skladby (úvod, sloha, refrén…), ekvalizér, orezanie a Cvičenie na nahranie seba cez skladbu.
+• Setlisty skladieb pre každú skúšku alebo kapelu, ktoré zdieľate ako malý súbor bez zvuku.
 • Uložte svoj mix ako FLAC a zdieľajte stopy.
 • Hrá aj so zhasnutou obrazovkou, s ovládaním na uzamknutej obrazovke a zo slúchadiel.
 • 26 jazykov, svetlý a tmavý motív, bez reklám.
@@ -523,7 +564,8 @@ Orodje za vadbo za glasbenike. Audio Stems razdeli skladbo na štiri sledi — v
 • Čakalna vrsta skladb, ki dela tudi v ozadju, s preostalim časom v obvestilu.
 • Glasnost, solo in utišanje za vsako sled, valovne oblike, zanka in hitrost od 25 % do 150 % brez spremembe višine tona.
 • Metronom na udarcih same skladbe in odštevanje štirih udarcev pred začetkom.
-• Vtičniki: akordi, mreža udarcev, izenačevalnik, obrezovanje, povečava, uglaševalec in Vadba za snemanje sebe čez skladbo.
+• Mreža udarcev, povečava in uglaševalec; vtičniki: akordi, deli pesmi (uvod, kitica, refren…), izenačevalnik, obrezovanje in Vadba za snemanje sebe čez skladbo.
+• Repertoarji pesmi za vsako vajo ali skupino, ki jih delite kot majhno datoteko brez zvoka.
 • Shranite svoj miks kot FLAC in delite sledi.
 • Igra tudi z ugasnjenim zaslonom, z upravljanjem na zaklenjenem zaslonu in na slušalkah.
 • 26 jezikov, svetla in temna tema, brez oglasov.
@@ -543,7 +585,8 @@ Una herramienta de práctica para músicos. Audio Stems separa una canción en c
 • Una cola de canciones que sigue trabajando en segundo plano, con el tiempo restante en la notificación.
 • Volumen, solo y silencio para cada pista, formas de onda, un bucle y velocidad del 25 % al 150 % sin cambiar el tono.
 • Un metrónomo sobre los tiempos de la propia canción y una cuenta previa de cuatro tiempos.
-• Complementos: acordes, una cuadrícula de tiempos, un ecualizador, recorte, zoom, un afinador y Práctica para grabarte sobre la canción.
+• Una cuadrícula de tiempos, zoom y un afinador; complementos: acordes, secciones de la canción (intro, estrofa, estribillo…), un ecualizador, recorte y Práctica para grabarte sobre la canción.
+• Repertorios de canciones para cada ensayo o grupo, que compartes como un pequeño archivo sin audio.
 • Guarda tu mezcla en FLAC y comparte las pistas.
 • Sigue sonando con la pantalla apagada, con controles en la pantalla de bloqueo y en los auriculares.
 • 26 idiomas, tema claro y oscuro, sin anuncios.
@@ -563,7 +606,8 @@ Separar lleva tiempo en un teléfono: en un teléfono económico, unos cinco min
 • Черга пісень працює у фоні, а в сповіщенні видно, скільки часу лишилося.
 • Гучність, соло й вимкнення звуку для кожної доріжки, хвильові форми, повтор фрагмента та швидкість від 25 % до 150 % без зміни висоти звуку.
 • Метроном за долями самої пісні та відлік на чотири долі перед початком.
-• Плагіни: акорди, сітка доль, еквалайзер, обрізка, масштаб, тюнер і «Практика», щоб записати себе поверх пісні.
+• Сітка доль, масштаб і тюнер; плагіни: акорди, частини пісні (вступ, куплет, приспів…), еквалайзер, обрізка і «Практика», щоб записати себе поверх пісні.
+• Набори пісень для кожної репетиції чи колективу — діліться ними невеликим файлом без аудіо.
 • Зберігайте мікс у FLAC і діліться доріжками.
 • Грає з вимкненим екраном, з керуванням на екрані блокування та з навушників.
 • 26 мов, світла й темна теми, без реклами.

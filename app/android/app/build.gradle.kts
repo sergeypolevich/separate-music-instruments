@@ -18,8 +18,9 @@ android {
         applicationId = "io.github.sergeypolevich.audiostems"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1"
+        // The app's whole version number (app/VERSION) is both: reports carry it, and Play needs it to grow
+        versionCode = rootProject.file("../VERSION").readText().trim().toInt()
+        versionName = versionCode.toString()
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") } // phones and the emulator; 32-bit ones lack the memory
         // The htdemucs weights from their author's Hugging Face repository at a pinned revision, fetched on the first
         // separation (not redistributed: their license is unclear); `-PmodelUrl=http://127.0.0.1:<port>/...` with adb
