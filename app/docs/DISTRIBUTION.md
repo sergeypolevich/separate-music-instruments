@@ -29,7 +29,7 @@ anyway». That is the state of the zip today. Free ways to make it go away, in o
    the binary built by CI from the tagged source, MFA on GitHub and SignPath, no proprietary code in the package,
    and a «Code signing policy» page in the repository. The certificate names «SignPath Foundation» as the publisher,
    and the release must say «Free code signing provided by SignPath.io, certificate by SignPath Foundation». The
-   author applies at signpath.org; the policy page is `CODE_SIGNING.md` (prepared).
+   author applies at signpath.org; the policy page is `docs/CODE_SIGNING.md` (prepared).
 2. **winget**: `winget install AudioStems` downloads the installer without the browser's «mark of the web», so
    SmartScreen does not stop it. A pull request to microsoft/winget-pkgs per version (manifest prepared in
    `app/packaging/winget/`).
@@ -70,7 +70,7 @@ Paid ways not taken: an OV/EV certificate (about $200–400 a year), Azure Artif
 | 3 | Google Play: the listing in 26 languages updated to version 31 (sets, sections, sharing), the Data safety, content rating and permissions answers, the closed-test guide, `versionCode` from the version | `docs/ANDROID_STORE.md`, `android/app/build.gradle.kts` |
 | 4 | App Store: the listing in the App Store's languages, App Privacy answers, age rating, review notes, `PrivacyInfo.xcprivacy`, the store build without YouTube, an archive and TestFlight upload job that waits for the secrets | `docs/IOS_STORE.md`, `ios/`, `.github/workflows/ios.yml` |
 | 5 | The Mac app: `Audio Stems.app` in a DMG, signed and notarized when the secrets exist, unsigned otherwise | `packaging/macos/`, `release.yml` |
-| 6 | The Windows installer: Inno Setup, per user, no administrator rights, Start menu and desktop shortcuts, uninstaller that keeps the user's songs; winget manifest; SignPath policy page | `packaging/windows/`, `packaging/winget/`, `CODE_SIGNING.md`, `release.yml` |
+| 6 | The Windows installer: Inno Setup, per user, no administrator rights, Start menu and desktop shortcuts, uninstaller that keeps the user's songs; winget manifest; SignPath policy page | `packaging/windows/`, `packaging/winget/`, `docs/CODE_SIGNING.md`, `release.yml` |
 | 7 | README in three languages: download links for the installer, the DMG and the stores; PRIVACY and THIRD_PARTY checked for the stores | root |
 | 8 | Microsoft Store MSIX with everything inside (after the rest) | later |
 
