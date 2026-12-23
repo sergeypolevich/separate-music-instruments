@@ -24,10 +24,11 @@ def _song_length_without_ffmpeg(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _analytics_in_tmp(monkeypatch, tmp_path):
-    """Settings.load(environ={}) points analytics.db at the real ~/Audio Stems: a test's goes to its own tmp_path."""
+    """Settings.load(environ={}) points analytics.db at the real ~/Einspila (or ~/Audio Stems before it is renamed):
+    a test's goes to its own tmp_path."""
     from pathlib import Path
     from audio_stems import analytics
 
-    real, connect = Path.home() / "Audio Stems", analytics.connect
+    real, connect = (Path.home() / "Einspila", Path.home() / "Audio Stems"), analytics.connect
     monkeypatch.setattr(analytics, "connect",
-                        lambda path: connect(tmp_path / "analytics.db" if Path(path).is_relative_to(real) else path))
+                        lambda path: connect(tmp_path / "analytics.db" if any(Path(path).is_relative_to(r) for r in real) else path))

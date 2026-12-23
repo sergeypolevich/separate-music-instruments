@@ -17,6 +17,7 @@ import imageio_ffmpeg
 import numpy as np
 import soundfile
 
+from audio_stems.config import data_home
 from audio_stems.models import (
     AdapterError,
     FailureCategory,
@@ -222,7 +223,7 @@ class StemSeparator:
     def __init__(self, model_dir: Path | None = None, part_seconds: float = PART_SECONDS,
                  parts_from_seconds: float = PARTS_FROM_SECONDS) -> None:
         # Weights that audio-separator downloads; Demucs keeps its own in the torch hub cache.
-        self.model_dir = model_dir or Path.home() / "Audio Stems" / "models"
+        self.model_dir = model_dir or data_home() / "models"
         self.part_seconds = part_seconds
         self.parts_from_seconds = parts_from_seconds
 

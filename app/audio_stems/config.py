@@ -17,31 +17,50 @@ _HOST_LABEL = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
 
 _DOTENV = Path(__file__).resolve().parents[1] / ".env"
 _LEGACY_FOLDER = "YouTube Audio"  # the media folder's name before version 15
+_OLD_HOME = "Audio Stems"  # the data folder's name before version 32, when the app was renamed Einspila
+
+
+def data_home(home: Path | None = None) -> Path:
+    """`~/Einspila` (songs, database, logs, models), or `~/Audio Stems` while the launcher has not renamed it yet."""
+    home = home or Path.home()
+    old, new = home / _OLD_HOME, home / "Einspila"
+    return old if old.is_dir() and not new.exists() else new
 
 
 def default_storage_root(home: Path | None = None) -> Path:
-    """`~/Audio Stems/Music`, or the pre-version-15 folder while the launcher has not moved it yet."""
-    base = (home or Path.home()) / "Audio Stems"
+    """`~/Einspila/Music`, or the pre-version-15 folder while the launcher has not moved it yet."""
+    base = data_home(home)
     legacy, music = base / _LEGACY_FOLDER, base / "Music"
     return legacy if legacy.is_dir() and not music.exists() else music
 
 
 def move_legacy_storage(*, home: Path | None = None, environ: dict[str, str] | None = None,
                         dotenv_path: Path | None = None) -> bool:
-    """Rename `~/Audio Stems/YouTube Audio` to `Music` unless a storage root is configured or `Music` exists.
-    Storage keys are relative to the folder, so the database stays valid. A folder in use (a file open in
-    another program) keeps its old name and is used from there; the next start tries again."""
+    """Rename `~/Audio Stems` to `~/Einspila` unless a setting names a path in it or `~/Einspila` has files, then
+    `YouTube Audio` in it to `Music` unless a storage root is configured or `Music` exists. Storage keys are
+    relative to the folder, so the database stays valid. A folder in use (a file open in another program) keeps
+    its old name and is used from there; the next start tries again."""
     configured = {**_read_dotenv(dotenv_path or _DOTENV), **(os.environ if environ is None else environ)}
-    base = (home or Path.home()) / "Audio Stems"
+    home = home or Path.home()
+    old, new = home / _OLD_HOME, home / "Einspila"
+    names_old = any(key.startswith(_PREFIX) and _OLD_HOME in value for key, value in configured.items())
+    renamed = old.is_dir() and not names_old and not (new.is_dir() and any(new.iterdir())) and _rename(old, new)
+    base = data_home(home)
     legacy, music = base / _LEGACY_FOLDER, base / "Music"
     if _PREFIX + "STORAGE_ROOT" in configured or not legacy.is_dir() or music.exists():
-        return False
+        return renamed
+    return _rename(legacy, music) or renamed
+
+
+def _rename(old: Path, new: Path) -> bool:
     try:
-        os.replace(legacy, music)
+        if new.is_dir():
+            new.rmdir()  # empty: made by hand or by an earlier try
+        os.replace(old, new)
     except OSError as exc:
-        print(f"Could not rename {legacy} to {music} ({exc}); using the old folder.", flush=True)
+        print(f"Could not rename {old} to {new} ({exc}); using the old folder.", flush=True)
         return False
-    print(f"Moved your songs and tracks to {music}.", flush=True)
+    print(f"Moved your songs and tracks to {new}.", flush=True)
     return True
 
 
@@ -128,7 +147,7 @@ class Settings:
 
         storage_root = Path(value("STORAGE_ROOT", str(default_storage_root()))).expanduser()
         temp_root = Path(value("TEMP_ROOT", str(storage_root / "_demucs_temp"))).expanduser()
-        default_database = "sqlite:///" + (Path.home() / "Audio Stems" / "audio_stems.db").as_posix()
+        default_database = "sqlite:///" + (data_home() / "audio_stems.db").as_posix()
 
         log_level = value("LOG_LEVEL", "INFO").upper()
         if log_level not in {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}:
@@ -143,7 +162,7 @@ class Settings:
             raise ValueError("AUDIO_STEMS_RETRY_DELAYS cannot contain negative values")
 
 
-        log_file = Path(value("LOG_FILE", str(Path.home() / "Audio Stems" / "logs" / "app.jsonl"))).expanduser()
+        log_file = Path(value("LOG_FILE", str(data_home() / "logs" / "app.jsonl"))).expanduser()
         database_url = value("DATABASE_URL", default_database)
         if not database_url.startswith(("sqlite:///", "postgresql://", "postgresql+")):
             raise ValueError("AUDIO_STEMS_DATABASE_URL must use sqlite or PostgreSQL")
@@ -159,7 +178,7 @@ class Settings:
             database_url=database_url,
             log_level=log_level,
             log_file=log_file,
-            # Next to the logs folder by default (~/Audio Stems/analytics.db): a test that moves the log moves it too.
+            # Next to the logs folder by default (~/Einspila/analytics.db): a test that moves the log moves it too.
             analytics_file=Path(value("ANALYTICS_FILE", str(log_file.parent.parent / "analytics.db"))).expanduser(),
             log_max_bytes=_positive_int("AUDIO_STEMS_LOG_MAX_BYTES", value("LOG_MAX_BYTES", str(10 * 1024 * 1024))),
             log_backup_count=_positive_int("AUDIO_STEMS_LOG_BACKUP_COUNT", value("LOG_BACKUP_COUNT", "5"), allow_zero=True),
