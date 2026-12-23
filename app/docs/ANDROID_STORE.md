@@ -70,11 +70,11 @@ The title is «Einspila» in every language. The short description has at most 8
 
 ### English
 
-**Short:** Split a song into vocals, drums, bass and the rest, and practise along
+**Short:** A practice tool for musicians: polish your part in songs you love. Free, no ads
 
 **Full:**
 
-A practice tool for musicians. Einspila separates a song into four tracks — vocals, drums, bass and everything else — right on your phone, then plays them in sync, so you can turn down the part you want to play yourself.
+A free practice tool for musicians, with no ads. Take a song you love, mute your instrument and polish your part with the rest of the band — slower, in a loop, with a metronome. Einspila splits the song into four tracks — vocals, drums, bass and everything else — right on your phone.
 
 • Opens your own audio and video files, from the file picker or through Share in another app.
 • Separates on the phone, with no server and no account: your music never leaves it. The model (84 MB) is downloaded once.
@@ -91,11 +91,11 @@ Separation takes time on a phone: on a budget phone about five minutes per minut
 
 ### Albanian (sq)
 
-**Short:** Ndaje këngën në vokal, bateri, bas dhe të tjerat, dhe ushtrohu me të
+**Short:** Për muzikantë: lustro pjesën tënde në këngët që do. Falas, pa reklama
 
 **Full:**
 
-Një mjet ushtrimi për muzikantët. Einspila e ndan një këngë në katër pista — vokalin, baterinë, basin dhe gjithçka tjetër — drejtpërdrejt në telefonin tënd, pastaj i luan njëkohësisht, që të ulësh pjesën që do ta luash vetë.
+Një mjet ushtrimi falas për muzikantët, pa reklama. Merr një këngë që të pëlqen, hiq zërin e instrumentit tënd dhe lustro pjesën tënde me pjesën tjetër të grupit — më ngadalë, në përsëritje, me metronom. Einspila e ndan këngën në katër pista — vokalin, baterinë, basin dhe gjithçka tjetër — drejtpërdrejt në telefonin tënd.
 
 • Hap skedarët e tu audio dhe video, nga zgjedhësi i skedarëve ose përmes Ndaj nga një aplikacion tjetër.
 • E ndan në telefon, pa server dhe pa llogari: muzika jote nuk largohet prej tij. Modeli (84 MB) shkarkohet një herë.
@@ -112,11 +112,11 @@ Ndarja në telefon kërkon kohë: në një telefon të lirë rreth pesë minuta 
 
 ### Arabic (ar)
 
-**Short:** افصل الأغنية إلى غناء وطبول وباص والباقي، وتدرّب معها
+**Short:** أداة تدريب للموسيقيين: أتقن جزءك في الأغاني التي تحبها. مجانية وبلا إعلانات
 
 **Full:**
 
-أداة تدريب للموسيقيين. يفصل Einspila الأغنية إلى أربعة مسارات — الغناء والطبول والباص وكل ما تبقى — على هاتفك مباشرة، ثم يشغّلها معًا بتزامن، لتخفض صوت الجزء الذي تريد أن تعزفه بنفسك.
+أداة تدريب مجانية للموسيقيين، بلا إعلانات. اختر أغنية تحبها، واكتم آلتك، وأتقن جزءك مع بقية الفرقة — أبطأ، وفي حلقة، ومع مترونوم. يفصل Einspila الأغنية إلى أربعة مسارات — الغناء والطبول والباص وكل ما تبقى — على هاتفك مباشرة.
 
 • يفتح ملفات الصوت والفيديو الخاصة بك، من منتقي الملفات أو عبر «مشاركة» من تطبيق آخر.
 • يفصل على الهاتف، بلا خادم ولا حساب: موسيقاك لا تغادره. يُنزَّل النموذج (84 ميغابايت) مرة واحدة.
@@ -133,11 +133,11 @@ Ndarja në telefon kërkon kohë: në një telefon të lirë rreth pesë minuta 
 
 ### Belarusian (be)
 
-**Short:** Раздзяліце песню на вакал, барабаны, бас і астатняе і займайцеся з ёй
+**Short:** Для музыкантаў: адточвайце сваю партыю ў любімых песнях. Бясплатна, без рэкламы
 
 **Full:**
 
-Інструмент для заняткаў музыкантаў. Einspila раздзяляе песню на чатыры дарожкі — вакал, барабаны, бас і ўсё астатняе — прама на тэлефоне, а потым прайгравае іх сінхронна, каб вы прыцішылі партыю, якую хочаце сыграць самі.
+Бясплатны інструмент для заняткаў музыкай, без рэкламы. Вазьміце любімую песню, выключыце свой інструмент і адточвайце сваю партыю разам з астатнім гуртом — павольней, у цыкле, з метраномам. Einspila дзеліць песню на чатыры дарожкі — вакал, барабаны, бас і ўсё астатняе — проста на вашым тэлефоне.
 
 • Адкрывае вашы ўласныя аўдыя- і відэафайлы — з выбару файлаў або праз «Абагуліць» у іншай праграме.
 • Раздзяляе на тэлефоне, без сервера і без уліковага запісу: ваша музыка не пакідае яго. Мадэль (84 МБ) спампоўваецца адзін раз.
@@ -154,11 +154,11 @@ Ndarja në telefon kërkon kohë: në një telefon të lirë rreth pesë minuta 
 
 ### Bosnian (bs)
 
-**Short:** Razdvojite pjesmu na vokal, bubnjeve, bas i ostalo i vježbajte uz nju
+**Short:** Za muzičare: izbrusite dionicu u omiljenim pjesmama. Besplatno, bez reklama
 
 **Full:**
 
-Alat za vježbanje za muzičare. Einspila razdvaja pjesmu na četiri trake — vokal, bubnjeve, bas i sve ostalo — direktno na vašem telefonu, a zatim ih pušta sinhronizovano, da utišate dionicu koju želite svirati sami.
+Besplatan alat za vježbanje za muzičare, bez reklama. Uzmite pjesmu koju volite, utišajte svoj instrument i brusite svoju dionicu s ostatkom benda — sporije, u petlji, uz metronom. Einspila dijeli pjesmu na četiri trake — vokal, bubnjeve, bas i sve ostalo — direktno na vašem telefonu.
 
 • Otvara vaše vlastite audio i video datoteke, iz izbornika datoteka ili preko opcije Dijeli u drugoj aplikaciji.
 • Razdvaja na telefonu, bez servera i bez računa: vaša muzika ga ne napušta. Model (84 MB) se preuzima jednom.
@@ -175,11 +175,11 @@ Razdvajanje na telefonu traje: na jeftinijem telefonu oko pet minuta po minuti m
 
 ### Bulgarian (bg)
 
-**Short:** Разделете песента на вокал, барабани, бас и останалото и свирете с нея
+**Short:** За музиканти: шлифовайте партията си в любими песни. Безплатно, без реклами
 
 **Full:**
 
-Инструмент за упражнения за музиканти. Einspila разделя песента на четири писти — вокал, барабани, бас и всичко останало — направо на телефона ви, след което ги пуска синхронно, за да намалите партията, която искате да изсвирите сами.
+Безплатен инструмент за упражнения за музиканти, без реклами. Вземете любима песен, заглушете своя инструмент и шлифовайте партията си с останалата част от групата — по-бавно, в цикъл, с метроном. Einspila разделя песента на четири писти — вокал, барабани, бас и всичко останало — направо на телефона ви.
 
 • Отваря ваши собствени аудио и видео файлове — от избора на файлове или чрез „Споделяне“ от друго приложение.
 • Разделя на телефона, без сървър и без профил: музиката ви не го напуска. Моделът (84 MB) се изтегля веднъж.
@@ -196,11 +196,11 @@ Razdvajanje na telefonu traje: na jeftinijem telefonu oko pet minuta po minuti m
 
 ### Catalan (ca)
 
-**Short:** Separa una cançó en veu, bateria, baix i la resta, i practica-hi
+**Short:** Per a músics: perfecciona la teva part en cançons. Gratis, sense anuncis
 
 **Full:**
 
-Una eina de pràctica per a músics. Einspila separa una cançó en quatre pistes —veu, bateria, baix i tota la resta— directament al teu telèfon, i després les reprodueix sincronitzades, perquè puguis abaixar la part que vols tocar tu.
+Una eina de pràctica gratuïta per a músics, sense anuncis. Tria una cançó que t'agradi, silencia el teu instrument i perfecciona la teva part amb la resta de la banda — més a poc a poc, en bucle, amb metrònom. Einspila separa la cançó en quatre pistes — veu, bateria, baix i tota la resta — directament al teu telèfon.
 
 • Obre els teus propis fitxers d'àudio i de vídeo, des del selector de fitxers o amb Comparteix des d'una altra aplicació.
 • Separa al telèfon, sense servidor ni compte: la teva música no en surt mai. El model (84 MB) es baixa una sola vegada.
@@ -217,11 +217,11 @@ Separar triga una estona en un telèfon: en un telèfon econòmic, uns cinc minu
 
 ### Chinese, Simplified (zh)
 
-**Short:** 把歌曲分离成人声、鼓、贝斯和其余部分，跟着练习
+**Short:** 音乐人的练习工具：在喜爱的歌曲中打磨你的声部。免费，无广告
 
 **Full:**
 
-一款为音乐人打造的练习工具。Einspila 直接在你的手机上把一首歌分离成四条音轨——人声、鼓、贝斯和其余所有声音——然后同步播放，让你调低想要自己演奏的那一部分。
+一款免费、无广告的音乐人练习工具。选一首你喜爱的歌，静音你的乐器，和乐队其他成员一起打磨你的声部——放慢、循环、配合节拍器。Einspila 直接在你的手机上把歌曲分离成四个音轨——人声、鼓、贝斯和其余所有声音。
 
 • 打开你自己的音频和视频文件：从文件选择器，或从其他应用“分享”过来。
 • 在手机上分离，无需服务器，无需账号：你的音乐不会离开手机。模型（84 MB）只需下载一次。
@@ -238,11 +238,11 @@ Separar triga una estona en un telèfon: en un telèfon econòmic, uns cinc minu
 
 ### Croatian (hr)
 
-**Short:** Razdvojite pjesmu na vokal, bubnjeve, bas i ostalo te vježbajte uz nju
+**Short:** Za glazbenike: izbrusite dionicu u omiljenim pjesmama. Besplatno, bez reklama
 
 **Full:**
 
-Alat za vježbanje za glazbenike. Einspila razdvaja pjesmu na četiri trake — vokal, bubnjeve, bas i sve ostalo — izravno na vašem telefonu, a zatim ih reproducira usklađeno, da možete utišati dionicu koju želite svirati sami.
+Besplatan alat za vježbanje za glazbenike, bez reklama. Uzmite pjesmu koju volite, utišajte svoj instrument i brusite svoju dionicu s ostatkom benda — sporije, u petlji, uz metronom. Einspila dijeli pjesmu na četiri trake — vokal, bubnjeve, bas i sve ostalo — izravno na vašem telefonu.
 
 • Otvara vaše vlastite audio i video datoteke, iz odabira datoteka ili putem Dijeli iz druge aplikacije.
 • Razdvaja na telefonu, bez poslužitelja i bez računa: vaša glazba ga ne napušta. Model (84 MB) preuzima se jednom.
@@ -259,11 +259,11 @@ Razdvajanje na telefonu traje: na pristupačnom telefonu oko pet minuta po minut
 
 ### Czech (cs)
 
-**Short:** Rozdělte skladbu na zpěv, bicí, basu a zbytek a cvičte s ní
+**Short:** Pro muzikanty: vypilujte svůj part v oblíbených písních. Zdarma, bez reklam
 
 **Full:**
 
-Nástroj na cvičení pro muzikanty. Einspila rozdělí skladbu na čtyři stopy — zpěv, bicí, basu a všechno ostatní — přímo ve vašem telefonu a pak je přehraje synchronně, takže můžete ztlumit part, který chcete hrát sami.
+Bezplatný nástroj na cvičení pro muzikanty, bez reklam. Vezměte oblíbenou píseň, ztlumte svůj nástroj a vypilujte svůj part se zbytkem kapely — pomaleji, ve smyčce, s metronomem. Einspila rozdělí píseň na čtyři stopy — zpěv, bicí, basu a všechno ostatní — přímo ve vašem telefonu.
 
 • Otevírá vaše vlastní zvukové a video soubory, z výběru souborů nebo přes Sdílet z jiné aplikace.
 • Rozděluje v telefonu, bez serveru a bez účtu: vaše hudba ho neopustí. Model (84 MB) se stáhne jednou.
@@ -280,11 +280,11 @@ Rozdělení v telefonu chvíli trvá: na levném telefonu asi pět minut na minu
 
 ### Danish (da)
 
-**Short:** Del en sang op i vokal, trommer, bas og resten, og øv dig til den
+**Short:** Øveværktøj til musikere: øv din stemme i yndlingssange. Gratis, ingen reklamer
 
 **Full:**
 
-Et øveværktøj til musikere. Einspila deler en sang op i fire spor — vokal, trommer, bas og alt det andet — direkte på din telefon og afspiller dem derefter synkront, så du kan skrue ned for den stemme, du selv vil spille.
+Et gratis øveværktøj til musikere, uden reklamer. Tag en sang, du elsker, slå dit instrument fra, og finpuds din stemme sammen med resten af bandet — langsommere, i loop, med metronom. Einspila deler sangen op i fire spor — vokal, trommer, bas og alt det andet — direkte på din telefon.
 
 • Åbner dine egne lyd- og videofiler, fra filvælgeren eller via Del i en anden app.
 • Deler op på telefonen, uden server og uden konto: din musik forlader den aldrig. Modellen (84 MB) hentes én gang.
@@ -301,11 +301,11 @@ Opdelingen tager tid på en telefon: på en billig telefon cirka fem minutter pr
 
 ### Dutch (nl)
 
-**Short:** Splits een nummer in zang, drums, bas en de rest, en oefen ermee
+**Short:** Voor muzikanten: schaaf je partij bij in favoriete nummers. Gratis, geen reclame
 
 **Full:**
 
-Een oefentool voor muzikanten. Einspila splitst een nummer in vier sporen — zang, drums, bas en al de rest — rechtstreeks op je telefoon, en speelt ze daarna synchroon af, zodat je de partij die je zelf wilt spelen zachter zet.
+Een gratis oefentool voor muzikanten, zonder reclame. Neem een nummer dat je mooi vindt, zet je instrument uit en schaaf je partij bij met de rest van de band — langzamer, in een loop, met een metronoom. Einspila splitst het nummer in vier sporen — zang, drums, bas en al de rest — rechtstreeks op je telefoon.
 
 • Opent je eigen audio- en videobestanden, via de bestandskiezer of via Delen vanuit een andere app.
 • Splitst op de telefoon, zonder server en zonder account: je muziek verlaat hem nooit. Het model (84 MB) wordt één keer gedownload.
@@ -322,11 +322,11 @@ Splitsen kost tijd op een telefoon: op een budgettoestel ongeveer vijf minuten p
 
 ### Galician (gl)
 
-**Short:** Separa unha canción en voz, batería, baixo e o resto, e practica con ela
+**Short:** Para músicos: perfecciona a túa parte nas túas cancións. De balde, sen anuncios
 
 **Full:**
 
-Unha ferramenta de práctica para músicos. Einspila separa unha canción en catro pistas —voz, batería, baixo e todo o demais— directamente no teu teléfono e despois reprodúceas sincronizadas, para que baixes a parte que queres tocar ti.
+Unha ferramenta de práctica de balde para músicos, sen anuncios. Escolle unha canción que che guste, silencia o teu instrumento e perfecciona a túa parte co resto da banda — máis amodo, en bucle, con metrónomo. Einspila separa a canción en catro pistas — voz, batería, baixo e todo o demais — directamente no teu teléfono.
 
 • Abre os teus propios ficheiros de audio e vídeo, desde o selector de ficheiros ou con Compartir noutra aplicación.
 • Separa no teléfono, sen servidor e sen conta: a túa música nunca sae del. O modelo (84 MB) descárgase unha soa vez.
@@ -343,11 +343,11 @@ Separar leva tempo nun teléfono: nun teléfono económico, uns cinco minutos po
 
 ### German (de)
 
-**Short:** Zerlege Songs in Gesang, Schlagzeug, Bass und den Rest und übe dazu
+**Short:** Für Musiker: feile an deinem Part in Lieblingssongs. Kostenlos, ohne Werbung
 
 **Full:**
 
-Ein Übungswerkzeug für Musiker. Einspila zerlegt einen Song direkt auf deinem Handy in vier Spuren — Gesang, Schlagzeug, Bass und alles andere — und spielt sie dann synchron ab, damit du die Stimme leiser drehen kannst, die du selbst spielen willst.
+Ein kostenloses Übungstool für Musiker, ohne Werbung. Nimm einen Song, den du liebst, schalte dein Instrument stumm und feile mit dem Rest der Band an deinem Part — langsamer, im Loop, mit Metronom. Einspila zerlegt den Song in vier Spuren — Gesang, Schlagzeug, Bass und alles Übrige — direkt auf deinem Telefon.
 
 • Öffnet deine eigenen Audio- und Videodateien, aus der Dateiauswahl oder über „Teilen“ in einer anderen App.
 • Trennt auf dem Handy, ohne Server und ohne Konto: Deine Musik verlässt es nie. Das Modell (84 MB) wird einmal geladen.
@@ -364,11 +364,11 @@ Die Trennung braucht auf dem Handy Zeit: auf einem günstigen Handy etwa fünf M
 
 ### Greek (el)
 
-**Short:** Χωρίστε ένα τραγούδι σε φωνή, ντραμς, μπάσο και τα υπόλοιπα και εξασκηθείτε
+**Short:** Εξασκήστε το μέρος σας σε αγαπημένα τραγούδια. Δωρεάν, χωρίς διαφημίσεις
 
 **Full:**
 
-Ένα εργαλείο εξάσκησης για μουσικούς. Το Einspila χωρίζει ένα τραγούδι σε τέσσερα κανάλια — φωνή, ντραμς, μπάσο και όλα τα υπόλοιπα — απευθείας στο τηλέφωνό σας και μετά τα παίζει συγχρονισμένα, ώστε να χαμηλώσετε το μέρος που θέλετε να παίξετε εσείς.
+Ένα δωρεάν εργαλείο εξάσκησης για μουσικούς, χωρίς διαφημίσεις. Πάρτε ένα τραγούδι που αγαπάτε, σιγάστε το όργανό σας και τελειοποιήστε το μέρος σας με την υπόλοιπη μπάντα — πιο αργά, σε λούπα, με μετρονόμο. Το Einspila χωρίζει το τραγούδι σε τέσσερα κανάλια — φωνή, ντραμς, μπάσο και όλα τα υπόλοιπα — απευθείας στο τηλέφωνό σας.
 
 • Ανοίγει τα δικά σας αρχεία ήχου και βίντεο, από την επιλογή αρχείων ή μέσω «Κοινοποίηση» από άλλη εφαρμογή.
 • Κάνει τον διαχωρισμό στο τηλέφωνο, χωρίς διακομιστή και χωρίς λογαριασμό: η μουσική σας δεν φεύγει ποτέ από αυτό. Το μοντέλο (84 MB) κατεβαίνει μία φορά.
@@ -385,11 +385,11 @@ Die Trennung braucht auf dem Handy Zeit: auf einem günstigen Handy etwa fünf M
 
 ### Hebrew (he)
 
-**Short:** הפרידו שיר לשירה, תופים, בס וכל השאר, והתאמנו איתו
+**Short:** כלי תרגול למוזיקאים: שפרו את התפקיד שלכם בשירים שאתם אוהבים. חינם, בלי פרסומות
 
 **Full:**
 
-כלי תרגול למוזיקאים. Einspila מפריד שיר לארבעה ערוצים — שירה, תופים, בס וכל השאר — ישירות בטלפון שלכם, ואז מנגן אותם בסנכרון, כדי שתנמיכו את התפקיד שאתם רוצים לנגן בעצמכם.
+כלי תרגול חינמי למוזיקאים, בלי פרסומות. בחרו שיר שאתם אוהבים, השתיקו את הכלי שלכם ושפרו את התפקיד שלכם עם שאר הלהקה — לאט יותר, בלולאה, עם מטרונום. Einspila מפריד את השיר לארבעה ערוצים — שירה, תופים, בס וכל השאר — ישירות בטלפון שלכם.
 
 • פותח את קובצי האודיו והווידאו שלכם, מבוחר הקבצים או דרך „שיתוף” מאפליקציה אחרת.
 • ההפרדה נעשית בטלפון, בלי שרת ובלי חשבון: המוזיקה שלכם לא יוצאת ממנו. המודל (84 MB) יורד פעם אחת.
@@ -406,11 +406,11 @@ Die Trennung braucht auf dem Handy Zeit: auf einem günstigen Handy etwa fünf M
 
 ### Hindi (hi)
 
-**Short:** गाने को वोकल, ड्रम, बास और बाकी में अलग करें और साथ में अभ्यास करें
+**Short:** संगीतकारों के लिए: पसंदीदा गानों में अपना हिस्सा निखारें। मुफ़्त, बिना विज्ञापन
 
 **Full:**
 
-संगीतकारों के लिए अभ्यास का टूल। Einspila किसी गाने को सीधे आपके फ़ोन पर चार ट्रैक में अलग करता है — वोकल, ड्रम, बास और बाकी सब — और फिर उन्हें एक साथ बजाता है, ताकि आप वह हिस्सा धीमा कर सकें जिसे आप खुद बजाना चाहते हैं।
+संगीतकारों के लिए एक मुफ़्त अभ्यास टूल, बिना विज्ञापन। अपना पसंदीदा गाना लें, अपना वाद्य म्यूट करें और बाकी बैंड के साथ अपना हिस्सा निखारें — धीमा, लूप में, मेट्रोनोम के साथ। Einspila गाने को सीधे आपके फ़ोन पर चार ट्रैक में अलग करता है — वोकल, ड्रम, बास और बाकी सब।
 
 • आपकी अपनी ऑडियो और वीडियो फ़ाइलें खोलता है, फ़ाइल चुनने वाले से या किसी दूसरे ऐप से «शेयर» करके।
 • फ़ोन पर ही अलग करता है, बिना सर्वर और बिना खाते के: आपका संगीत फ़ोन से बाहर नहीं जाता। मॉडल (84 MB) एक बार डाउनलोड होता है।
@@ -427,11 +427,11 @@ Die Trennung braucht auf dem Handy Zeit: auf einem günstigen Handy etwa fünf M
 
 ### Lithuanian (lt)
 
-**Short:** Išskaidykite dainą į vokalą, būgnus, bosą ir kita ir grokite kartu
+**Short:** Muzikantams: tobulinkite savo partiją mėgstamose dainose. Nemokama, be reklamų
 
 **Full:**
 
-Pratybų įrankis muzikantams. Einspila išskaido dainą į keturis takelius — vokalą, būgnus, bosinę gitarą ir visa kita — tiesiai jūsų telefone, o tada groja juos sinchroniškai, kad galėtumėte patylinti partiją, kurią norite groti patys.
+Nemokamas pratybų įrankis muzikantams, be reklamų. Paimkite mėgstamą dainą, nutildykite savo instrumentą ir tobulinkite savo partiją su likusia grupe — lėčiau, kartojant, su metronomu. Einspila išskaido dainą į keturis takelius — vokalą, būgnus, bosą ir visa kita — tiesiai jūsų telefone.
 
 • Atidaro jūsų pačių garso ir vaizdo failus — iš failų pasirinkimo arba per „Bendrinti“ kitoje programėlėje.
 • Išskaido telefone, be serverio ir be paskyros: jūsų muzika jo nepalieka. Modelis (84 MB) atsisiunčiamas vieną kartą.
@@ -448,11 +448,11 @@ Išskaidymas telefone užtrunka: pigiame telefone apie penkias minutes vienai mu
 
 ### Macedonian (mk)
 
-**Short:** Разделете ја песната на вокал, тапани, бас и останатото и вежбајте со неа
+**Short:** За музичари: усовршете ја деоницата во омилени песни. Бесплатно, без реклами
 
 **Full:**
 
-Алатка за вежбање за музичари. Einspila ја разделува песната на четири траки — вокал, тапани, бас и сè останато — директно на вашиот телефон, а потоа ги пушта синхронизирано, за да ја стишите делницата што сакате да ја свирите сами.
+Бесплатна алатка за вежбање за музичари, без реклами. Земете песна што ја сакате, исклучете го вашиот инструмент и усовршувајте ја вашата деоница со остатокот од бендот — побавно, во јамка, со метроном. Einspila ја дели песната на четири траки — вокал, тапани, бас и сè останато — директно на вашиот телефон.
 
 • Ги отвора вашите сопствени аудио и видео датотеки, од изборот на датотеки или преку „Сподели“ од друга апликација.
 • Разделува на телефонот, без сервер и без сметка: вашата музика не го напушта. Моделот (84 MB) се презема еднаш.
@@ -469,11 +469,11 @@ Išskaidymas telefone užtrunka: pigiame telefone apie penkias minutes vienai mu
 
 ### Norwegian (nb)
 
-**Short:** Del en sang i vokal, trommer, bass og resten, og øv sammen med den
+**Short:** For musikere: finpuss stemmen din i sanger du elsker. Gratis, uten reklame
 
 **Full:**
 
-Et øveverktøy for musikere. Einspila deler en sang i fire spor — vokal, trommer, bass og alt det andre — rett på telefonen din, og spiller dem så av synkront, slik at du kan skru ned stemmen du vil spille selv.
+Et gratis øveverktøy for musikere, uten reklame. Ta en sang du elsker, slå av instrumentet ditt og finpuss stemmen din sammen med resten av bandet — saktere, i loop, med metronom. Einspila deler sangen i fire spor — vokal, trommer, bass og alt det andre — rett på telefonen din.
 
 • Åpner dine egne lyd- og videofiler, fra filvelgeren eller via Del i en annen app.
 • Deler på telefonen, uten server og uten konto: musikken din forlater den aldri. Modellen (84 MB) lastes ned én gang.
@@ -490,11 +490,11 @@ Delingen tar tid på en telefon: på en rimelig telefon omtrent fem minutter per
 
 ### Russian (ru)
 
-**Short:** Разделите песню на вокал, барабаны, бас и остальное и занимайтесь с ней
+**Short:** Для музыкантов: оттачивайте свою партию в любимых песнях. Бесплатно, без рекламы
 
 **Full:**
 
-Инструмент для занятий музыкантов. Einspila разделяет песню на четыре дорожки — вокал, барабаны, бас и всё остальное — прямо на телефоне, а затем проигрывает их синхронно, чтобы вы убрали партию, которую хотите сыграть сами.
+Бесплатный инструмент для занятий музыкой, без рекламы. Возьмите любимую песню, выключите свой инструмент и оттачивайте свою партию вместе с остальной группой — медленнее, по кругу, с метрономом. Einspila делит песню на четыре дорожки — вокал, барабаны, бас и всё остальное — прямо на вашем телефоне.
 
 • Открывает ваши собственные аудио- и видеофайлы — из выбора файлов или через «Поделиться» в другом приложении.
 • Разделяет на телефоне, без сервера и без аккаунта: ваша музыка не покидает его. Модель (84 МБ) скачивается один раз.
@@ -511,11 +511,11 @@ Delingen tar tid på en telefon: på en rimelig telefon omtrent fem minutter per
 
 ### Serbian (sr)
 
-**Short:** Раздвојите песму на вокал, бубњеве, бас и остало и вежбајте уз њу
+**Short:** За музичаре: усавршите своју деоницу у омиљеним песмама. Бесплатно, без реклама
 
 **Full:**
 
-Алат за вежбање за музичаре. Einspila раздваја песму на четири траке — вокал, бубњеве, бас и све остало — директно на вашем телефону, а затим их пушта синхронизовано, да утишате деоницу коју желите да свирате сами.
+Бесплатан алат за вежбање за музичаре, без реклама. Узмите песму коју волите, утишајте свој инструмент и усавршавајте своју деоницу са остатком бенда — спорије, у петљи, уз метроном. Einspila дели песму на четири траке — вокал, бубњеве, бас и све остало — директно на вашем телефону.
 
 • Отвара ваше сопствене аудио и видео датотеке, из избора датотека или преко „Дели“ из друге апликације.
 • Раздваја на телефону, без сервера и без налога: ваша музика га не напушта. Модел (84 MB) се преузима једном.
@@ -532,11 +532,11 @@ Delingen tar tid på en telefon: på en rimelig telefon omtrent fem minutter per
 
 ### Slovak (sk)
 
-**Short:** Rozdeľte skladbu na spev, bicie, basu a zvyšok a cvičte s ňou
+**Short:** Pre muzikantov: vybrúste svoj part v obľúbených piesňach. Zadarmo, bez reklám
 
 **Full:**
 
-Nástroj na cvičenie pre hudobníkov. Einspila rozdelí skladbu na štyri stopy — spev, bicie, basu a všetko ostatné — priamo vo vašom telefóne a potom ich prehrá synchrónne, aby ste mohli stlmiť part, ktorý chcete hrať sami.
+Bezplatný nástroj na cvičenie pre muzikantov, bez reklám. Vezmite obľúbenú pieseň, stlmte svoj nástroj a vybrúste svoj part so zvyškom kapely — pomalšie, v slučke, s metronómom. Einspila rozdelí pieseň na štyri stopy — spev, bicie, basu a všetko ostatné — priamo vo vašom telefóne.
 
 • Otvára vaše vlastné zvukové a video súbory, z výberu súborov alebo cez Zdieľať z inej aplikácie.
 • Rozdeľuje v telefóne, bez servera a bez účtu: vaša hudba ho neopustí. Model (84 MB) sa stiahne raz.
@@ -553,11 +553,11 @@ Rozdelenie v telefóne chvíľu trvá: na lacnom telefóne asi päť minút na m
 
 ### Slovenian (sl)
 
-**Short:** Razdelite skladbo na vokal, bobne, bas in ostalo ter vadite z njo
+**Short:** Za glasbenike: izpilite part v najljubših skladbah. Brezplačno, brez oglasov
 
 **Full:**
 
-Orodje za vadbo za glasbenike. Einspila razdeli skladbo na štiri sledi — vokal, bobne, bas in vse ostalo — kar na vašem telefonu, nato pa jih predvaja usklajeno, da lahko utišate dionico, ki jo želite igrati sami.
+Brezplačno orodje za vadbo za glasbenike, brez oglasov. Vzemite skladbo, ki jo imate radi, utišajte svoj inštrument in izpilite svoj part z ostalim bendom — počasneje, v zanki, z metronomom. Einspila razdeli skladbo na štiri sledi — vokal, bobne, bas in vse ostalo — kar na vašem telefonu.
 
 • Odpre vaše lastne zvočne in video datoteke, iz izbirnika datotek ali prek Deli iz druge aplikacije.
 • Razdeli na telefonu, brez strežnika in brez računa: vaša glasba ga ne zapusti. Model (84 MB) se prenese enkrat.
@@ -574,11 +574,11 @@ Razdeljevanje na telefonu traja: na cenejšem telefonu približno pet minut za m
 
 ### Spanish (es)
 
-**Short:** Separa una canción en voz, batería, bajo y el resto, y practica con ella
+**Short:** Para músicos: perfecciona tu parte en canciones que amas. Gratis, sin anuncios
 
 **Full:**
 
-Una herramienta de práctica para músicos. Einspila separa una canción en cuatro pistas —voz, batería, bajo y todo lo demás— directamente en tu teléfono, y luego las reproduce sincronizadas para que bajes la parte que quieres tocar tú.
+Una herramienta de práctica gratuita para músicos, sin anuncios. Elige una canción que te encante, silencia tu instrumento y perfecciona tu parte con el resto de la banda — más despacio, en bucle, con metrónomo. Einspila separa la canción en cuatro pistas — voz, batería, bajo y todo lo demás — directamente en tu teléfono.
 
 • Abre tus propios archivos de audio y vídeo, desde el selector de archivos o con Compartir desde otra app.
 • Separa en el teléfono, sin servidor y sin cuenta: tu música nunca sale de él. El modelo (84 MB) se descarga una sola vez.
@@ -595,11 +595,11 @@ Separar lleva tiempo en un teléfono: en un teléfono económico, unos cinco min
 
 ### Ukrainian (uk)
 
-**Short:** Розділіть пісню на вокал, барабани, бас і решту та займайтеся з нею
+**Short:** Для музикантів: відточуйте партію в улюблених піснях. Безкоштовно, без реклами
 
 **Full:**
 
-Інструмент для занять музикантів. Einspila розділяє пісню на чотири доріжки — вокал, барабани, бас і все інше — просто на телефоні, а потім відтворює їх синхронно, щоб ви приглушили партію, яку хочете зіграти самі.
+Безкоштовний інструмент для занять музикою, без реклами. Візьміть улюблену пісню, вимкніть свій інструмент і відточуйте свою партію разом з рештою гурту — повільніше, по колу, з метрономом. Einspila ділить пісню на чотири доріжки — вокал, барабани, бас і все інше — просто на вашому телефоні.
 
 • Відкриває ваші власні аудіо- та відеофайли — з вибору файлів або через «Поділитися» в іншому застосунку.
 • Розділяє на телефоні, без сервера й без облікового запису: ваша музика не залишає його. Модель (84 МБ) завантажується один раз.

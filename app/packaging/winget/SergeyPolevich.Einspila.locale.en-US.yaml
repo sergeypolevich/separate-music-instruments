@@ -10,10 +10,11 @@ PackageName: Einspila
 PackageUrl: https://github.com/sergeypolevich/separate-music-instruments
 License: MIT
 LicenseUrl: https://github.com/sergeypolevich/separate-music-instruments/blob/main/LICENSE
-ShortDescription: Split a song into vocals, drums, bass and the rest, and practise along.
+ShortDescription: A practice tool for musicians: polish your part in songs you love. Free, no ads.
 Description: |-
-  A practice tool for musicians. Einspila separates your own songs into tracks on your computer, with no server and
-  no account, then plays them in sync with volume, solo and mute for each, a loop, speed without changing the pitch,
+  A free practice tool for musicians, with no ads: take a song you love, mute your instrument and polish your part
+  with the rest of the band. Einspila splits the song into tracks on your computer, with no server and no account,
+  then plays them in sync with volume, solo and mute for each, a loop, speed without changing the pitch,
   a metronome on the song's beats, chords, song sections and Practice to record yourself over the song.
   The first start installs Python and the separation libraries for the current user (2-3 GB, a few minutes).
 Moniker: einspila

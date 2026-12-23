@@ -86,15 +86,15 @@ at most 170, the description at most 4000.
 
 ### English (U.S.)
 
-**Subtitle:** Split songs, play along
+**Subtitle:** Practice your part in any song
 
 **Keywords:** stems,vocal remover,karaoke,drums,bass,practice,metronome,chords,tuner,backing track,band,rehearsal
 
-**Promotional text:** Separate a song into vocals, drums, bass and the rest on your iPhone, then mute your part and play along. No account, no server, no ads.
+**Promotional text:** A practice tool for musicians: mute your instrument in a song you love and play your part with the band, slower or in a loop, with a metronome. Free, no ads, no account.
 
 **Description:**
 
-A practice tool for musicians. Einspila separates a song into four tracks — vocals, drums, bass and everything else — right on your phone, then plays them in sync, so you can turn down the part you want to play yourself.
+A free practice tool for musicians, with no ads. Take a song you love, mute your instrument and polish your part with the rest of the band — slower, in a loop, with a metronome. Einspila splits the song into four tracks — vocals, drums, bass and everything else — right on your phone.
 
 • Opens your own audio and video files, from the file picker or through Share in another app.
 • Separates on the phone, with no server and no account: your music never leaves it. The model (84 MB) is downloaded once.
@@ -111,15 +111,15 @@ Separation takes time on a phone or tablet. Needs iOS 16 or later.
 
 ### Arabic
 
-**Subtitle:** افصل الأغاني وتمرّن معها
+**Subtitle:** تمرّن على جزءك في أي أغنية
 
 **Keywords:** ستيمز,إزالة الصوت,كاريوكي,طبول,باس,تمرين,مترونوم,أكوردات,موالف,فرقة,بروفة
 
-**Promotional text:** افصل الأغنية إلى غناء وطبول وباس وبقية الآلات على iPhone، ثم اكتم جزءك واعزف معها. بلا حساب ولا خادم ولا إعلانات.
+**Promotional text:** أداة تدريب للموسيقيين: اكتم آلتك في أغنية تحبها واعزف جزءك مع الفرقة، أبطأ أو في حلقة، مع مترونوم. مجانية، بلا إعلانات ولا حساب.
 
 **Description:**
 
-أداة تدريب للموسيقيين. يفصل Einspila الأغنية إلى أربعة مسارات — الغناء والطبول والباص وكل ما تبقى — على هاتفك مباشرة، ثم يشغّلها معًا بتزامن، لتخفض صوت الجزء الذي تريد أن تعزفه بنفسك.
+أداة تدريب مجانية للموسيقيين، بلا إعلانات. اختر أغنية تحبها، واكتم آلتك، وأتقن جزءك مع بقية الفرقة — أبطأ، وفي حلقة، ومع مترونوم. يفصل Einspila الأغنية إلى أربعة مسارات — الغناء والطبول والباص وكل ما تبقى — على هاتفك مباشرة.
 
 • يفتح ملفات الصوت والفيديو الخاصة بك، من منتقي الملفات أو عبر «مشاركة» من تطبيق آخر.
 • يفصل على الهاتف، بلا خادم ولا حساب: موسيقاك لا تغادره. يُنزَّل النموذج (84 ميغابايت) مرة واحدة.
@@ -136,15 +136,15 @@ Separation takes time on a phone or tablet. Needs iOS 16 or later.
 
 ### Catalan
 
-**Subtitle:** Separa cançons i toca-hi
+**Subtitle:** Practica la teva part
 
 **Keywords:** stems,separar veu,karaoke,bateria,baix,practicar,metrònom,acords,afinador,grup,assaig
 
-**Promotional text:** Separa una cançó en veu, bateria, baix i la resta al teu iPhone, silencia la teva part i toca-hi a sobre. Sense compte, sense servidor, sense anuncis.
+**Promotional text:** Per a músics: silencia el teu instrument en una cançó que t'agradi i toca la teva part amb la banda, més lent o en bucle, amb metrònom. Gratis, sense anuncis.
 
 **Description:**
 
-Una eina de pràctica per a músics. Einspila separa una cançó en quatre pistes —veu, bateria, baix i tota la resta— directament al teu telèfon, i després les reprodueix sincronitzades, perquè puguis abaixar la part que vols tocar tu.
+Una eina de pràctica gratuïta per a músics, sense anuncis. Tria una cançó que t'agradi, silencia el teu instrument i perfecciona la teva part amb la resta de la banda — més a poc a poc, en bucle, amb metrònom. Einspila separa la cançó en quatre pistes — veu, bateria, baix i tota la resta — directament al teu telèfon.
 
 • Obre els teus propis fitxers d'àudio i de vídeo, des del selector de fitxers o amb Comparteix des d'una altra aplicació.
 • Separa al telèfon, sense servidor ni compte: la teva música no en surt mai. El model (84 MB) es baixa una sola vegada.
@@ -161,15 +161,15 @@ La separació triga una estona en un telèfon o una tauleta. Cal iOS 16 o poster
 
 ### Chinese (Simplified)
 
-**Subtitle:** 分离歌曲音轨，跟着练习
+**Subtitle:** 在任何歌曲中练习你的声部
 
 **Keywords:** 分轨,人声分离,伴奏,卡拉OK,鼓,贝斯,练习,节拍器,和弦,调音器,乐队,排练
 
-**Promotional text:** 在 iPhone 上把歌曲分离成人声、鼓、贝斯和其他部分，静音你的声部，跟着歌曲演奏。无需账户，没有服务器，没有广告。
+**Promotional text:** 音乐人的练习工具：在喜爱的歌曲里静音你的乐器，跟乐队一起演奏你的声部，可放慢、循环，配合节拍器。免费，无广告，无需账户。
 
 **Description:**
 
-一款为音乐人打造的练习工具。Einspila 直接在你的手机上把一首歌分离成四条音轨——人声、鼓、贝斯和其余所有声音——然后同步播放，让你调低想要自己演奏的那一部分。
+一款免费、无广告的音乐人练习工具。选一首你喜爱的歌，静音你的乐器，和乐队其他成员一起打磨你的声部——放慢、循环、配合节拍器。Einspila 直接在你的手机上把歌曲分离成四个音轨——人声、鼓、贝斯和其余所有声音。
 
 • 打开你自己的音频和视频文件：从文件选择器，或从其他应用“分享”过来。
 • 在手机上分离，无需服务器，无需账号：你的音乐不会离开手机。模型（84 MB）只需下载一次。
@@ -186,15 +186,15 @@ La separació triga una estona en un telèfon o una tauleta. Cal iOS 16 o poster
 
 ### Croatian
 
-**Subtitle:** Razdvoji pjesmu, sviraj uz nju
+**Subtitle:** Vježbajte dionicu u pjesmi
 
 **Keywords:** stemovi,uklanjanje vokala,karaoke,bubnjevi,bas,vježba,metronom,akordi,ugađač,bend,proba
 
-**Promotional text:** Razdvoji pjesmu na vokal, bubnjeve, bas i ostalo na iPhoneu, utišaj svoju dionicu i sviraj uz nju. Bez računa, bez poslužitelja, bez oglasa.
+**Promotional text:** Alat za vježbu za glazbenike: utišajte svoj instrument u omiljenoj pjesmi i svirajte svoju dionicu s bendom, sporije ili u petlji, uz metronom. Besplatno, bez reklama.
 
 **Description:**
 
-Alat za vježbanje za glazbenike. Einspila razdvaja pjesmu na četiri trake — vokal, bubnjeve, bas i sve ostalo — izravno na vašem telefonu, a zatim ih reproducira usklađeno, da možete utišati dionicu koju želite svirati sami.
+Besplatan alat za vježbanje za glazbenike, bez reklama. Uzmite pjesmu koju volite, utišajte svoj instrument i brusite svoju dionicu s ostatkom benda — sporije, u petlji, uz metronom. Einspila dijeli pjesmu na četiri trake — vokal, bubnjeve, bas i sve ostalo — izravno na vašem telefonu.
 
 • Otvara vaše vlastite audio i video datoteke, iz odabira datoteka ili putem Dijeli iz druge aplikacije.
 • Razdvaja na telefonu, bez poslužitelja i bez računa: vaša glazba ga ne napušta. Model (84 MB) preuzima se jednom.
@@ -211,15 +211,15 @@ Razdvajanje na telefonu ili tabletu traje neko vrijeme. Potreban je iOS 16 ili n
 
 ### Czech
 
-**Subtitle:** Rozděl skladbu a hraj s ní
+**Subtitle:** Cvičte svůj part v písni
 
 **Keywords:** stopy,odstranění vokálů,karaoke,bicí,baskytara,cvičení,metronom,akordy,ladička,kapela,zkouška
 
-**Promotional text:** Rozděl skladbu na zpěv, bicí, basu a zbytek přímo v iPhonu, ztlum svůj part a hraj s ní. Bez účtu, bez serveru, bez reklam.
+**Promotional text:** Nástroj na cvičení pro muzikanty: ztlumte svůj nástroj v oblíbené písni a hrajte svůj part s kapelou, pomaleji nebo ve smyčce, s metronomem. Zdarma, bez reklam a účtu.
 
 **Description:**
 
-Nástroj na cvičení pro muzikanty. Einspila rozdělí skladbu na čtyři stopy — zpěv, bicí, basu a všechno ostatní — přímo ve vašem telefonu a pak je přehraje synchronně, takže můžete ztlumit part, který chcete hrát sami.
+Bezplatný nástroj na cvičení pro muzikanty, bez reklam. Vezměte oblíbenou píseň, ztlumte svůj nástroj a vypilujte svůj part se zbytkem kapely — pomaleji, ve smyčce, s metronomem. Einspila rozdělí píseň na čtyři stopy — zpěv, bicí, basu a všechno ostatní — přímo ve vašem telefonu.
 
 • Otevírá vaše vlastní zvukové a video soubory, z výběru souborů nebo přes Sdílet z jiné aplikace.
 • Rozděluje v telefonu, bez serveru a bez účtu: vaše hudba ho neopustí. Model (84 MB) se stáhne jednou.
@@ -236,15 +236,15 @@ Dělení v telefonu nebo tabletu chvíli trvá. Vyžaduje iOS 16 nebo novější
 
 ### Danish
 
-**Subtitle:** Del sange op og spil med
+**Subtitle:** Øv din stemme i enhver sang
 
 **Keywords:** stems,fjern vokal,karaoke,trommer,bas,øvning,metronom,akkorder,stemmeapparat,band,prøve
 
-**Promotional text:** Del en sang op i vokal, trommer, bas og resten på din iPhone, sluk for din egen stemme og spil med. Ingen konto, ingen server, ingen reklamer.
+**Promotional text:** Et øveværktøj til musikere: slå dit instrument fra i en sang, du elsker, og spil din stemme med bandet, langsommere eller i loop, med metronom. Gratis, ingen reklamer.
 
 **Description:**
 
-Et øveværktøj til musikere. Einspila deler en sang op i fire spor — vokal, trommer, bas og alt det andet — direkte på din telefon og afspiller dem derefter synkront, så du kan skrue ned for den stemme, du selv vil spille.
+Et gratis øveværktøj til musikere, uden reklamer. Tag en sang, du elsker, slå dit instrument fra, og finpuds din stemme sammen med resten af bandet — langsommere, i loop, med metronom. Einspila deler sangen op i fire spor — vokal, trommer, bas og alt det andet — direkte på din telefon.
 
 • Åbner dine egne lyd- og videofiler, fra filvælgeren eller via Del i en anden app.
 • Deler op på telefonen, uden server og uden konto: din musik forlader den aldrig. Modellen (84 MB) hentes én gang.
@@ -261,15 +261,15 @@ Opdelingen tager tid på en telefon eller tablet. Kræver iOS 16 eller nyere.
 
 ### Dutch
 
-**Subtitle:** Splits nummers, speel mee
+**Subtitle:** Oefen je partij in elk nummer
 
 **Keywords:** stems,zang verwijderen,karaoke,drums,bas,oefenen,metronoom,akkoorden,stemapparaat,band,repetitie
 
-**Promotional text:** Splits een nummer op je iPhone in zang, drums, bas en de rest, zet je eigen partij uit en speel mee. Geen account, geen server, geen advertenties.
+**Promotional text:** Oefentool voor muzikanten: zet je instrument uit in een nummer dat je mooi vindt en speel je partij met de band, langzamer of in een loop. Gratis, geen reclame.
 
 **Description:**
 
-Een oefentool voor muzikanten. Einspila splitst een nummer in vier sporen — zang, drums, bas en al de rest — rechtstreeks op je telefoon, en speelt ze daarna synchroon af, zodat je de partij die je zelf wilt spelen zachter zet.
+Een gratis oefentool voor muzikanten, zonder reclame. Neem een nummer dat je mooi vindt, zet je instrument uit en schaaf je partij bij met de rest van de band — langzamer, in een loop, met een metronoom. Einspila splitst het nummer in vier sporen — zang, drums, bas en al de rest — rechtstreeks op je telefoon.
 
 • Opent je eigen audio- en videobestanden, via de bestandskiezer of via Delen vanuit een andere app.
 • Splitst op de telefoon, zonder server en zonder account: je muziek verlaat hem nooit. Het model (84 MB) wordt één keer gedownload.
@@ -286,15 +286,15 @@ Splitsen kost tijd op een telefoon of tablet. Vereist iOS 16 of later.
 
 ### German
 
-**Subtitle:** Songs zerlegen, mitspielen
+**Subtitle:** Übe deinen Part in jedem Song
 
 **Keywords:** Stems,Gesang entfernen,Karaoke,Schlagzeug,Bass,üben,Metronom,Akkorde,Stimmgerät,Band,Probe
 
-**Promotional text:** Zerlege einen Song auf dem iPhone in Gesang, Schlagzeug, Bass und den Rest, schalte deine Stimme stumm und spiel mit. Kein Konto, kein Server, keine Werbung.
+**Promotional text:** Übungstool für Musiker: Schalte dein Instrument im Lieblingssong stumm und spiel deinen Part mit der Band, langsamer oder im Loop, mit Metronom. Gratis, ohne Werbung.
 
 **Description:**
 
-Ein Übungswerkzeug für Musiker. Einspila zerlegt einen Song direkt auf deinem Handy in vier Spuren — Gesang, Schlagzeug, Bass und alles andere — und spielt sie dann synchron ab, damit du die Stimme leiser drehen kannst, die du selbst spielen willst.
+Ein kostenloses Übungstool für Musiker, ohne Werbung. Nimm einen Song, den du liebst, schalte dein Instrument stumm und feile mit dem Rest der Band an deinem Part — langsamer, im Loop, mit Metronom. Einspila zerlegt den Song in vier Spuren — Gesang, Schlagzeug, Bass und alles Übrige — direkt auf deinem Telefon.
 
 • Öffnet deine eigenen Audio- und Videodateien, aus der Dateiauswahl oder über „Teilen“ in einer anderen App.
 • Trennt auf dem Handy, ohne Server und ohne Konto: Deine Musik verlässt es nie. Das Modell (84 MB) wird einmal geladen.
@@ -311,15 +311,15 @@ Die Trennung braucht auf einem Telefon oder Tablet Zeit. Erfordert iOS 16 oder n
 
 ### Greek
 
-**Subtitle:** Χώρισε τραγούδια, παίξε μαζί
+**Subtitle:** Εξασκηθείτε σε κάθε τραγούδι
 
 **Keywords:** stems,αφαίρεση φωνής,καραόκε,ντραμς,μπάσο,εξάσκηση,μετρονόμος,συγχορδίες,κουρδιστήρι,μπάντα,πρόβα
 
-**Promotional text:** Χώρισε ένα τραγούδι σε φωνή, ντραμς, μπάσο και τα υπόλοιπα στο iPhone, σίγασε το μέρος σου και παίξε μαζί. Χωρίς λογαριασμό, διακομιστή ή διαφημίσεις.
+**Promotional text:** Για μουσικούς: σιγάστε το όργανό σας σε ένα αγαπημένο τραγούδι και παίξτε το μέρος σας με τη μπάντα, πιο αργά ή σε λούπα, με μετρονόμο. Δωρεάν, χωρίς διαφημίσεις.
 
 **Description:**
 
-Ένα εργαλείο εξάσκησης για μουσικούς. Το Einspila χωρίζει ένα τραγούδι σε τέσσερα κανάλια — φωνή, ντραμς, μπάσο και όλα τα υπόλοιπα — απευθείας στο τηλέφωνό σας και μετά τα παίζει συγχρονισμένα, ώστε να χαμηλώσετε το μέρος που θέλετε να παίξετε εσείς.
+Ένα δωρεάν εργαλείο εξάσκησης για μουσικούς, χωρίς διαφημίσεις. Πάρτε ένα τραγούδι που αγαπάτε, σιγάστε το όργανό σας και τελειοποιήστε το μέρος σας με την υπόλοιπη μπάντα — πιο αργά, σε λούπα, με μετρονόμο. Το Einspila χωρίζει το τραγούδι σε τέσσερα κανάλια — φωνή, ντραμς, μπάσο και όλα τα υπόλοιπα — απευθείας στο τηλέφωνό σας.
 
 • Ανοίγει τα δικά σας αρχεία ήχου και βίντεο, από την επιλογή αρχείων ή μέσω «Κοινοποίηση» από άλλη εφαρμογή.
 • Κάνει τον διαχωρισμό στο τηλέφωνο, χωρίς διακομιστή και χωρίς λογαριασμό: η μουσική σας δεν φεύγει ποτέ από αυτό. Το μοντέλο (84 MB) κατεβαίνει μία φορά.
@@ -336,15 +336,15 @@ Die Trennung braucht auf einem Telefon oder Tablet Zeit. Erfordert iOS 16 oder n
 
 ### Hebrew
 
-**Subtitle:** פרקו שירים ונגנו איתם
+**Subtitle:** תרגלו את התפקיד שלכם בכל שיר
 
 **Keywords:** סטמים,הסרת שירה,קריוקי,תופים,בס,תרגול,מטרונום,אקורדים,טיונר,להקה,חזרה
 
-**Promotional text:** פרקו שיר לשירה, תופים, בס וכל השאר ב-iPhone, השתיקו את החלק שלכם ונגנו איתו. בלי חשבון, בלי שרת, בלי פרסומות.
+**Promotional text:** כלי תרגול למוזיקאים: השתיקו את הכלי שלכם בשיר שאתם אוהבים ונגנו את התפקיד שלכם עם הלהקה, לאט יותר או בלולאה, עם מטרונום. חינם, בלי פרסומות ובלי חשבון.
 
 **Description:**
 
-כלי תרגול למוזיקאים. Einspila מפריד שיר לארבעה ערוצים — שירה, תופים, בס וכל השאר — ישירות בטלפון שלכם, ואז מנגן אותם בסנכרון, כדי שתנמיכו את התפקיד שאתם רוצים לנגן בעצמכם.
+כלי תרגול חינמי למוזיקאים, בלי פרסומות. בחרו שיר שאתם אוהבים, השתיקו את הכלי שלכם ושפרו את התפקיד שלכם עם שאר הלהקה — לאט יותר, בלולאה, עם מטרונום. Einspila מפריד את השיר לארבעה ערוצים — שירה, תופים, בס וכל השאר — ישירות בטלפון שלכם.
 
 • פותח את קובצי האודיו והווידאו שלכם, מבוחר הקבצים או דרך „שיתוף” מאפליקציה אחרת.
 • ההפרדה נעשית בטלפון, בלי שרת ובלי חשבון: המוזיקה שלכם לא יוצאת ממנו. המודל (84 MB) יורד פעם אחת.
@@ -361,15 +361,15 @@ Die Trennung braucht auf einem Telefon oder Tablet Zeit. Erfordert iOS 16 oder n
 
 ### Hindi
 
-**Subtitle:** गाने अलग करें, साथ बजाएँ
+**Subtitle:** हर गाने में अपना हिस्सा सीखें
 
 **Keywords:** स्टेम्स,वोकल रिमूवर,कराओके,ड्रम,बेस,अभ्यास,मेट्रोनोम,कॉर्ड,ट्यूनर,बैंड,रिहर्सल
 
-**Promotional text:** अपने iPhone पर गाने को वोकल, ड्रम, बेस और बाकी हिस्सों में अलग करें, अपना हिस्सा म्यूट करें और साथ बजाएँ। न अकाउंट, न सर्वर, न विज्ञापन।
+**Promotional text:** संगीतकारों के लिए अभ्यास टूल: पसंदीदा गाने में अपना वाद्य म्यूट करें और बैंड के साथ अपना हिस्सा बजाएँ, धीमा या लूप में, मेट्रोनोम के साथ। मुफ़्त, बिना विज्ञापन।
 
 **Description:**
 
-संगीतकारों के लिए अभ्यास का टूल। Einspila किसी गाने को सीधे आपके फ़ोन पर चार ट्रैक में अलग करता है — वोकल, ड्रम, बास और बाकी सब — और फिर उन्हें एक साथ बजाता है, ताकि आप वह हिस्सा धीमा कर सकें जिसे आप खुद बजाना चाहते हैं।
+संगीतकारों के लिए एक मुफ़्त अभ्यास टूल, बिना विज्ञापन। अपना पसंदीदा गाना लें, अपना वाद्य म्यूट करें और बाकी बैंड के साथ अपना हिस्सा निखारें — धीमा, लूप में, मेट्रोनोम के साथ। Einspila गाने को सीधे आपके फ़ोन पर चार ट्रैक में अलग करता है — वोकल, ड्रम, बास और बाकी सब।
 
 • आपकी अपनी ऑडियो और वीडियो फ़ाइलें खोलता है, फ़ाइल चुनने वाले से या किसी दूसरे ऐप से «शेयर» करके।
 • फ़ोन पर ही अलग करता है, बिना सर्वर और बिना खाते के: आपका संगीत फ़ोन से बाहर नहीं जाता। मॉडल (84 MB) एक बार डाउनलोड होता है।
@@ -386,15 +386,15 @@ Die Trennung braucht auf einem Telefon oder Tablet Zeit. Erfordert iOS 16 oder n
 
 ### Norwegian
 
-**Subtitle:** Del opp sanger og spill med
+**Subtitle:** Øv på stemmen din i en sang
 
 **Keywords:** stems,fjern vokal,karaoke,trommer,bass,øving,metronom,akkorder,stemmeapparat,band,øvelse
 
-**Promotional text:** Del en sang i vokal, trommer, bass og resten på iPhonen, demp din egen stemme og spill med. Ingen konto, ingen server, ingen reklame.
+**Promotional text:** Et øveverktøy for musikere: slå av instrumentet ditt i en sang du elsker og spill stemmen din med bandet, saktere eller i loop, med metronom. Gratis, uten reklame.
 
 **Description:**
 
-Et øveverktøy for musikere. Einspila deler en sang i fire spor — vokal, trommer, bass og alt det andre — rett på telefonen din, og spiller dem så av synkront, slik at du kan skru ned stemmen du vil spille selv.
+Et gratis øveverktøy for musikere, uten reklame. Ta en sang du elsker, slå av instrumentet ditt og finpuss stemmen din sammen med resten av bandet — saktere, i loop, med metronom. Einspila deler sangen i fire spor — vokal, trommer, bass og alt det andre — rett på telefonen din.
 
 • Åpner dine egne lyd- og videofiler, fra filvelgeren eller via Del i en annen app.
 • Deler på telefonen, uten server og uten konto: musikken din forlater den aldri. Modellen (84 MB) lastes ned én gang.
@@ -411,15 +411,15 @@ Delingen tar tid på en telefon eller et nettbrett. Krever iOS 16 eller nyere.
 
 ### Russian
 
-**Subtitle:** Разделяйте песни и играйте
+**Subtitle:** Ваша партия в любой песне
 
 **Keywords:** стемы,убрать вокал,минусовка,караоке,барабаны,бас,практика,метроном,аккорды,тюнер,группа,репетиция
 
-**Promotional text:** Разделите песню на вокал, барабаны, бас и остальное прямо на iPhone, уберите свою партию и играйте вместе с записью. Без аккаунта, сервера и рекламы.
+**Promotional text:** Инструмент для занятий музыкой: выключите свой инструмент в любимой песне и играйте свою партию с группой — медленнее, по кругу, с метрономом. Бесплатно, без рекламы.
 
 **Description:**
 
-Инструмент для занятий музыкантов. Einspila разделяет песню на четыре дорожки — вокал, барабаны, бас и всё остальное — прямо на телефоне, а затем проигрывает их синхронно, чтобы вы убрали партию, которую хотите сыграть сами.
+Бесплатный инструмент для занятий музыкой, без рекламы. Возьмите любимую песню, выключите свой инструмент и оттачивайте свою партию вместе с остальной группой — медленнее, по кругу, с метрономом. Einspila делит песню на четыре дорожки — вокал, барабаны, бас и всё остальное — прямо на вашем телефоне.
 
 • Открывает ваши собственные аудио- и видеофайлы — из выбора файлов или через «Поделиться» в другом приложении.
 • Разделяет на телефоне, без сервера и без аккаунта: ваша музыка не покидает его. Модель (84 МБ) скачивается один раз.
@@ -436,15 +436,15 @@ Delingen tar tid på en telefon eller et nettbrett. Krever iOS 16 eller nyere.
 
 ### Slovak
 
-**Subtitle:** Rozdeľ skladbu a hraj s ňou
+**Subtitle:** Cvičte svoj part v piesni
 
 **Keywords:** stopy,odstránenie vokálov,karaoke,bicie,basa,cvičenie,metronóm,akordy,ladička,kapela,skúška
 
-**Promotional text:** Rozdeľ skladbu na spev, bicie, basu a zvyšok priamo v iPhone, stlm svoj part a hraj s ňou. Bez účtu, bez servera, bez reklám.
+**Promotional text:** Nástroj na cvičenie pre muzikantov: stlmte svoj nástroj v obľúbenej piesni a hrajte svoj part s kapelou, pomalšie alebo v slučke, s metronómom. Zadarmo, bez reklám.
 
 **Description:**
 
-Nástroj na cvičenie pre hudobníkov. Einspila rozdelí skladbu na štyri stopy — spev, bicie, basu a všetko ostatné — priamo vo vašom telefóne a potom ich prehrá synchrónne, aby ste mohli stlmiť part, ktorý chcete hrať sami.
+Bezplatný nástroj na cvičenie pre muzikantov, bez reklám. Vezmite obľúbenú pieseň, stlmte svoj nástroj a vybrúste svoj part so zvyškom kapely — pomalšie, v slučke, s metronómom. Einspila rozdelí pieseň na štyri stopy — spev, bicie, basu a všetko ostatné — priamo vo vašom telefóne.
 
 • Otvára vaše vlastné zvukové a video súbory, z výberu súborov alebo cez Zdieľať z inej aplikácie.
 • Rozdeľuje v telefóne, bez servera a bez účtu: vaša hudba ho neopustí. Model (84 MB) sa stiahne raz.
@@ -461,15 +461,15 @@ Delenie v telefóne alebo tablete chvíľu trvá. Vyžaduje iOS 16 alebo novší
 
 ### Slovenian
 
-**Subtitle:** Razdeli pesem in igraj zraven
+**Subtitle:** Vadite svoj part v skladbi
 
 **Keywords:** stemi,odstranitev vokala,karaoke,bobni,bas,vadba,metronom,akordi,uglaševalec,skupina,vaja
 
-**Promotional text:** Razdeli pesem na vokal, bobne, bas in ostalo kar na iPhonu, utišaj svoj part in igraj zraven. Brez računa, brez strežnika, brez oglasov.
+**Promotional text:** Orodje za vadbo za glasbenike: utišajte svoj inštrument v najljubši skladbi in igrajte svoj part z bendom, počasneje ali v zanki, z metronomom. Brezplačno, brez oglasov.
 
 **Description:**
 
-Orodje za vadbo za glasbenike. Einspila razdeli skladbo na štiri sledi — vokal, bobne, bas in vse ostalo — kar na vašem telefonu, nato pa jih predvaja usklajeno, da lahko utišate dionico, ki jo želite igrati sami.
+Brezplačno orodje za vadbo za glasbenike, brez oglasov. Vzemite skladbo, ki jo imate radi, utišajte svoj inštrument in izpilite svoj part z ostalim bendom — počasneje, v zanki, z metronomom. Einspila razdeli skladbo na štiri sledi — vokal, bobne, bas in vse ostalo — kar na vašem telefonu.
 
 • Odpre vaše lastne zvočne in video datoteke, iz izbirnika datotek ali prek Deli iz druge aplikacije.
 • Razdeli na telefonu, brez strežnika in brez računa: vaša glasba ga ne zapusti. Model (84 MB) se prenese enkrat.
@@ -486,15 +486,15 @@ Razdeljevanje na telefonu ali tablici traja nekaj časa. Potreben je iOS 16 ali 
 
 ### Spanish (Spain), also Spanish (Mexico)
 
-**Subtitle:** Separa canciones y toca
+**Subtitle:** Practica tu parte en canciones
 
 **Keywords:** stems,quitar voz,karaoke,batería,bajo,practicar,metrónomo,acordes,afinador,banda,ensayo
 
-**Promotional text:** Separa una canción en voz, batería, bajo y el resto en tu iPhone, silencia tu parte y toca encima. Sin cuenta, sin servidor, sin anuncios.
+**Promotional text:** Para músicos: silencia tu instrumento en una canción que te encanta y toca tu parte con la banda, más lento o en bucle, con metrónomo. Gratis, sin anuncios.
 
 **Description:**
 
-Una herramienta de práctica para músicos. Einspila separa una canción en cuatro pistas —voz, batería, bajo y todo lo demás— directamente en tu teléfono, y luego las reproduce sincronizadas para que bajes la parte que quieres tocar tú.
+Una herramienta de práctica gratuita para músicos, sin anuncios. Elige una canción que te encante, silencia tu instrumento y perfecciona tu parte con el resto de la banda — más despacio, en bucle, con metrónomo. Einspila separa la canción en cuatro pistas — voz, batería, bajo y todo lo demás — directamente en tu teléfono.
 
 • Abre tus propios archivos de audio y vídeo, desde el selector de archivos o con Compartir desde otra app.
 • Separa en el teléfono, sin servidor y sin cuenta: tu música nunca sale de él. El modelo (84 MB) se descarga una sola vez.
@@ -511,15 +511,15 @@ La separación lleva tiempo en un teléfono o una tableta. Requiere iOS 16 o pos
 
 ### Ukrainian
 
-**Subtitle:** Розділяйте пісні та грайте
+**Subtitle:** Ваша партія в будь-якій пісні
 
 **Keywords:** стеми,прибрати вокал,мінусовка,караоке,барабани,бас,практика,метроном,акорди,тюнер,гурт,репетиція
 
-**Promotional text:** Розділіть пісню на вокал, барабани, бас і решту просто на iPhone, приберіть свою партію та грайте разом із записом. Без акаунта, сервера й реклами.
+**Promotional text:** Інструмент для занять музикою: вимкніть свій інструмент в улюбленій пісні й грайте свою партію з гуртом — повільніше, по колу, з метрономом. Безкоштовно, без реклами.
 
 **Description:**
 
-Інструмент для занять музикантів. Einspila розділяє пісню на чотири доріжки — вокал, барабани, бас і все інше — просто на телефоні, а потім відтворює їх синхронно, щоб ви приглушили партію, яку хочете зіграти самі.
+Безкоштовний інструмент для занять музикою, без реклами. Візьміть улюблену пісню, вимкніть свій інструмент і відточуйте свою партію разом з рештою гурту — повільніше, по колу, з метрономом. Einspila ділить пісню на чотири доріжки — вокал, барабани, бас і все інше — просто на вашому телефоні.
 
 • Відкриває ваші власні аудіо- та відеофайли — з вибору файлів або через «Поділитися» в іншому застосунку.
 • Розділяє на телефоні, без сервера й без облікового запису: ваша музика не залишає його. Модель (84 МБ) завантажується один раз.

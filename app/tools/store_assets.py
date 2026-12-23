@@ -181,7 +181,7 @@ def _graphics(browser, out: Path) -> None:
       padding:0 72px;box-sizing:border-box;background:#101418;color:#fff;font:600 64px system-ui,sans-serif">
       <img src="data:image/png;base64,{_base64(ROOT / 'icons' / 'icon.png')}" style="width:240px;height:240px;border-radius:48px">
       <div>Einspila<div style="font:400 30px system-ui,sans-serif;color:#b8c4d0;margin-top:16px">
-      Split a song into vocals, drums, bass and the rest — and play along</div></div></body>""")
+      A practice tool for musicians: polish your part in the songs you love. Free, no ads.</div></div></body>""")
     page.screenshot(path=out / "android" / "feature-graphic.png")
     page.close()
     assert Image.open(out / "android" / "feature-graphic.png").size == (1024, 500)

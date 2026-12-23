@@ -2,9 +2,10 @@
 
 [English](README.md) · [Русский](README.ru.md) · **Deutsch**
 
-Ein Übungswerkzeug für Musiker: zerlegt eine Aufnahme in Gesang, Schlagzeug, Bass, Gitarre, Klavier und den
-Rest, damit Sie zu den synchron laufenden Spuren spielen können — lokal auf Ihrem eigenen Computer. Öffnen Sie
-Ihre eigene Audiodatei oder ziehen Sie sie ins Fenster; einen Song können Sie auch auf YouTube finden.
+Ein kostenloses Übungswerkzeug für Musiker, ohne Werbung: Nehmen Sie einen Song, den Sie lieben, schalten Sie
+Ihr Instrument stumm und feilen Sie mit dem Rest der Band an Ihrem Part — langsamer, im Loop, mit Metronom und
+Einzähler. Einspila zerlegt den Song direkt auf Ihrem Computer in Spuren. Öffnen Sie Ihre eigene Audiodatei
+oder ziehen Sie sie ins Fenster; einen Song können Sie auch auf YouTube finden.
 
 ## Was es kann
 

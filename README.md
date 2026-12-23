@@ -2,9 +2,10 @@
 
 **English** · [Русский](README.ru.md) · [Deutsch](README.de.md)
 
-A practice tool for musicians: split a recording into vocals, drums, bass, guitar, piano and other, and play
-along with the tracks in sync — locally, on your own computer. Open your own audio file or drag it onto the
-window; you can also find a song on YouTube.
+A free practice tool for musicians, with no ads: take a song you love, mute your instrument and polish your
+part with the rest of the band — slower, in a loop, with a metronome and a count-in. Einspila splits the song
+into tracks right on your computer. Open your own audio file or drag it onto the window; you can also find a
+song on YouTube.
 
 ## What it does
 
