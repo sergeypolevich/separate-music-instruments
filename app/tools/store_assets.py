@@ -150,6 +150,8 @@ def _shoot(browser, url: str, out: Path) -> None:
         apple = device != "android"
         page = browser.new_page(viewport={"width": viewport[0], "height": viewport[1]}, device_scale_factor=scale,
                                 locale="en-US", color_scheme="dark", has_touch=True, is_mobile=device != "ipad")
+        # As the store builds of the phone apps: no YouTube, so no song search on the page
+        page.route("**/api/v1/health", lambda route: route.fulfill(json={"status": "ok", "process": 0, "search": False}))
         page.goto(url)
         page.wait_for_selector(".project-tab")
         page.wait_for_timeout(1000)
@@ -165,7 +167,7 @@ def _shoot(browser, url: str, out: Path) -> None:
         page.wait_for_timeout(500)
         page.screenshot(path=folder / "3-settings.png")
         page.close()
-        for picture in folder.glob("*.png"):
+        for picture in folder.glob("[0-9]-*.png"):  # not the Play graphics beside them
             size = Image.open(picture).size
             assert size == (viewport[0] * scale, viewport[1] * scale), (picture, size, apple)
 
