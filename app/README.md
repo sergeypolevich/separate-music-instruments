@@ -1,4 +1,4 @@
-# Audio Stems — developer guide
+# Einspila — developer guide
 
 The user guide is the `README.md` in the repository root (also in Russian and German). This file is for
 development: how the launchers work, manual setup, the API and worker, tests, backup, maintenance and updates.
@@ -39,13 +39,13 @@ supported.
 
 ## Project layout
 
-The release archives (`Audio-Stems-Windows.zip`, `Audio-Stems-macOS.zip`, attached to every GitHub Release by
+The release archives (`Einspila-Windows.zip`, `Einspila-macOS.zip`, attached to every GitHub Release by
 `.github/workflows/release.yml`) hold one launcher each — `Start Windows.bat` or `Start MacOS.command` (with the
 app icon set by the macOS runner) — the user guides, the licenses and `app/`. The repository itself contains both
 launchers, the user guides `README.md` (English), `README.ru.md` and `README.de.md`, the agent
 instructions (`AGENTS.md`, `CLAUDE.md`, `.claude/`) and the `app` folder with
 everything else: code, web UI, tests, docs, requirements and the `.venv`. Your
-songs, stems, database and logs are kept separately in `~/Audio Stems`.
+songs, stems, database and logs are kept separately in `~/Einspila`.
 
 All commands below are run in PowerShell from the `app` folder:
 
@@ -80,7 +80,7 @@ fails, the application is not started and the pip error is shown.
 
 Runtime defaults are validated by `app/audio_stems/config.py`. Copy `.env.example` to `.env`
 to override them; process environment variables take precedence over `.env`.
-Logs are written as rotating JSON Lines under `~/Audio Stems/logs/` and also
+Logs are written as rotating JSON Lines under `~/Einspila/logs/` and also
 shown in readable form in the console. Do not put real credentials in
 `.env.example` or commit the local `.env` file.
 
@@ -162,9 +162,9 @@ use the default paths from `app/audio_stems/config.py`; if `.env` overrides them
 and `$mediaPath` to those configured locations instead.
 
 ```powershell
-$backupPath = Join-Path $HOME ("Audio Stems Backups\" + (Get-Date -Format "yyyyMMdd-HHmmss"))
-$dbPath = Join-Path $HOME "Audio Stems\audio_stems.db"
-$mediaPath = Join-Path $HOME "Audio Stems\Music"
+$backupPath = Join-Path $HOME ("Einspila Backups\" + (Get-Date -Format "yyyyMMdd-HHmmss"))
+$dbPath = Join-Path $HOME "Einspila\audio_stems.db"
+$mediaPath = Join-Path $HOME "Einspila\Music"
 New-Item -ItemType Directory -Path $backupPath -Force | Out-Null
 Copy-Item -LiteralPath $dbPath -Destination $backupPath
 Copy-Item -LiteralPath $mediaPath -Destination $backupPath -Recurse
@@ -188,7 +188,7 @@ if you customized it.
 
 - Keep enough free disk space for the source audio, the FLAC stems (about
   20 MB per minute), model weights (BS-RoFormer SW about 700 MB in
-  `~/Audio Stems/models`), and temporary float output (about 120 MB per minute
+  `~/Einspila/models`), and temporary float output (about 120 MB per minute
   while a song is separated). A job that does not fit fails with the space it needs. Check the configured storage and temp roots in
   `.env` before moving or cleaning data.
 - Use the project UI to delete completed projects. If the API reports pending
@@ -210,7 +210,7 @@ click) and lists those newer than `app/VERSION` (tags `vNN` or `vNN.N`, compared
 asks for confirmation; running work is not waited for:
 
 - a ZIP copy downloads the release's archive from GitHub (`api.github.com/.../zipball/<tag>`, redirected to
-  `codeload.github.com`; any other host is refused; at most 200 MB), unpacks it into `~/Audio Stems/update/<tag>/`
+  `codeload.github.com`; any other host is refused; at most 200 MB), unpacks it into `~/Einspila/update/<tag>/`
   (paths that would leave it are refused; the archive must hold the app and its `app/VERSION` must match the tag)
   and writes `ready` last. On the next start the launcher (`audio_stems.desktop`) copies it over the app before
   the services start — `app/.venv`, `app/.env` and `.git` are never replaced — and removes the folder. Unchanged
@@ -219,7 +219,7 @@ asks for confirmation; running work is not waited for:
 - a git clone fast-forwards to the tag (`git fetch --tags origin`, `git merge --ff-only refs/tags/<tag>`), only
   with no local changes to tracked files and no local commits the release lacks.
 
-Then the API writes `~/Audio Stems/resume-after-update` and, after its answer, exits with code 4. The launcher stops
+Then the API writes `~/Einspila/resume-after-update` and, after its answer, exits with code 4. The launcher stops
 the worker and starts itself again (`python -m audio_stems.desktop`, no new browser tab): the staged release is
 installed, or, when the lock file no longer matches the installed libraries, it exits with code 3 for the full setup.
 The next worker finds the marker and puts interrupted batches back into the queue (finished jobs are not redone;

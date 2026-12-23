@@ -1,8 +1,8 @@
 # Analytics
 
-What was pressed, on which screen, and what failed: one row per event in `~/Audio Stems/analytics.db` (SQLite),
+What was pressed, on which screen, and what failed: one row per event in `~/Einspila/analytics.db` (SQLite),
 laid out like GA4's BigQuery export, for SQL. It is kept forever and never leaves the computer. Open it with any
-SQLite tool (`sqlite3 "%USERPROFILE%\Audio Stems\analytics.db"`, DB Browser for SQLite, DBeaver) while the app runs.
+SQLite tool (`sqlite3 "%USERPROFILE%\Einspila\analytics.db"`, DB Browser for SQLite, DBeaver) while the app runs.
 
 The JSON log (`logs/app.jsonl`) is for finding out why something broke: it is rotated (10 MB × 5) and has the stacks
 and the server's steps. Clicks, keys and setting changes are only here; warnings and errors are in both (a short
@@ -86,7 +86,7 @@ SELECT plugin, count(*) AS events, count(DISTINCT session_id) AS sessions FROM e
 WHERE plugin IS NOT NULL GROUP BY 1 ORDER BY 2 DESC;
 
 -- 9. Funnel per month: projects started, audio ready, stems ready, failed (with the app's database)
-ATTACH 'C:/Users/<you>/Audio Stems/audio_stems.db' AS app;   -- macOS: '/Users/<you>/Audio Stems/audio_stems.db'
+ATTACH 'C:/Users/<you>/Einspila/audio_stems.db' AS app;   -- macOS: '/Users/<you>/Einspila/audio_stems.db'
 SELECT substr(created_at, 1, 7) AS month, input_type, count(*) AS started,
        sum(EXISTS (SELECT 1 FROM app.job_events e WHERE e.job_id = j.id AND json_extract(e.details_json, '$.status') = 'downloaded')) AS audio_ready,
        sum(status = 'completed') AS stems_ready, sum(status = 'failed') AS failed

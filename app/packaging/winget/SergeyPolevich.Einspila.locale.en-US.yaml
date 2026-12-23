@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.9.0.schema.json
-PackageIdentifier: SergeyPolevich.AudioStems
+PackageIdentifier: SergeyPolevich.Einspila
 PackageVersion: "{VERSION}"
 PackageLocale: en-US
 Publisher: Sergey Polevich
@@ -16,7 +16,7 @@ Description: |-
   no account, then plays them in sync with volume, solo and mute for each, a loop, speed without changing the pitch,
   a metronome on the song's beats, chords, song sections and Practice to record yourself over the song.
   The first start installs Python and the separation libraries for the current user (2-3 GB, a few minutes).
-Moniker: audio-stems
+Moniker: einspila
 Tags:
   - music
   - stems

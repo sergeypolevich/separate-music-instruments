@@ -1,8 +1,8 @@
-# Audio Stems — Project Specification and Coding-Agent Instructions
+# Einspila — Project Specification and Coding-Agent Instructions
 
 Before starting each implementation stage, read [`app/skills/audio-stems-development.md`](app/skills/audio-stems-development.md), [`app/DEVELOPMENT_PLAN.md`](app/DEVELOPMENT_PLAN.md), and the current checkpoint in [`app/DEVELOPMENT_STATUS.md`](app/DEVELOPMENT_STATUS.md).
 
-Repository layout: the root holds only what a user or an agent needs first — `Start Windows.bat` and `Start MacOS.command` (the Windows and macOS launchers), the user guides `README.md`, `README.ru.md` and `README.de.md`, `LICENSE`, `PRIVACY.md` (what the app records and what a report sends; update it when that changes) and `THIRD_PARTY.md` (licenses of the models and packages the app downloads; update it when a model or dependency changes), `AGENTS.md`, `CLAUDE.md` and `.claude/`. Everything else (code, tests, web UI, docs, requirements, the `.venv`) lives in `app/`; run Python and test commands from `app/`. User data stays outside the code at `~/Audio Stems` (`Music/`, `audio_stems.db`, `logs/`).
+Repository layout: the root holds only what a user or an agent needs first — `Start Windows.bat` and `Start MacOS.command` (the Windows and macOS launchers), the user guides `README.md`, `README.ru.md` and `README.de.md`, `LICENSE`, `PRIVACY.md` (what the app records and what a report sends; update it when that changes) and `THIRD_PARTY.md` (licenses of the models and packages the app downloads; update it when a model or dependency changes), `AGENTS.md`, `CLAUDE.md` and `.claude/`. Everything else (code, tests, web UI, docs, requirements, the `.venv`) lives in `app/`; run Python and test commands from `app/`. User data stays outside the code at `~/Einspila` (`Music/`, `audio_stems.db`, `logs/`).
 
 ## 1. Purpose
 
@@ -28,7 +28,7 @@ This file is the shared project specification. Read it before making changes. Im
 The application's current behavior is considered working and is captured in tests. (The original standalone script `download_tracks.py` was retired in version 4; its behaviors are tested at the service level.)
 
 - Primary operating system: Windows. Use `pathlib.Path`; avoid hard-coded Windows path separators.
-- Current output root: `Path.home() / "Audio Stems" / "Music"` (named `YouTube Audio` before version 15; the launcher renames it on the first start unless a storage root is configured; storage keys are relative, so the database is unchanged).
+- Current output root: `Path.home() / "Einspila" / "Music"` (the product was called Audio Stems and its data folder `~/Audio Stems` before version 32: `config.move_legacy_storage` renames it on the first start; the media folder was named `YouTube Audio` before version 15; the launcher renames it on the first start unless a storage root is configured; storage keys are relative, so the database is unchanged).
 - Audio files are saved directly under the output root, using a sanitized YouTube video title plus the selected stream extension.
 - Stem files are saved as 16-bit FLAC in a flat per-track directory: `Stems/<safe YouTube title>/vocals.flac`, `drums.flac`, `bass.flac`, `guitar.flac`, `piano.flac`, and `other.flac` for the original model `htdemucs_6s`, and `Stems/<safe YouTube title> (<model>)/` for any other model (four-stem models write `vocals`, `drums`, `bass`, `other`). All stems of one set share one gain so nothing clips and the balance is unchanged. Sets stored as WAV before version 10 stay valid. Do **not** create one subdirectory per stem.
 - A batch is processed in two phases: (1) attempt to download all requested tracks; (2) after the download phase ends, run separation for each successfully available audio file. A failed item must not stop processing the remaining items.
@@ -72,7 +72,7 @@ Shared infrastructure: database, local/object storage, structured logs
 
 ### Module responsibilities
 
-Code lives in the `app/audio_stems/` package; the responsibilities below map to these modules: `models` (shared data models and the `sources` input normalizer), `youtube` (downloader), `separator` (Demucs), `pipeline` (jobs orchestration and the worker loop), `storage`, `db` (metadata and `migrations/`), `config` (settings and observability/logging), `api` (routes and waveform peaks), `updates`, `desktop` (local supervisor), `plugins` (the plugin store, version 22; plugins themselves are page modules in `app/web/plugins/`, see `app/docs/PLUGINS.md`) `chords` (chord detection, run by the analysis process) and `analytics` (`~/Audio Stems/analytics.db` and the reports a user chooses to send, version 25; their receiver, a Cloudflare Worker with D1 in the EU, is `app/receiver/`). `run.py` at the project root is the bootstrap launcher. Auth is not implemented yet (single local owner).
+Code lives in the `app/audio_stems/` package; the responsibilities below map to these modules: `models` (shared data models and the `sources` input normalizer), `youtube` (downloader), `separator` (Demucs), `pipeline` (jobs orchestration and the worker loop), `storage`, `db` (metadata and `migrations/`), `config` (settings and observability/logging), `api` (routes and waveform peaks), `updates`, `desktop` (local supervisor), `plugins` (the plugin store, version 22; plugins themselves are page modules in `app/web/plugins/`, see `app/docs/PLUGINS.md`) `chords` (chord detection, run by the analysis process) and `analytics` (`~/Einspila/analytics.db` and the reports a user chooses to send, version 25; their receiver, a Cloudflare Worker with D1 in the EU, is `app/receiver/`). `run.py` at the project root is the bootstrap launcher. Auth is not implemented yet (single local owner).
 
 - `sources`: normalizes search-query and direct-URL submissions. It must not download audio itself.
 - `downloader`: searches source candidates and downloads audio. It must not know about web pages, browser extensions, user sessions, or stem models.
@@ -142,7 +142,7 @@ The Demucs implementation and the `pytubefix` implementation are adapters, not a
 
 ## 8. Storage and naming requirements
 
-- The local storage adapter must retain the current root by default: `~/Audio Stems/Music`.
+- The local storage adapter must retain the current root by default: `~/Einspila/Music`.
 - Keep source audio at the root and stems under `Stems/<safe track title>/`.
 - Expected current stem names: `vocals.flac`, `drums.flac`, `bass.flac`, `guitar.flac`, `piano.flac`, and `other.flac` (four-stem models: no guitar or piano).
 - Do not create subfolders for individual stems.

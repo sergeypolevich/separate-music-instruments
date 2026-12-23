@@ -1,4 +1,4 @@
-# Audio Stems for Android — store listing and release
+# Einspila for Android — store listing and release
 
 What the Google Play listing says and how a release is built. The store build leaves YouTube out
 (`-Pyoutube=false`); the texts below describe that build.
@@ -7,12 +7,12 @@ What the Google Play listing says and how a release is built. The store build le
 
 1. Make the release key once and keep it outside the repository (it signs every later version; losing it means a new
    app on the store):
-   `keytool -genkeypair -keystore <path>/audio-stems.jks -alias audio-stems -keyalg RSA -keysize 4096 -validity 10000`
+   `keytool -genkeypair -keystore <path>/einspila.jks -alias einspila -keyalg RSA -keysize 4096 -validity 10000`
 2. Write `app/android/keystore.properties` (ignored by git):
    ```
-   storeFile=<path>/audio-stems.jks
+   storeFile=<path>/einspila.jks
    storePassword=...
-   keyAlias=audio-stems
+   keyAlias=einspila
    keyPassword=...
    ```
 3. Export `beat_this.onnx` into `app/src/main/assets/` (`tools/android_models/export_beat_this.py`; the song
@@ -65,7 +65,7 @@ Production is locked until a closed test has had **at least 12 testers opted in 
 
 ## Listing
 
-The title is «Audio Stems» in every language. The short description has at most 80 characters, the full one at most
+The title is «Einspila» in every language. The short description has at most 80 characters, the full one at most
 4000.
 
 ### English
@@ -74,7 +74,7 @@ The title is «Audio Stems» in every language. The short description has at mos
 
 **Full:**
 
-A practice tool for musicians. Audio Stems separates a song into four tracks — vocals, drums, bass and everything else — right on your phone, then plays them in sync, so you can turn down the part you want to play yourself.
+A practice tool for musicians. Einspila separates a song into four tracks — vocals, drums, bass and everything else — right on your phone, then plays them in sync, so you can turn down the part you want to play yourself.
 
 • Opens your own audio and video files, from the file picker or through Share in another app.
 • Separates on the phone, with no server and no account: your music never leaves it. The model (84 MB) is downloaded once.
@@ -95,7 +95,7 @@ Separation takes time on a phone: on a budget phone about five minutes per minut
 
 **Full:**
 
-Një mjet ushtrimi për muzikantët. Audio Stems e ndan një këngë në katër pista — vokalin, baterinë, basin dhe gjithçka tjetër — drejtpërdrejt në telefonin tënd, pastaj i luan njëkohësisht, që të ulësh pjesën që do ta luash vetë.
+Një mjet ushtrimi për muzikantët. Einspila e ndan një këngë në katër pista — vokalin, baterinë, basin dhe gjithçka tjetër — drejtpërdrejt në telefonin tënd, pastaj i luan njëkohësisht, që të ulësh pjesën që do ta luash vetë.
 
 • Hap skedarët e tu audio dhe video, nga zgjedhësi i skedarëve ose përmes Ndaj nga një aplikacion tjetër.
 • E ndan në telefon, pa server dhe pa llogari: muzika jote nuk largohet prej tij. Modeli (84 MB) shkarkohet një herë.
@@ -116,7 +116,7 @@ Ndarja në telefon kërkon kohë: në një telefon të lirë rreth pesë minuta 
 
 **Full:**
 
-أداة تدريب للموسيقيين. يفصل Audio Stems الأغنية إلى أربعة مسارات — الغناء والطبول والباص وكل ما تبقى — على هاتفك مباشرة، ثم يشغّلها معًا بتزامن، لتخفض صوت الجزء الذي تريد أن تعزفه بنفسك.
+أداة تدريب للموسيقيين. يفصل Einspila الأغنية إلى أربعة مسارات — الغناء والطبول والباص وكل ما تبقى — على هاتفك مباشرة، ثم يشغّلها معًا بتزامن، لتخفض صوت الجزء الذي تريد أن تعزفه بنفسك.
 
 • يفتح ملفات الصوت والفيديو الخاصة بك، من منتقي الملفات أو عبر «مشاركة» من تطبيق آخر.
 • يفصل على الهاتف، بلا خادم ولا حساب: موسيقاك لا تغادره. يُنزَّل النموذج (84 ميغابايت) مرة واحدة.
@@ -137,7 +137,7 @@ Ndarja në telefon kërkon kohë: në një telefon të lirë rreth pesë minuta 
 
 **Full:**
 
-Інструмент для заняткаў музыкантаў. Audio Stems раздзяляе песню на чатыры дарожкі — вакал, барабаны, бас і ўсё астатняе — прама на тэлефоне, а потым прайгравае іх сінхронна, каб вы прыцішылі партыю, якую хочаце сыграць самі.
+Інструмент для заняткаў музыкантаў. Einspila раздзяляе песню на чатыры дарожкі — вакал, барабаны, бас і ўсё астатняе — прама на тэлефоне, а потым прайгравае іх сінхронна, каб вы прыцішылі партыю, якую хочаце сыграць самі.
 
 • Адкрывае вашы ўласныя аўдыя- і відэафайлы — з выбару файлаў або праз «Абагуліць» у іншай праграме.
 • Раздзяляе на тэлефоне, без сервера і без уліковага запісу: ваша музыка не пакідае яго. Мадэль (84 МБ) спампоўваецца адзін раз.
@@ -158,7 +158,7 @@ Ndarja në telefon kërkon kohë: në një telefon të lirë rreth pesë minuta 
 
 **Full:**
 
-Alat za vježbanje za muzičare. Audio Stems razdvaja pjesmu na četiri trake — vokal, bubnjeve, bas i sve ostalo — direktno na vašem telefonu, a zatim ih pušta sinhronizovano, da utišate dionicu koju želite svirati sami.
+Alat za vježbanje za muzičare. Einspila razdvaja pjesmu na četiri trake — vokal, bubnjeve, bas i sve ostalo — direktno na vašem telefonu, a zatim ih pušta sinhronizovano, da utišate dionicu koju želite svirati sami.
 
 • Otvara vaše vlastite audio i video datoteke, iz izbornika datoteka ili preko opcije Dijeli u drugoj aplikaciji.
 • Razdvaja na telefonu, bez servera i bez računa: vaša muzika ga ne napušta. Model (84 MB) se preuzima jednom.
@@ -179,7 +179,7 @@ Razdvajanje na telefonu traje: na jeftinijem telefonu oko pet minuta po minuti m
 
 **Full:**
 
-Инструмент за упражнения за музиканти. Audio Stems разделя песента на четири писти — вокал, барабани, бас и всичко останало — направо на телефона ви, след което ги пуска синхронно, за да намалите партията, която искате да изсвирите сами.
+Инструмент за упражнения за музиканти. Einspila разделя песента на четири писти — вокал, барабани, бас и всичко останало — направо на телефона ви, след което ги пуска синхронно, за да намалите партията, която искате да изсвирите сами.
 
 • Отваря ваши собствени аудио и видео файлове — от избора на файлове или чрез „Споделяне“ от друго приложение.
 • Разделя на телефона, без сървър и без профил: музиката ви не го напуска. Моделът (84 MB) се изтегля веднъж.
@@ -200,7 +200,7 @@ Razdvajanje na telefonu traje: na jeftinijem telefonu oko pet minuta po minuti m
 
 **Full:**
 
-Una eina de pràctica per a músics. Audio Stems separa una cançó en quatre pistes —veu, bateria, baix i tota la resta— directament al teu telèfon, i després les reprodueix sincronitzades, perquè puguis abaixar la part que vols tocar tu.
+Una eina de pràctica per a músics. Einspila separa una cançó en quatre pistes —veu, bateria, baix i tota la resta— directament al teu telèfon, i després les reprodueix sincronitzades, perquè puguis abaixar la part que vols tocar tu.
 
 • Obre els teus propis fitxers d'àudio i de vídeo, des del selector de fitxers o amb Comparteix des d'una altra aplicació.
 • Separa al telèfon, sense servidor ni compte: la teva música no en surt mai. El model (84 MB) es baixa una sola vegada.
@@ -221,7 +221,7 @@ Separar triga una estona en un telèfon: en un telèfon econòmic, uns cinc minu
 
 **Full:**
 
-一款为音乐人打造的练习工具。Audio Stems 直接在你的手机上把一首歌分离成四条音轨——人声、鼓、贝斯和其余所有声音——然后同步播放，让你调低想要自己演奏的那一部分。
+一款为音乐人打造的练习工具。Einspila 直接在你的手机上把一首歌分离成四条音轨——人声、鼓、贝斯和其余所有声音——然后同步播放，让你调低想要自己演奏的那一部分。
 
 • 打开你自己的音频和视频文件：从文件选择器，或从其他应用“分享”过来。
 • 在手机上分离，无需服务器，无需账号：你的音乐不会离开手机。模型（84 MB）只需下载一次。
@@ -242,7 +242,7 @@ Separar triga una estona en un telèfon: en un telèfon econòmic, uns cinc minu
 
 **Full:**
 
-Alat za vježbanje za glazbenike. Audio Stems razdvaja pjesmu na četiri trake — vokal, bubnjeve, bas i sve ostalo — izravno na vašem telefonu, a zatim ih reproducira usklađeno, da možete utišati dionicu koju želite svirati sami.
+Alat za vježbanje za glazbenike. Einspila razdvaja pjesmu na četiri trake — vokal, bubnjeve, bas i sve ostalo — izravno na vašem telefonu, a zatim ih reproducira usklađeno, da možete utišati dionicu koju želite svirati sami.
 
 • Otvara vaše vlastite audio i video datoteke, iz odabira datoteka ili putem Dijeli iz druge aplikacije.
 • Razdvaja na telefonu, bez poslužitelja i bez računa: vaša glazba ga ne napušta. Model (84 MB) preuzima se jednom.
@@ -263,7 +263,7 @@ Razdvajanje na telefonu traje: na pristupačnom telefonu oko pet minuta po minut
 
 **Full:**
 
-Nástroj na cvičení pro muzikanty. Audio Stems rozdělí skladbu na čtyři stopy — zpěv, bicí, basu a všechno ostatní — přímo ve vašem telefonu a pak je přehraje synchronně, takže můžete ztlumit part, který chcete hrát sami.
+Nástroj na cvičení pro muzikanty. Einspila rozdělí skladbu na čtyři stopy — zpěv, bicí, basu a všechno ostatní — přímo ve vašem telefonu a pak je přehraje synchronně, takže můžete ztlumit part, který chcete hrát sami.
 
 • Otevírá vaše vlastní zvukové a video soubory, z výběru souborů nebo přes Sdílet z jiné aplikace.
 • Rozděluje v telefonu, bez serveru a bez účtu: vaše hudba ho neopustí. Model (84 MB) se stáhne jednou.
@@ -284,7 +284,7 @@ Rozdělení v telefonu chvíli trvá: na levném telefonu asi pět minut na minu
 
 **Full:**
 
-Et øveværktøj til musikere. Audio Stems deler en sang op i fire spor — vokal, trommer, bas og alt det andet — direkte på din telefon og afspiller dem derefter synkront, så du kan skrue ned for den stemme, du selv vil spille.
+Et øveværktøj til musikere. Einspila deler en sang op i fire spor — vokal, trommer, bas og alt det andet — direkte på din telefon og afspiller dem derefter synkront, så du kan skrue ned for den stemme, du selv vil spille.
 
 • Åbner dine egne lyd- og videofiler, fra filvælgeren eller via Del i en anden app.
 • Deler op på telefonen, uden server og uden konto: din musik forlader den aldrig. Modellen (84 MB) hentes én gang.
@@ -305,7 +305,7 @@ Opdelingen tager tid på en telefon: på en billig telefon cirka fem minutter pr
 
 **Full:**
 
-Een oefentool voor muzikanten. Audio Stems splitst een nummer in vier sporen — zang, drums, bas en al de rest — rechtstreeks op je telefoon, en speelt ze daarna synchroon af, zodat je de partij die je zelf wilt spelen zachter zet.
+Een oefentool voor muzikanten. Einspila splitst een nummer in vier sporen — zang, drums, bas en al de rest — rechtstreeks op je telefoon, en speelt ze daarna synchroon af, zodat je de partij die je zelf wilt spelen zachter zet.
 
 • Opent je eigen audio- en videobestanden, via de bestandskiezer of via Delen vanuit een andere app.
 • Splitst op de telefoon, zonder server en zonder account: je muziek verlaat hem nooit. Het model (84 MB) wordt één keer gedownload.
@@ -326,7 +326,7 @@ Splitsen kost tijd op een telefoon: op een budgettoestel ongeveer vijf minuten p
 
 **Full:**
 
-Unha ferramenta de práctica para músicos. Audio Stems separa unha canción en catro pistas —voz, batería, baixo e todo o demais— directamente no teu teléfono e despois reprodúceas sincronizadas, para que baixes a parte que queres tocar ti.
+Unha ferramenta de práctica para músicos. Einspila separa unha canción en catro pistas —voz, batería, baixo e todo o demais— directamente no teu teléfono e despois reprodúceas sincronizadas, para que baixes a parte que queres tocar ti.
 
 • Abre os teus propios ficheiros de audio e vídeo, desde o selector de ficheiros ou con Compartir noutra aplicación.
 • Separa no teléfono, sen servidor e sen conta: a túa música nunca sae del. O modelo (84 MB) descárgase unha soa vez.
@@ -347,7 +347,7 @@ Separar leva tempo nun teléfono: nun teléfono económico, uns cinco minutos po
 
 **Full:**
 
-Ein Übungswerkzeug für Musiker. Audio Stems zerlegt einen Song direkt auf deinem Handy in vier Spuren — Gesang, Schlagzeug, Bass und alles andere — und spielt sie dann synchron ab, damit du die Stimme leiser drehen kannst, die du selbst spielen willst.
+Ein Übungswerkzeug für Musiker. Einspila zerlegt einen Song direkt auf deinem Handy in vier Spuren — Gesang, Schlagzeug, Bass und alles andere — und spielt sie dann synchron ab, damit du die Stimme leiser drehen kannst, die du selbst spielen willst.
 
 • Öffnet deine eigenen Audio- und Videodateien, aus der Dateiauswahl oder über „Teilen“ in einer anderen App.
 • Trennt auf dem Handy, ohne Server und ohne Konto: Deine Musik verlässt es nie. Das Modell (84 MB) wird einmal geladen.
@@ -368,7 +368,7 @@ Die Trennung braucht auf dem Handy Zeit: auf einem günstigen Handy etwa fünf M
 
 **Full:**
 
-Ένα εργαλείο εξάσκησης για μουσικούς. Το Audio Stems χωρίζει ένα τραγούδι σε τέσσερα κανάλια — φωνή, ντραμς, μπάσο και όλα τα υπόλοιπα — απευθείας στο τηλέφωνό σας και μετά τα παίζει συγχρονισμένα, ώστε να χαμηλώσετε το μέρος που θέλετε να παίξετε εσείς.
+Ένα εργαλείο εξάσκησης για μουσικούς. Το Einspila χωρίζει ένα τραγούδι σε τέσσερα κανάλια — φωνή, ντραμς, μπάσο και όλα τα υπόλοιπα — απευθείας στο τηλέφωνό σας και μετά τα παίζει συγχρονισμένα, ώστε να χαμηλώσετε το μέρος που θέλετε να παίξετε εσείς.
 
 • Ανοίγει τα δικά σας αρχεία ήχου και βίντεο, από την επιλογή αρχείων ή μέσω «Κοινοποίηση» από άλλη εφαρμογή.
 • Κάνει τον διαχωρισμό στο τηλέφωνο, χωρίς διακομιστή και χωρίς λογαριασμό: η μουσική σας δεν φεύγει ποτέ από αυτό. Το μοντέλο (84 MB) κατεβαίνει μία φορά.
@@ -389,7 +389,7 @@ Die Trennung braucht auf dem Handy Zeit: auf einem günstigen Handy etwa fünf M
 
 **Full:**
 
-כלי תרגול למוזיקאים. Audio Stems מפריד שיר לארבעה ערוצים — שירה, תופים, בס וכל השאר — ישירות בטלפון שלכם, ואז מנגן אותם בסנכרון, כדי שתנמיכו את התפקיד שאתם רוצים לנגן בעצמכם.
+כלי תרגול למוזיקאים. Einspila מפריד שיר לארבעה ערוצים — שירה, תופים, בס וכל השאר — ישירות בטלפון שלכם, ואז מנגן אותם בסנכרון, כדי שתנמיכו את התפקיד שאתם רוצים לנגן בעצמכם.
 
 • פותח את קובצי האודיו והווידאו שלכם, מבוחר הקבצים או דרך „שיתוף” מאפליקציה אחרת.
 • ההפרדה נעשית בטלפון, בלי שרת ובלי חשבון: המוזיקה שלכם לא יוצאת ממנו. המודל (84 MB) יורד פעם אחת.
@@ -410,7 +410,7 @@ Die Trennung braucht auf dem Handy Zeit: auf einem günstigen Handy etwa fünf M
 
 **Full:**
 
-संगीतकारों के लिए अभ्यास का टूल। Audio Stems किसी गाने को सीधे आपके फ़ोन पर चार ट्रैक में अलग करता है — वोकल, ड्रम, बास और बाकी सब — और फिर उन्हें एक साथ बजाता है, ताकि आप वह हिस्सा धीमा कर सकें जिसे आप खुद बजाना चाहते हैं।
+संगीतकारों के लिए अभ्यास का टूल। Einspila किसी गाने को सीधे आपके फ़ोन पर चार ट्रैक में अलग करता है — वोकल, ड्रम, बास और बाकी सब — और फिर उन्हें एक साथ बजाता है, ताकि आप वह हिस्सा धीमा कर सकें जिसे आप खुद बजाना चाहते हैं।
 
 • आपकी अपनी ऑडियो और वीडियो फ़ाइलें खोलता है, फ़ाइल चुनने वाले से या किसी दूसरे ऐप से «शेयर» करके।
 • फ़ोन पर ही अलग करता है, बिना सर्वर और बिना खाते के: आपका संगीत फ़ोन से बाहर नहीं जाता। मॉडल (84 MB) एक बार डाउनलोड होता है।
@@ -431,7 +431,7 @@ Die Trennung braucht auf dem Handy Zeit: auf einem günstigen Handy etwa fünf M
 
 **Full:**
 
-Pratybų įrankis muzikantams. Audio Stems išskaido dainą į keturis takelius — vokalą, būgnus, bosinę gitarą ir visa kita — tiesiai jūsų telefone, o tada groja juos sinchroniškai, kad galėtumėte patylinti partiją, kurią norite groti patys.
+Pratybų įrankis muzikantams. Einspila išskaido dainą į keturis takelius — vokalą, būgnus, bosinę gitarą ir visa kita — tiesiai jūsų telefone, o tada groja juos sinchroniškai, kad galėtumėte patylinti partiją, kurią norite groti patys.
 
 • Atidaro jūsų pačių garso ir vaizdo failus — iš failų pasirinkimo arba per „Bendrinti“ kitoje programėlėje.
 • Išskaido telefone, be serverio ir be paskyros: jūsų muzika jo nepalieka. Modelis (84 MB) atsisiunčiamas vieną kartą.
@@ -452,7 +452,7 @@ Išskaidymas telefone užtrunka: pigiame telefone apie penkias minutes vienai mu
 
 **Full:**
 
-Алатка за вежбање за музичари. Audio Stems ја разделува песната на четири траки — вокал, тапани, бас и сè останато — директно на вашиот телефон, а потоа ги пушта синхронизирано, за да ја стишите делницата што сакате да ја свирите сами.
+Алатка за вежбање за музичари. Einspila ја разделува песната на четири траки — вокал, тапани, бас и сè останато — директно на вашиот телефон, а потоа ги пушта синхронизирано, за да ја стишите делницата што сакате да ја свирите сами.
 
 • Ги отвора вашите сопствени аудио и видео датотеки, од изборот на датотеки или преку „Сподели“ од друга апликација.
 • Разделува на телефонот, без сервер и без сметка: вашата музика не го напушта. Моделот (84 MB) се презема еднаш.
@@ -473,7 +473,7 @@ Išskaidymas telefone užtrunka: pigiame telefone apie penkias minutes vienai mu
 
 **Full:**
 
-Et øveverktøy for musikere. Audio Stems deler en sang i fire spor — vokal, trommer, bass og alt det andre — rett på telefonen din, og spiller dem så av synkront, slik at du kan skru ned stemmen du vil spille selv.
+Et øveverktøy for musikere. Einspila deler en sang i fire spor — vokal, trommer, bass og alt det andre — rett på telefonen din, og spiller dem så av synkront, slik at du kan skru ned stemmen du vil spille selv.
 
 • Åpner dine egne lyd- og videofiler, fra filvelgeren eller via Del i en annen app.
 • Deler på telefonen, uten server og uten konto: musikken din forlater den aldri. Modellen (84 MB) lastes ned én gang.
@@ -494,7 +494,7 @@ Delingen tar tid på en telefon: på en rimelig telefon omtrent fem minutter per
 
 **Full:**
 
-Инструмент для занятий музыкантов. Audio Stems разделяет песню на четыре дорожки — вокал, барабаны, бас и всё остальное — прямо на телефоне, а затем проигрывает их синхронно, чтобы вы убрали партию, которую хотите сыграть сами.
+Инструмент для занятий музыкантов. Einspila разделяет песню на четыре дорожки — вокал, барабаны, бас и всё остальное — прямо на телефоне, а затем проигрывает их синхронно, чтобы вы убрали партию, которую хотите сыграть сами.
 
 • Открывает ваши собственные аудио- и видеофайлы — из выбора файлов или через «Поделиться» в другом приложении.
 • Разделяет на телефоне, без сервера и без аккаунта: ваша музыка не покидает его. Модель (84 МБ) скачивается один раз.
@@ -515,7 +515,7 @@ Delingen tar tid på en telefon: på en rimelig telefon omtrent fem minutter per
 
 **Full:**
 
-Алат за вежбање за музичаре. Audio Stems раздваја песму на четири траке — вокал, бубњеве, бас и све остало — директно на вашем телефону, а затим их пушта синхронизовано, да утишате деоницу коју желите да свирате сами.
+Алат за вежбање за музичаре. Einspila раздваја песму на четири траке — вокал, бубњеве, бас и све остало — директно на вашем телефону, а затим их пушта синхронизовано, да утишате деоницу коју желите да свирате сами.
 
 • Отвара ваше сопствене аудио и видео датотеке, из избора датотека или преко „Дели“ из друге апликације.
 • Раздваја на телефону, без сервера и без налога: ваша музика га не напушта. Модел (84 MB) се преузима једном.
@@ -536,7 +536,7 @@ Delingen tar tid på en telefon: på en rimelig telefon omtrent fem minutter per
 
 **Full:**
 
-Nástroj na cvičenie pre hudobníkov. Audio Stems rozdelí skladbu na štyri stopy — spev, bicie, basu a všetko ostatné — priamo vo vašom telefóne a potom ich prehrá synchrónne, aby ste mohli stlmiť part, ktorý chcete hrať sami.
+Nástroj na cvičenie pre hudobníkov. Einspila rozdelí skladbu na štyri stopy — spev, bicie, basu a všetko ostatné — priamo vo vašom telefóne a potom ich prehrá synchrónne, aby ste mohli stlmiť part, ktorý chcete hrať sami.
 
 • Otvára vaše vlastné zvukové a video súbory, z výberu súborov alebo cez Zdieľať z inej aplikácie.
 • Rozdeľuje v telefóne, bez servera a bez účtu: vaša hudba ho neopustí. Model (84 MB) sa stiahne raz.
@@ -557,7 +557,7 @@ Rozdelenie v telefóne chvíľu trvá: na lacnom telefóne asi päť minút na m
 
 **Full:**
 
-Orodje za vadbo za glasbenike. Audio Stems razdeli skladbo na štiri sledi — vokal, bobne, bas in vse ostalo — kar na vašem telefonu, nato pa jih predvaja usklajeno, da lahko utišate dionico, ki jo želite igrati sami.
+Orodje za vadbo za glasbenike. Einspila razdeli skladbo na štiri sledi — vokal, bobne, bas in vse ostalo — kar na vašem telefonu, nato pa jih predvaja usklajeno, da lahko utišate dionico, ki jo želite igrati sami.
 
 • Odpre vaše lastne zvočne in video datoteke, iz izbirnika datotek ali prek Deli iz druge aplikacije.
 • Razdeli na telefonu, brez strežnika in brez računa: vaša glasba ga ne zapusti. Model (84 MB) se prenese enkrat.
@@ -578,7 +578,7 @@ Razdeljevanje na telefonu traja: na cenejšem telefonu približno pet minut za m
 
 **Full:**
 
-Una herramienta de práctica para músicos. Audio Stems separa una canción en cuatro pistas —voz, batería, bajo y todo lo demás— directamente en tu teléfono, y luego las reproduce sincronizadas para que bajes la parte que quieres tocar tú.
+Una herramienta de práctica para músicos. Einspila separa una canción en cuatro pistas —voz, batería, bajo y todo lo demás— directamente en tu teléfono, y luego las reproduce sincronizadas para que bajes la parte que quieres tocar tú.
 
 • Abre tus propios archivos de audio y vídeo, desde el selector de archivos o con Compartir desde otra app.
 • Separa en el teléfono, sin servidor y sin cuenta: tu música nunca sale de él. El modelo (84 MB) se descarga una sola vez.
@@ -599,7 +599,7 @@ Separar lleva tiempo en un teléfono: en un teléfono económico, unos cinco min
 
 **Full:**
 
-Інструмент для занять музикантів. Audio Stems розділяє пісню на чотири доріжки — вокал, барабани, бас і все інше — просто на телефоні, а потім відтворює їх синхронно, щоб ви приглушили партію, яку хочете зіграти самі.
+Інструмент для занять музикантів. Einspila розділяє пісню на чотири доріжки — вокал, барабани, бас і все інше — просто на телефоні, а потім відтворює їх синхронно, щоб ви приглушили партію, яку хочете зіграти самі.
 
 • Відкриває ваші власні аудіо- та відеофайли — з вибору файлів або через «Поділитися» в іншому застосунку.
 • Розділяє на телефоні, без сервера й без облікового запису: ваша музика не залишає його. Модель (84 МБ) завантажується один раз.

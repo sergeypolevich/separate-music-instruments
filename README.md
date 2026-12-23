@@ -1,4 +1,4 @@
-# Audio Stems
+# Einspila
 
 **English** · [Русский](README.ru.md) · [Deutsch](README.de.md)
 
@@ -37,24 +37,24 @@ Everything runs on your computer; your music never leaves it. The interface is i
 ## Download and start
 
 **With an installer** (version 32 and later):
-- **Windows**: **[Audio-Stems-Setup.exe](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Audio-Stems-Setup.exe)** installs for your user only, without an
-  administrator password, and adds **Audio Stems** to the Start menu. The installer is not signed yet, so Windows may
+- **Windows**: **[Einspila-Setup.exe](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Einspila-Setup.exe)** installs for your user only, without an
+  administrator password, and adds **Einspila** to the Start menu. The installer is not signed yet, so Windows may
   say *“Windows protected your PC”*: click **More info → Run anyway**. Or in a terminal: `winget install
-  SergeyPolevich.AudioStems` (once the package is published), which shows no warning.
-- **macOS**: **[Audio-Stems.dmg](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Audio-Stems.dmg)**: open it and drag **Audio Stems** to **Applications**. The
+  SergeyPolevich.Einspila` (once the package is published), which shows no warning.
+- **macOS**: **[Einspila.dmg](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Einspila.dmg)**: open it and drag **Einspila** to **Applications**. The
   app opens a Terminal window that shows the first start's progress. If macOS blocks the first opening, allow it in
   **System Settings → Privacy & Security → Open Anyway**, as described below.
 
-Uninstalling (Windows: **Settings → Apps → Installed apps → Audio Stems → Uninstall**; macOS: move the app to the
-Bin) keeps your songs in the `Audio Stems` folder.
+Uninstalling (Windows: **Settings → Apps → Installed apps → Einspila → Uninstall**; macOS: move the app to the
+Bin) keeps your songs in the `Einspila` folder.
 
 **Or from an archive:**
 
-1. Download the archive for your system — **[Audio Stems for Windows](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Audio-Stems-Windows.zip)** or
-   **[Audio Stems for macOS](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Audio-Stems-macOS.zip)** — and unpack it anywhere, for example into your user folder
+1. Download the archive for your system — **[Einspila for Windows](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Einspila-Windows.zip)** or
+   **[Einspila for macOS](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Einspila-macOS.zip)** — and unpack it anywhere, for example into your user folder
    (Windows: right-click → **Extract All**).
 2. Start it:
-   - **Windows**: double-click `Start Windows.bat`. The first start puts an **Audio Stems** shortcut on the
+   - **Windows**: double-click `Start Windows.bat`. The first start puts an **Einspila** shortcut on the
      desktop; from then on you can start the app from it.
    - **macOS**: double-click `Start MacOS.command`. The first time macOS says *“Apple could not verify "Start MacOS.command"
      is free of malware”*. This does not mean malware was found: the app is not signed with a paid Apple developer
@@ -75,17 +75,20 @@ seconds.
 **Settings → Updates → Check** shows what is new in later versions. **Update to …** downloads the newest
 one and restarts the app with it; the page reloads by itself. A song being downloaded or separated goes on after the
 restart (a separation starts that song over). Your songs, stems and settings stay as they are. Versions before 19.3
-do not restart by themselves: close the Audio Stems window and start the app again.
+do not restart by themselves: close the Einspila window and start the app again.
 
 ## Where your files are
 
-Songs, tracks, the project database and logs are kept in the `Audio Stems` folder in your user folder, separate
-from the program. The tracks are ordinary FLAC files: `Audio Stems/Music/Stems/<song>/vocals.flac` and
+Songs, tracks, the project database and logs are kept in the `Einspila` folder in your user folder, separate
+from the program. The tracks are ordinary FLAC files: `Einspila/Music/Stems/<song>/vocals.flac` and
 so on, so you can use them in any other program.
+
+Before version 32 the app was called Audio Stems and kept them in the `Audio Stems` folder; the first start of a newer
+version renames that folder to `Einspila`, with everything in it.
 
 ## What it connects to
 
-Everything runs on your computer. What you do in the app is counted only there, in `Audio Stems/analytics.db`;
+Everything runs on your computer. What you do in the app is counted only there, in `Einspila/analytics.db`;
 nothing about you or your music is sent anywhere unless you press Send on a report (see [PRIVACY.md](PRIVACY.md)).
 It connects only to:
 
@@ -94,7 +97,7 @@ It connects only to:
   the libraries;
 - **Hugging Face** (huggingface.co), **GitHub** (the releases that audio-separator uses) and
   **cloud.cp.jku.at**: once, to download a separation model or the beat model the first time you use it;
-- **GitHub** (api.github.com, github.com, release-assets.githubusercontent.com): to check for a new version of Audio Stems, and to download it
+- **GitHub** (api.github.com, github.com, release-assets.githubusercontent.com): to check for a new version of Einspila, and to download it
   when you choose to install it;
 - **audio-stems-reports.sergey-polevich.workers.dev** (Cloudflare, EU): only when you press Send on a report — once
   after the installation, when the setup fails, or on a failed project.
@@ -103,7 +106,7 @@ It connects only to:
 
 Use it only for music you have the right to download and process. The app does not bypass any access restrictions.
 
-Audio Stems is a free hobby project, provided as is, without any warranty (see [LICENSE](LICENSE)). You are
+Einspila is a free hobby project, provided as is, without any warranty (see [LICENSE](LICENSE)). You are
 responsible for what you download, separate and share.
 
 How the two models were chosen (listening tests, methodology, a summary report): [separate-music-instruments-research](https://github.com/sergeypolevich/separate-music-instruments-research).

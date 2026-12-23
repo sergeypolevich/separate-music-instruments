@@ -1,4 +1,4 @@
-# Audio Stems
+# Einspila
 
 [English](README.md) · [Русский](README.ru.md) · **Deutsch**
 
@@ -38,25 +38,25 @@ Alles läuft auf Ihrem Computer; Ihre Musik verlässt ihn nicht. Die Oberfläche
 ## Herunterladen und starten
 
 **Mit einem Installationsprogramm** (ab Version 32):
-- **Windows**: **[Audio-Stems-Setup.exe](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Audio-Stems-Setup.exe)** installiert nur für Ihren Benutzer, ohne
-  Administratorkennwort, und fügt **Audio Stems** dem Startmenü hinzu. Es ist noch nicht signiert, daher meldet
+- **Windows**: **[Einspila-Setup.exe](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Einspila-Setup.exe)** installiert nur für Ihren Benutzer, ohne
+  Administratorkennwort, und fügt **Einspila** dem Startmenü hinzu. Es ist noch nicht signiert, daher meldet
   Windows eventuell *„Der Computer wurde durch Windows geschützt“*: **Weitere Informationen → Trotzdem ausführen**.
-  Oder im Terminal: `winget install SergeyPolevich.AudioStems` (sobald das Paket veröffentlicht ist), ohne Warnung.
-- **macOS**: **[Audio-Stems.dmg](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Audio-Stems.dmg)** öffnen und **Audio Stems** nach **Programme** ziehen. Die App
+  Oder im Terminal: `winget install SergeyPolevich.Einspila` (sobald das Paket veröffentlicht ist), ohne Warnung.
+- **macOS**: **[Einspila.dmg](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Einspila.dmg)** öffnen und **Einspila** nach **Programme** ziehen. Die App
   öffnet ein Terminal-Fenster, das den Fortschritt des ersten Starts zeigt. Blockiert macOS das erste Öffnen, erlauben
   Sie es unter **Systemeinstellungen → Datenschutz & Sicherheit → Dennoch öffnen**, wie unten beschrieben.
 
-Beim Deinstallieren (Windows: **Einstellungen → Apps → Installierte Apps → Audio Stems → Deinstallieren**; macOS: die
-App in den Papierkorb legen) bleiben Ihre Songs im Ordner `Audio Stems`.
+Beim Deinstallieren (Windows: **Einstellungen → Apps → Installierte Apps → Einspila → Deinstallieren**; macOS: die
+App in den Papierkorb legen) bleiben Ihre Songs im Ordner `Einspila`.
 
 **Oder aus einem Archiv:**
 
-1. Laden Sie das Archiv für Ihr System herunter — **[Audio Stems für Windows](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Audio-Stems-Windows.zip)** oder
-   **[Audio Stems für macOS](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Audio-Stems-macOS.zip)** — und entpacken Sie es an einen beliebigen Ort, zum Beispiel in Ihren
+1. Laden Sie das Archiv für Ihr System herunter — **[Einspila für Windows](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Einspila-Windows.zip)** oder
+   **[Einspila für macOS](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Einspila-macOS.zip)** — und entpacken Sie es an einen beliebigen Ort, zum Beispiel in Ihren
    Benutzerordner (Windows: Rechtsklick → **Alle extrahieren**).
 2. Starten:
    - **Windows**: Doppelklick auf `Start Windows.bat`. Beim ersten Start erscheint auf dem Desktop eine
-     Verknüpfung **Audio Stems**; danach können Sie die App darüber starten.
+     Verknüpfung **Einspila**; danach können Sie die App darüber starten.
    - **macOS**: Doppelklick auf `Start MacOS.command`. Beim ersten Mal meldet macOS *„Apple konnte nicht überprüfen,
      ob "Start MacOS.command" frei von Schadsoftware ist“*. Das heißt nicht, dass Schadsoftware gefunden wurde: Die App
      ist nicht mit einem kostenpflichtigen Apple-Entwicklerzertifikat signiert, und macOS meldet das bei jeder
@@ -78,17 +78,20 @@ dauern wenige Sekunden.
 neueste herunter und startet die App damit neu; die Seite lädt sich selbst neu. Ein Song, der gerade geladen oder
 getrennt wird, geht nach dem Neustart weiter (eine Trennung beginnt für diesen Song von vorn). Ihre Songs, Spuren und
 Einstellungen bleiben, wie sie sind. Versionen vor 19.3 starten nicht selbst neu: Schließen Sie das
-Audio-Stems-Fenster und starten Sie die App erneut.
+Einspila-Fenster und starten Sie die App erneut.
 
 ## Wo Ihre Dateien liegen
 
-Songs, Spuren, die Projektdatenbank und Protokolle liegen im Ordner `Audio Stems` in Ihrem Benutzerordner,
-getrennt vom Programm. Die Spuren sind gewöhnliche FLAC-Dateien: `Audio Stems/Music/Stems/<Song>/vocals.flac`
+Songs, Spuren, die Projektdatenbank und Protokolle liegen im Ordner `Einspila` in Ihrem Benutzerordner,
+getrennt vom Programm. Die Spuren sind gewöhnliche FLAC-Dateien: `Einspila/Music/Stems/<Song>/vocals.flac`
 usw., Sie können sie also in jedem anderen Programm verwenden.
+
+Vor Version 32 hieß die App Audio Stems und legte alles im Ordner `Audio Stems` ab; der erste Start einer neueren
+Version benennt diesen Ordner samt Inhalt in `Einspila` um.
 
 ## Womit sich die App verbindet
 
-Alles läuft auf Ihrem Computer. Was Sie in der App tun, wird nur dort gezählt, in `Audio Stems/analytics.db`;
+Alles läuft auf Ihrem Computer. Was Sie in der App tun, wird nur dort gezählt, in `Einspila/analytics.db`;
 Daten über Sie oder Ihre Musik werden nur gesendet, wenn Sie bei einem Bericht auf „Senden“ klicken (siehe [PRIVACY.md](PRIVACY.md)).
 Verbindungen gibt es nur zu:
 
@@ -97,7 +100,7 @@ Verbindungen gibt es nur zu:
   Bibliotheken zu installieren;
 - **Hugging Face** (huggingface.co), **GitHub** (die Releases, die audio-separator nutzt) und
   **cloud.cp.jku.at**: einmal, um ein Trennmodell oder das Beat-Modell bei der ersten Nutzung herunterzuladen;
-- **GitHub** (api.github.com, github.com, release-assets.githubusercontent.com): um nach einer neuen Version von Audio Stems zu suchen und sie
+- **GitHub** (api.github.com, github.com, release-assets.githubusercontent.com): um nach einer neuen Version von Einspila zu suchen und sie
   herunterzuladen, wenn Sie sie installieren möchten;
 - **audio-stems-reports.sergey-polevich.workers.dev** (Cloudflare, EU): nur wenn Sie bei einem Bericht auf „Senden“
   klicken — einmal nach der Installation, wenn die Einrichtung fehlschlägt, oder bei einem fehlgeschlagenen Projekt.
@@ -107,7 +110,7 @@ Verbindungen gibt es nur zu:
 Verwenden Sie die App nur für Musik, die Sie herunterladen und bearbeiten dürfen. Sie umgeht keine
 Zugriffsbeschränkungen.
 
-Audio Stems ist ein kostenloses Hobbyprojekt und wird ohne jede Gewährleistung bereitgestellt, so wie es ist
+Einspila ist ein kostenloses Hobbyprojekt und wird ohne jede Gewährleistung bereitgestellt, so wie es ist
 (siehe [LICENSE](LICENSE)). Für das, was Sie herunterladen, trennen und weitergeben, sind Sie selbst verantwortlich.
 
 Wie die beiden Modelle ausgewählt wurden (Hörtests, Methodik, Gesamtbericht, auf Russisch): [separate-music-instruments-research](https://github.com/sergeypolevich/separate-music-instruments-research).

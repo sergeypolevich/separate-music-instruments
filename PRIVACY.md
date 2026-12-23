@@ -1,13 +1,13 @@
 # Privacy
 
-Audio Stems is a free hobby project by Sergey Polevich (the author). It runs on your computer. This page says what
+Einspila is a free hobby project by Sergey Polevich (the author). It runs on your computer. This page says what
 it records, what it can send, and what happens to it. Questions and deletion requests:
 [GitHub issues](https://github.com/sergeypolevich/separate-music-instruments/issues).
 
 ## On your computer only
 
-- **Your projects**: songs, tracks, the project database and logs in the `Audio Stems` folder in your user folder.
-- **Usage counts** in `Audio Stems/analytics.db`: which buttons and screens you use, how long things take, and the
+- **Your projects**: songs, tracks, the project database and logs in the `Einspila` folder in your user folder.
+- **Usage counts** in `Einspila/analytics.db`: which buttons and screens you use, how long things take, and the
   errors the app met, with a random number for this folder (not linked to you). It is never sent anywhere; you can
   read it with any SQLite tool or delete the file at any time.
 
@@ -59,7 +59,7 @@ the same rights; no personal information is sold or shared for advertising.
 
 ## Children
 
-Audio Stems is not directed to children under 13 and does not knowingly collect personal information from them
+Einspila is not directed to children under 13 and does not knowingly collect personal information from them
 (COPPA). A report contains no information that identifies anyone; if you believe a child sent one with personal
 details in its error text, ask in the issues and it is deleted.
 

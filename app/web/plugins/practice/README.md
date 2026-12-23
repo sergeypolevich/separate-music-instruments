@@ -9,7 +9,7 @@ Play your part along with the song and record yourself. Your waveform runs under
 3. Measure the latency once (see below).
 4. Press record, then ▶, and play. Pausing, or pressing record again, ends the take. While record is on, your last take is not heard and not drawn: the lane shows only what you record now.
 5. Your last take plays along with the song like any part, at every speed in its own pitch; M on the **You** row mutes it. It is raised to the loudness of the part you play, and a limiter keeps it from clipping. The button with two arrows on the **You** row turns on a compressor, which evens out loud and quiet notes (off until you press it, kept with the project).
-6. Once there is a take, the button in the top right corner of its waveform saves two FLAC files to `Music/Exports` in the Audio Stems folder: the song with your take as you hear it now, and only what you recorded (as recorded: not raised, no compressor, no EQ, in time with the song). The folder opens with the file selected.
+6. Once there is a take, the button in the top right corner of its waveform saves two FLAC files to `Music/Exports` in the Einspila folder: the song with your take as you hear it now, and only what you recorded (as recorded: not raised, no compressor, no EQ, in time with the song). The folder opens with the file selected.
 
 Choose the audio input in Settings → Plugins → Practice.
 

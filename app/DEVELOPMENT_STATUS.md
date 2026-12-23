@@ -836,3 +836,18 @@ and links (`android/youtube`, left out with `-Pyoutube=false`), the plugin store
   attack lets a pluck through to the limiter) is unchanged for now. Tests: node 72, `test_plugins_browser.py` 15
   (the follow after a right-button drag, the pressed look, a test with the worker blocked), the Android debug APK
   carries the worker. Not run on a phone.
+
+## Version 32 — distribution and the name Einspila (branch `ios-check`)
+
+- **Distribution (2026-12-22):** the Windows installer (Inno Setup, unsigned), winget manifests, the Mac app in a DMG
+  (signed and notarized once the secrets exist), TestFlight upload from CI, store texts for Play (26 languages) and the
+  App Store (18), store pictures (`tools/store_assets.py`), `docs/DISTRIBUTION.md` and `docs/PUBLISHING_CHECKLIST.md`.
+  The phone store builds have no YouTube; the page hides the song search there (`health.search` is false).
+- **The name Einspila (2026-12-23, asked by the author):** the product is Einspila everywhere a user sees it (page,
+  translations, launchers, installers, the Mac app, both phone apps, docs, store texts). `~/Audio Stems` is renamed
+  `~/Einspila` on the first start (`config.move_legacy_storage`; kept when a setting names it or it is in use, then
+  `data_home()` keeps using it). Store IDs `com.einspila.app` (Android and iOS), `com.einspila.desktop` (Mac). Release
+  files `Einspila-*`; the zips are also attached as `Audio-Stems-*.zip`, the names versions before 32 update from.
+  Kept: the repository name, the Python package `audio_stems`, Kotlin packages `audiostems.*`, `AUDIO_STEMS_*`
+  settings, browser storage keys and the language cookie, the report receiver's address. Tests: the whole default
+  Python suite (352 passed), all `:api:test`.

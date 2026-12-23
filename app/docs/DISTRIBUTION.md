@@ -11,11 +11,11 @@ The step-by-step list to tick off is `docs/PUBLISHING_CHECKLIST.md`.
 |---|---|---|---|---|
 | Google Play | AAB, `./gradlew :app:bundleRelease -Pyoutube=false` | the author's upload key; Google re-signs (Play App Signing) | $25 once | left out |
 | App Store (iPhone, iPad) | IPA archived and uploaded by `.github/workflows/ios.yml` | Apple, in the cloud, through the author's App Store Connect API key | $99 a year | left out |
-| Mac app (outside the Mac App Store) | `Audio Stems.dmg` with `Audio Stems.app`, from `release.yml` | Developer ID Application certificate, notarized by Apple | in the $99 above | kept |
-| Windows installer (GitHub) | `Audio-Stems-Setup.exe` (Inno Setup), from `release.yml` | unsigned, later SignPath Foundation (free for open source) | free | kept |
-| `winget install AudioStems` | the same installer, a manifest in microsoft/winget-pkgs | — | free | kept |
+| Mac app (outside the Mac App Store) | `Einspila.dmg` with `Einspila.app`, from `release.yml` | Developer ID Application certificate, notarized by Apple | in the $99 above | kept |
+| Windows installer (GitHub) | `Einspila-Setup.exe` (Inno Setup), from `release.yml` | unsigned, later SignPath Foundation (free for open source) | free | kept |
+| `winget install Einspila` | the same installer, a manifest in microsoft/winget-pkgs | — | free | kept |
 | Microsoft Store (later) | MSIX with the runtime inside | Microsoft signs it | free for individuals since 2025 | left out |
-| GitHub zip archives | as now, `Audio-Stems-Windows.zip`, `Audio-Stems-macOS.zip` | — | free | kept |
+| GitHub zip archives | as now, `Einspila-Windows.zip`, `Einspila-macOS.zip` | — | free | kept |
 | Android APK on GitHub (`android-vN`) | `assembleRelease -Pyoutube=false` | the author's key | free | left out |
 
 Why YouTube is left out of the stores: Google Play's policy and the App Store's guidelines (5.2.3) forbid saving
@@ -31,7 +31,7 @@ anyway». That is the state of the zip today. Free ways to make it go away, in o
    and a «Code signing policy» page in the repository. The certificate names «SignPath Foundation» as the publisher,
    and the release must say «Free code signing provided by SignPath.io, certificate by SignPath Foundation». The
    author applies at signpath.org; the policy page is `docs/CODE_SIGNING.md` (prepared).
-2. **winget**: `winget install AudioStems` downloads the installer without the browser's «mark of the web», so
+2. **winget**: `winget install Einspila` downloads the installer without the browser's «mark of the web», so
    SmartScreen does not stop it. A pull request to microsoft/winget-pkgs per version (manifest prepared in
    `app/packaging/winget/`).
 3. **Microsoft Store**: free registration for individuals since September 2025 (companies too since May 2026); an
@@ -52,7 +52,7 @@ Paid ways not taken: an OV/EV certificate (about $200–400 a year), Azure Artif
 2. **Upload key**: `keytool` as in `docs/ANDROID_STORE.md`, kept outside the repository with a backup; enroll in
    Play App Signing (Google keeps the app signing key).
 3. **Apple Developer Program** ($99 a year, as an individual: the seller name is the author's name). In App Store
-   Connect: the app record (bundle ID `io.github.sergeypolevich.audiostems`), the **trader status** for the EU (a
+   Connect: the app record (bundle ID `com.einspila.app`), the **trader status** for the EU (a
    free app without earnings can declare «not a trader»; a trader's address and phone are shown publicly in the EU),
    the agreements, and the **Increased Memory Limit** capability on the App ID.
 4. **Certificates for CI** (GitHub → Settings → Secrets → Actions), listed in «CI secrets» below.
@@ -70,7 +70,7 @@ Paid ways not taken: an OV/EV certificate (about $200–400 a year), Azure Artif
 | 2 | Store screenshots, the Play feature graphic and icons, made by a script from the real page with a demo song | `tools/store_assets.py` → `store/` |
 | 3 | Google Play: the listing in 26 languages updated to version 31 (sets, sections, sharing), the Data safety, content rating and permissions answers, the closed-test guide, `versionCode` from the version | `docs/ANDROID_STORE.md`, `android/app/build.gradle.kts` |
 | 4 | App Store: the listing in the App Store's languages, App Privacy answers, age rating, review notes, `PrivacyInfo.xcprivacy`, the store build without YouTube, an archive and TestFlight upload job that waits for the secrets | `docs/IOS_STORE.md`, `ios/`, `.github/workflows/ios.yml` |
-| 5 | The Mac app: `Audio Stems.app` in a DMG, signed and notarized when the secrets exist, unsigned otherwise | `packaging/macos/`, `release.yml` |
+| 5 | The Mac app: `Einspila.app` in a DMG, signed and notarized when the secrets exist, unsigned otherwise | `packaging/macos/`, `release.yml` |
 | 6 | The Windows installer: Inno Setup, per user, no administrator rights, Start menu and desktop shortcuts, uninstaller that keeps the user's songs; winget manifest; SignPath policy page | `packaging/windows/`, `packaging/winget/`, `docs/CODE_SIGNING.md`, `release.yml` |
 | 7 | README in three languages: download links for the installer, the DMG and the stores; PRIVACY and THIRD_PARTY checked for the stores | root |
 | 8 | Microsoft Store MSIX with everything inside (after the rest) | later |
@@ -92,12 +92,12 @@ Both keep the desktop as it is: the launcher installs Python and the locked libr
 2–3 GB, a few minutes), then opens the page in the browser; updates come from GitHub Releases as now. The code lives
 in a folder the user can write to, so the in-app updater keeps working:
 
-- **Windows**: the installer copies the release's files to `%LOCALAPPDATA%\Programs\Audio Stems` (no administrator
-  rights), adds «Audio Stems» to the Start menu (and the desktop if chosen) and an uninstaller. The shortcut runs
+- **Windows**: the installer copies the release's files to `%LOCALAPPDATA%\Programs\Einspila` (no administrator
+  rights), adds «Einspila» to the Start menu (and the desktop if chosen) and an uninstaller. The shortcut runs
   `Start Windows.bat` in its window, which shows the first start's progress. Uninstalling removes the program and its
-  Python environment, never `~/Audio Stems` (the songs, the database, the logs).
-- **macOS**: `Audio Stems.app` carries the release's files; its small launcher copies them to
-  `~/Library/Application Support/Audio Stems` when that copy is missing or older than the app, then opens
+  Python environment, never `~/Einspila` (the songs, the database, the logs).
+- **macOS**: `Einspila.app` carries the release's files; its small launcher copies them to
+  `~/Library/Application Support/Einspila` when that copy is missing or older than the app, then opens
   `Start MacOS.command` there in Terminal (the first start's progress). The signed bundle itself never changes, so
   its signature stays valid; the in-app updater updates the copy.
 

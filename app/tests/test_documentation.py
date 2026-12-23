@@ -35,9 +35,9 @@ def test_readme_describes_shared_api_worker_and_restart_limits():
 
 def test_user_readmes_explain_download_and_start_in_three_languages():
     root = Path(__file__).parents[2]
-    for name, words in (("README.md", ("Audio-Stems-Windows.zip", "Audio-Stems-macOS.zip", "Phones and tablets are not supported")),
-                        ("README.ru.md", ("Audio-Stems-Windows.zip", "Audio-Stems-macOS.zip", "Телефоны и планшеты не поддерживаются")),
-                        ("README.de.md", ("Audio-Stems-Windows.zip", "Audio-Stems-macOS.zip", "Smartphones und Tablets werden nicht unterstützt"))):
+    for name, words in (("README.md", ("Einspila-Windows.zip", "Einspila-macOS.zip", "Phones and tablets are not supported")),
+                        ("README.ru.md", ("Einspila-Windows.zip", "Einspila-macOS.zip", "Телефоны и планшеты не поддерживаются")),
+                        ("README.de.md", ("Einspila-Windows.zip", "Einspila-macOS.zip", "Smartphones und Tablets werden nicht unterstützt"))):
         text = (root / name).read_text(encoding="utf-8")
         others = {"README.md", "README.ru.md", "README.de.md"} - {name}  # links to the other languages
         for required in ("Start Windows.bat", "Start MacOS.command", "app/README.md", "(LICENSE)", *others, *words):

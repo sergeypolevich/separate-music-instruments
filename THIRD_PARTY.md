@@ -1,6 +1,6 @@
 # Third-party software and models
 
-Audio Stems itself is MIT-licensed ([LICENSE](LICENSE)). This repository contains only its own code and one
+Einspila itself is MIT-licensed ([LICENSE](LICENSE)). This repository contains only its own code and one
 vendored file. Everything else below is downloaded on the user's computer, from its official source, the first
 time it is needed; none of it is redistributed here.
 

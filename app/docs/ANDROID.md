@@ -1,4 +1,4 @@
-# Audio Stems for Android — requirements and plan
+# Einspila for Android — requirements and plan
 
 A separate app with its own releases (`android-vN`), in this repository. It runs entirely on the phone: no server, no
 account, no internet after the model download. Agreed with the user on 2026-12-14; iOS follows the same design later.
@@ -92,7 +92,7 @@ release. Steps, one commit each with its tests:
 2. Two picked files with one name; a warning under 4 GB of RAM. Done.
 3. The notification in the app's language with the time left; a pause on severe thermal status. Done.
 4. «Save as FLAC» for the mix; «Share» for the stems. Done: two buttons by the project's size, on the phone only; the
-   mix goes to Music/Audio Stems (MediaStore) under the desktop's export names.
+   mix goes to Music/Einspila (MediaStore) under the desktop's export names.
 5. Lock-screen and headset controls (a media session). Done: the page reports to the browser's Media Session and to
    the app, whose media-playback service shows it and keeps playing with the screen off.
 6. YouTube search and links in Kotlin, in a module a build flag leaves out. Done: `android/youtube` (the desktop's
@@ -130,4 +130,4 @@ release. Steps, one commit each with its tests:
 11. Practice (recording a take), last: the plugin's files routes (takes in <project>/plugins/practice/, within its
    storage_mb, removed with the plugin) and the microphone (RECORD_AUDIO, asked when recording starts, then given to
    the page's getUserMedia). Checked on the POCO: takes recorded while the song plays are
-   stored, and «Save» puts the mix and the raw take into Music/Audio Stems, which the plugin's message now names.
+   stored, and «Save» puts the mix and the raw take into Music/Einspila, which the plugin's message now names.

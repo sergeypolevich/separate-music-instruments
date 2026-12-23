@@ -1,4 +1,4 @@
-# Audio Stems for iPhone — plan
+# Einspila for iPhone — plan
 
 The Android app's design (`docs/ANDROID.md`: own files, separation on the phone, every desktop feature, YouTube only
 in builds that do not go to a store) for iPhone and iPad. Asked for on 2026-12-16.

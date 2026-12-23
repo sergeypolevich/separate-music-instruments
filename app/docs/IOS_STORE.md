@@ -1,4 +1,4 @@
-# Audio Stems for iPhone and iPad — App Store listing and release
+# Einspila for iPhone and iPad — App Store listing and release
 
 What App Store Connect asks and what to answer, then the listing in the 18 App Store languages the app also speaks
 (Albanian, Belarusian, Bosnian, Bulgarian, Galician, Lithuanian, Macedonian and Serbian have no App Store
@@ -13,8 +13,8 @@ descriptions these are, with the queue and the requirements made iOS's.
    the `.p8` (only once), note the Key ID and the Issuer ID.
 2. GitHub → the repository → **Settings → Secrets and variables → Actions → New repository secret**:
    `APPLE_TEAM_ID` (Membership details), `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (the whole file's text).
-3. App Store Connect → **Apps → + → New App**: iOS, name «Audio Stems», primary language English (U.S.), bundle ID
-   `io.github.sergeypolevich.audiostems` (register it first under Certificates, Identifiers & Profiles →
+3. App Store Connect → **Apps → + → New App**: iOS, name «Einspila», primary language English (U.S.), bundle ID
+   `com.einspila.app` (register it first under Certificates, Identifiers & Profiles →
    Identifiers if the list lacks it, with the capability **Increased Memory Limit**), SKU `audiostems`.
 4. GitHub → **Actions → iOS → Run workflow**, branch `main`, tick **testflight**. The job archives the store build
    with `MARKETING_VERSION` from `app/VERSION` and the run number as the build number, signs it in the cloud and
@@ -51,9 +51,9 @@ descriptions these are, with the queue and the requirements made iOS's.
 Paste into **App Review Information → Notes**, and attach a short audio file you own (10–30 s) under **Attachment**:
 
 ```
-Audio Stems separates a song the user owns into vocals, drums, bass and other, on the device. No account is needed.
+Einspila separates a song the user owns into vocals, drums, bass and other, on the device. No account is needed.
 
-To try it: tap «Add songs», pick the attached audio file in Files (or share an audio file to Audio Stems from
+To try it: tap «Add songs», pick the attached audio file in Files (or share an audio file to Einspila from
 another app). The first separation downloads the model (84 MB) from Hugging Face once; then the song is separated
 on the device and its tracks play in sync with volume,
 solo and mute for each.
@@ -80,7 +80,7 @@ language.
 
 ## Listing
 
-The name is «Audio Stems» in every language (if the name is taken: «Audio Stems: Practice»). The subtitle has at most
+The name is «Einspila» in every language (if the name is taken: «Einspila: Practice»). The subtitle has at most
 30 characters, the keywords at most 100 (commas, no spaces after them, without the app's name), the promotional text
 at most 170, the description at most 4000.
 
@@ -94,7 +94,7 @@ at most 170, the description at most 4000.
 
 **Description:**
 
-A practice tool for musicians. Audio Stems separates a song into four tracks — vocals, drums, bass and everything else — right on your phone, then plays them in sync, so you can turn down the part you want to play yourself.
+A practice tool for musicians. Einspila separates a song into four tracks — vocals, drums, bass and everything else — right on your phone, then plays them in sync, so you can turn down the part you want to play yourself.
 
 • Opens your own audio and video files, from the file picker or through Share in another app.
 • Separates on the phone, with no server and no account: your music never leaves it. The model (84 MB) is downloaded once.
@@ -119,7 +119,7 @@ Separation takes time on a phone or tablet. Needs iOS 16 or later.
 
 **Description:**
 
-أداة تدريب للموسيقيين. يفصل Audio Stems الأغنية إلى أربعة مسارات — الغناء والطبول والباص وكل ما تبقى — على هاتفك مباشرة، ثم يشغّلها معًا بتزامن، لتخفض صوت الجزء الذي تريد أن تعزفه بنفسك.
+أداة تدريب للموسيقيين. يفصل Einspila الأغنية إلى أربعة مسارات — الغناء والطبول والباص وكل ما تبقى — على هاتفك مباشرة، ثم يشغّلها معًا بتزامن، لتخفض صوت الجزء الذي تريد أن تعزفه بنفسك.
 
 • يفتح ملفات الصوت والفيديو الخاصة بك، من منتقي الملفات أو عبر «مشاركة» من تطبيق آخر.
 • يفصل على الهاتف، بلا خادم ولا حساب: موسيقاك لا تغادره. يُنزَّل النموذج (84 ميغابايت) مرة واحدة.
@@ -144,7 +144,7 @@ Separation takes time on a phone or tablet. Needs iOS 16 or later.
 
 **Description:**
 
-Una eina de pràctica per a músics. Audio Stems separa una cançó en quatre pistes —veu, bateria, baix i tota la resta— directament al teu telèfon, i després les reprodueix sincronitzades, perquè puguis abaixar la part que vols tocar tu.
+Una eina de pràctica per a músics. Einspila separa una cançó en quatre pistes —veu, bateria, baix i tota la resta— directament al teu telèfon, i després les reprodueix sincronitzades, perquè puguis abaixar la part que vols tocar tu.
 
 • Obre els teus propis fitxers d'àudio i de vídeo, des del selector de fitxers o amb Comparteix des d'una altra aplicació.
 • Separa al telèfon, sense servidor ni compte: la teva música no en surt mai. El model (84 MB) es baixa una sola vegada.
@@ -169,7 +169,7 @@ La separació triga una estona en un telèfon o una tauleta. Cal iOS 16 o poster
 
 **Description:**
 
-一款为音乐人打造的练习工具。Audio Stems 直接在你的手机上把一首歌分离成四条音轨——人声、鼓、贝斯和其余所有声音——然后同步播放，让你调低想要自己演奏的那一部分。
+一款为音乐人打造的练习工具。Einspila 直接在你的手机上把一首歌分离成四条音轨——人声、鼓、贝斯和其余所有声音——然后同步播放，让你调低想要自己演奏的那一部分。
 
 • 打开你自己的音频和视频文件：从文件选择器，或从其他应用“分享”过来。
 • 在手机上分离，无需服务器，无需账号：你的音乐不会离开手机。模型（84 MB）只需下载一次。
@@ -194,7 +194,7 @@ La separació triga una estona en un telèfon o una tauleta. Cal iOS 16 o poster
 
 **Description:**
 
-Alat za vježbanje za glazbenike. Audio Stems razdvaja pjesmu na četiri trake — vokal, bubnjeve, bas i sve ostalo — izravno na vašem telefonu, a zatim ih reproducira usklađeno, da možete utišati dionicu koju želite svirati sami.
+Alat za vježbanje za glazbenike. Einspila razdvaja pjesmu na četiri trake — vokal, bubnjeve, bas i sve ostalo — izravno na vašem telefonu, a zatim ih reproducira usklađeno, da možete utišati dionicu koju želite svirati sami.
 
 • Otvara vaše vlastite audio i video datoteke, iz odabira datoteka ili putem Dijeli iz druge aplikacije.
 • Razdvaja na telefonu, bez poslužitelja i bez računa: vaša glazba ga ne napušta. Model (84 MB) preuzima se jednom.
@@ -219,7 +219,7 @@ Razdvajanje na telefonu ili tabletu traje neko vrijeme. Potreban je iOS 16 ili n
 
 **Description:**
 
-Nástroj na cvičení pro muzikanty. Audio Stems rozdělí skladbu na čtyři stopy — zpěv, bicí, basu a všechno ostatní — přímo ve vašem telefonu a pak je přehraje synchronně, takže můžete ztlumit part, který chcete hrát sami.
+Nástroj na cvičení pro muzikanty. Einspila rozdělí skladbu na čtyři stopy — zpěv, bicí, basu a všechno ostatní — přímo ve vašem telefonu a pak je přehraje synchronně, takže můžete ztlumit part, který chcete hrát sami.
 
 • Otevírá vaše vlastní zvukové a video soubory, z výběru souborů nebo přes Sdílet z jiné aplikace.
 • Rozděluje v telefonu, bez serveru a bez účtu: vaše hudba ho neopustí. Model (84 MB) se stáhne jednou.
@@ -244,7 +244,7 @@ Dělení v telefonu nebo tabletu chvíli trvá. Vyžaduje iOS 16 nebo novější
 
 **Description:**
 
-Et øveværktøj til musikere. Audio Stems deler en sang op i fire spor — vokal, trommer, bas og alt det andet — direkte på din telefon og afspiller dem derefter synkront, så du kan skrue ned for den stemme, du selv vil spille.
+Et øveværktøj til musikere. Einspila deler en sang op i fire spor — vokal, trommer, bas og alt det andet — direkte på din telefon og afspiller dem derefter synkront, så du kan skrue ned for den stemme, du selv vil spille.
 
 • Åbner dine egne lyd- og videofiler, fra filvælgeren eller via Del i en anden app.
 • Deler op på telefonen, uden server og uden konto: din musik forlader den aldrig. Modellen (84 MB) hentes én gang.
@@ -269,7 +269,7 @@ Opdelingen tager tid på en telefon eller tablet. Kræver iOS 16 eller nyere.
 
 **Description:**
 
-Een oefentool voor muzikanten. Audio Stems splitst een nummer in vier sporen — zang, drums, bas en al de rest — rechtstreeks op je telefoon, en speelt ze daarna synchroon af, zodat je de partij die je zelf wilt spelen zachter zet.
+Een oefentool voor muzikanten. Einspila splitst een nummer in vier sporen — zang, drums, bas en al de rest — rechtstreeks op je telefoon, en speelt ze daarna synchroon af, zodat je de partij die je zelf wilt spelen zachter zet.
 
 • Opent je eigen audio- en videobestanden, via de bestandskiezer of via Delen vanuit een andere app.
 • Splitst op de telefoon, zonder server en zonder account: je muziek verlaat hem nooit. Het model (84 MB) wordt één keer gedownload.
@@ -294,7 +294,7 @@ Splitsen kost tijd op een telefoon of tablet. Vereist iOS 16 of later.
 
 **Description:**
 
-Ein Übungswerkzeug für Musiker. Audio Stems zerlegt einen Song direkt auf deinem Handy in vier Spuren — Gesang, Schlagzeug, Bass und alles andere — und spielt sie dann synchron ab, damit du die Stimme leiser drehen kannst, die du selbst spielen willst.
+Ein Übungswerkzeug für Musiker. Einspila zerlegt einen Song direkt auf deinem Handy in vier Spuren — Gesang, Schlagzeug, Bass und alles andere — und spielt sie dann synchron ab, damit du die Stimme leiser drehen kannst, die du selbst spielen willst.
 
 • Öffnet deine eigenen Audio- und Videodateien, aus der Dateiauswahl oder über „Teilen“ in einer anderen App.
 • Trennt auf dem Handy, ohne Server und ohne Konto: Deine Musik verlässt es nie. Das Modell (84 MB) wird einmal geladen.
@@ -319,7 +319,7 @@ Die Trennung braucht auf einem Telefon oder Tablet Zeit. Erfordert iOS 16 oder n
 
 **Description:**
 
-Ένα εργαλείο εξάσκησης για μουσικούς. Το Audio Stems χωρίζει ένα τραγούδι σε τέσσερα κανάλια — φωνή, ντραμς, μπάσο και όλα τα υπόλοιπα — απευθείας στο τηλέφωνό σας και μετά τα παίζει συγχρονισμένα, ώστε να χαμηλώσετε το μέρος που θέλετε να παίξετε εσείς.
+Ένα εργαλείο εξάσκησης για μουσικούς. Το Einspila χωρίζει ένα τραγούδι σε τέσσερα κανάλια — φωνή, ντραμς, μπάσο και όλα τα υπόλοιπα — απευθείας στο τηλέφωνό σας και μετά τα παίζει συγχρονισμένα, ώστε να χαμηλώσετε το μέρος που θέλετε να παίξετε εσείς.
 
 • Ανοίγει τα δικά σας αρχεία ήχου και βίντεο, από την επιλογή αρχείων ή μέσω «Κοινοποίηση» από άλλη εφαρμογή.
 • Κάνει τον διαχωρισμό στο τηλέφωνο, χωρίς διακομιστή και χωρίς λογαριασμό: η μουσική σας δεν φεύγει ποτέ από αυτό. Το μοντέλο (84 MB) κατεβαίνει μία φορά.
@@ -344,7 +344,7 @@ Die Trennung braucht auf einem Telefon oder Tablet Zeit. Erfordert iOS 16 oder n
 
 **Description:**
 
-כלי תרגול למוזיקאים. Audio Stems מפריד שיר לארבעה ערוצים — שירה, תופים, בס וכל השאר — ישירות בטלפון שלכם, ואז מנגן אותם בסנכרון, כדי שתנמיכו את התפקיד שאתם רוצים לנגן בעצמכם.
+כלי תרגול למוזיקאים. Einspila מפריד שיר לארבעה ערוצים — שירה, תופים, בס וכל השאר — ישירות בטלפון שלכם, ואז מנגן אותם בסנכרון, כדי שתנמיכו את התפקיד שאתם רוצים לנגן בעצמכם.
 
 • פותח את קובצי האודיו והווידאו שלכם, מבוחר הקבצים או דרך „שיתוף” מאפליקציה אחרת.
 • ההפרדה נעשית בטלפון, בלי שרת ובלי חשבון: המוזיקה שלכם לא יוצאת ממנו. המודל (84 MB) יורד פעם אחת.
@@ -369,7 +369,7 @@ Die Trennung braucht auf einem Telefon oder Tablet Zeit. Erfordert iOS 16 oder n
 
 **Description:**
 
-संगीतकारों के लिए अभ्यास का टूल। Audio Stems किसी गाने को सीधे आपके फ़ोन पर चार ट्रैक में अलग करता है — वोकल, ड्रम, बास और बाकी सब — और फिर उन्हें एक साथ बजाता है, ताकि आप वह हिस्सा धीमा कर सकें जिसे आप खुद बजाना चाहते हैं।
+संगीतकारों के लिए अभ्यास का टूल। Einspila किसी गाने को सीधे आपके फ़ोन पर चार ट्रैक में अलग करता है — वोकल, ड्रम, बास और बाकी सब — और फिर उन्हें एक साथ बजाता है, ताकि आप वह हिस्सा धीमा कर सकें जिसे आप खुद बजाना चाहते हैं।
 
 • आपकी अपनी ऑडियो और वीडियो फ़ाइलें खोलता है, फ़ाइल चुनने वाले से या किसी दूसरे ऐप से «शेयर» करके।
 • फ़ोन पर ही अलग करता है, बिना सर्वर और बिना खाते के: आपका संगीत फ़ोन से बाहर नहीं जाता। मॉडल (84 MB) एक बार डाउनलोड होता है।
@@ -394,7 +394,7 @@ Die Trennung braucht auf einem Telefon oder Tablet Zeit. Erfordert iOS 16 oder n
 
 **Description:**
 
-Et øveverktøy for musikere. Audio Stems deler en sang i fire spor — vokal, trommer, bass og alt det andre — rett på telefonen din, og spiller dem så av synkront, slik at du kan skru ned stemmen du vil spille selv.
+Et øveverktøy for musikere. Einspila deler en sang i fire spor — vokal, trommer, bass og alt det andre — rett på telefonen din, og spiller dem så av synkront, slik at du kan skru ned stemmen du vil spille selv.
 
 • Åpner dine egne lyd- og videofiler, fra filvelgeren eller via Del i en annen app.
 • Deler på telefonen, uten server og uten konto: musikken din forlater den aldri. Modellen (84 MB) lastes ned én gang.
@@ -419,7 +419,7 @@ Delingen tar tid på en telefon eller et nettbrett. Krever iOS 16 eller nyere.
 
 **Description:**
 
-Инструмент для занятий музыкантов. Audio Stems разделяет песню на четыре дорожки — вокал, барабаны, бас и всё остальное — прямо на телефоне, а затем проигрывает их синхронно, чтобы вы убрали партию, которую хотите сыграть сами.
+Инструмент для занятий музыкантов. Einspila разделяет песню на четыре дорожки — вокал, барабаны, бас и всё остальное — прямо на телефоне, а затем проигрывает их синхронно, чтобы вы убрали партию, которую хотите сыграть сами.
 
 • Открывает ваши собственные аудио- и видеофайлы — из выбора файлов или через «Поделиться» в другом приложении.
 • Разделяет на телефоне, без сервера и без аккаунта: ваша музыка не покидает его. Модель (84 МБ) скачивается один раз.
@@ -444,7 +444,7 @@ Delingen tar tid på en telefon eller et nettbrett. Krever iOS 16 eller nyere.
 
 **Description:**
 
-Nástroj na cvičenie pre hudobníkov. Audio Stems rozdelí skladbu na štyri stopy — spev, bicie, basu a všetko ostatné — priamo vo vašom telefóne a potom ich prehrá synchrónne, aby ste mohli stlmiť part, ktorý chcete hrať sami.
+Nástroj na cvičenie pre hudobníkov. Einspila rozdelí skladbu na štyri stopy — spev, bicie, basu a všetko ostatné — priamo vo vašom telefóne a potom ich prehrá synchrónne, aby ste mohli stlmiť part, ktorý chcete hrať sami.
 
 • Otvára vaše vlastné zvukové a video súbory, z výberu súborov alebo cez Zdieľať z inej aplikácie.
 • Rozdeľuje v telefóne, bez servera a bez účtu: vaša hudba ho neopustí. Model (84 MB) sa stiahne raz.
@@ -469,7 +469,7 @@ Delenie v telefóne alebo tablete chvíľu trvá. Vyžaduje iOS 16 alebo novší
 
 **Description:**
 
-Orodje za vadbo za glasbenike. Audio Stems razdeli skladbo na štiri sledi — vokal, bobne, bas in vse ostalo — kar na vašem telefonu, nato pa jih predvaja usklajeno, da lahko utišate dionico, ki jo želite igrati sami.
+Orodje za vadbo za glasbenike. Einspila razdeli skladbo na štiri sledi — vokal, bobne, bas in vse ostalo — kar na vašem telefonu, nato pa jih predvaja usklajeno, da lahko utišate dionico, ki jo želite igrati sami.
 
 • Odpre vaše lastne zvočne in video datoteke, iz izbirnika datotek ali prek Deli iz druge aplikacije.
 • Razdeli na telefonu, brez strežnika in brez računa: vaša glasba ga ne zapusti. Model (84 MB) se prenese enkrat.
@@ -494,7 +494,7 @@ Razdeljevanje na telefonu ali tablici traja nekaj časa. Potreben je iOS 16 ali 
 
 **Description:**
 
-Una herramienta de práctica para músicos. Audio Stems separa una canción en cuatro pistas —voz, batería, bajo y todo lo demás— directamente en tu teléfono, y luego las reproduce sincronizadas para que bajes la parte que quieres tocar tú.
+Una herramienta de práctica para músicos. Einspila separa una canción en cuatro pistas —voz, batería, bajo y todo lo demás— directamente en tu teléfono, y luego las reproduce sincronizadas para que bajes la parte que quieres tocar tú.
 
 • Abre tus propios archivos de audio y vídeo, desde el selector de archivos o con Compartir desde otra app.
 • Separa en el teléfono, sin servidor y sin cuenta: tu música nunca sale de él. El modelo (84 MB) se descarga una sola vez.
@@ -519,7 +519,7 @@ La separación lleva tiempo en un teléfono o una tableta. Requiere iOS 16 o pos
 
 **Description:**
 
-Інструмент для занять музикантів. Audio Stems розділяє пісню на чотири доріжки — вокал, барабани, бас і все інше — просто на телефоні, а потім відтворює їх синхронно, щоб ви приглушили партію, яку хочете зіграти самі.
+Інструмент для занять музикантів. Einspila розділяє пісню на чотири доріжки — вокал, барабани, бас і все інше — просто на телефоні, а потім відтворює їх синхронно, щоб ви приглушили партію, яку хочете зіграти самі.
 
 • Відкриває ваші власні аудіо- та відеофайли — з вибору файлів або через «Поділитися» в іншому застосунку.
 • Розділяє на телефоні, без сервера й без облікового запису: ваша музика не залишає його. Модель (84 МБ) завантажується один раз.

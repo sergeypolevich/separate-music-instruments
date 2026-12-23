@@ -4,7 +4,7 @@ Measures the memory and time of Practice's **Save as FLAC**: one click renders a
 
 Nothing here changes the app. The scripts run the real API and the real page from outside:
 
-- `serve.py` starts the API on a temporary folder with three projects: 5, 10 and 20 minutes, each with four stereo stems and a take on the bass. It never touches `~/Audio Stems`, opens no folders and sends no reports.
+- `serve.py` starts the API on a temporary folder with three projects: 5, 10 and 20 minutes, each with four stereo stems and a take on the bass. It never touches `~/Einspila`, opens no folders and sends no reports.
 - `measure.py` drives a separate headless Chrome (a fresh profile) through the bare DevTools protocol and samples memory 20 times a second. It covers every Chrome process by kind and the server. For each length it runs a warm-up and then three exports, one after another, and records 10 s and 30 s after each one plus a reading after a forced garbage collection.
 - `analyze.py` prints each export by stage (render, WAV encoding, upload, FLAC on the server, response), a summary with median and range, and a Markdown table.
 

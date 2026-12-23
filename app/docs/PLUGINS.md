@@ -1,4 +1,4 @@
-# Writing a plugin for Audio Stems
+# Writing a plugin for Einspila
 
 A plugin adds a feature to the project page: a layer over the waveforms, a button in the footer or in a stem row,
 an effect on a stem's sound, its own window. Plugins come only from the app's own store: the folders in
@@ -24,7 +24,7 @@ app/web/plugins/<id>/
   "order": 2,
   "name": "Beat grid",
   "description": "Lines on the song's beats over the waveforms…",
-  "author": "Audio Stems",
+  "author": "Einspila",
   "version": "1.0",
   "permissions": ["analysis"]
 }

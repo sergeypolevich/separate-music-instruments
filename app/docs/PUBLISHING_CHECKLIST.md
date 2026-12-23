@@ -1,6 +1,6 @@
 # Publishing checklist
 
-Everything to tick off to publish Audio Stems: once before the first publication, before every release, the
+Everything to tick off to publish Einspila: once before the first publication, before every release, the
 publication itself per channel, and after it. The reasons and the plan are in `docs/DISTRIBUTION.md`; the store
 texts in `docs/ANDROID_STORE.md` and `docs/IOS_STORE.md`. **(A)** marks the author's part (accounts, money, secrets,
 devices); everything else the repository or the coding agent does.
@@ -23,7 +23,7 @@ the GitHub APK **without YouTube**, the same build as Play.
       seller name shown in the store is the legal name.
 - [ ] (A) App Store Connect → **Business**: accept the Free Apps agreement (the paid one is not needed).
 - [ ] (A) App Store Connect → **Business → Digital Services Act**: «not a trader».
-- [ ] (A) SignPath Foundation: apply at signpath.org once a release has `Audio-Stems-Setup.exe` (from version 32).
+- [ ] (A) SignPath Foundation: apply at signpath.org once a release has `Einspila-Setup.exe` (from version 32).
 - [ ] (A) Microsoft Partner Center: later, when the Microsoft Store package exists (section 5).
 
 ### Keys and secrets
@@ -50,10 +50,10 @@ the GitHub APK **without YouTube**, the same build as Play.
 
 ### App records
 - [ ] (A) Apple: developer.apple.com → **Certificates, Identifiers & Profiles → Identifiers → +** → App IDs →
-      `io.github.sergeypolevich.audiostems`, capability **Increased Memory Limit** ticked.
-- [ ] (A) App Store Connect → **Apps → + → New App**: iOS, «Audio Stems» (if taken: «Audio Stems: Practice»),
+      `com.einspila.app`, capability **Increased Memory Limit** ticked.
+- [ ] (A) App Store Connect → **Apps → + → New App**: iOS, «Einspila» (if taken: «Einspila: Practice»),
       English (U.S.), that bundle ID, SKU `audiostems`.
-- [ ] (A) Play Console → **Create app**: «Audio Stems», English (United States), App, Free; accept the declarations.
+- [ ] (A) Play Console → **Create app**: «Einspila», English (United States), App, Free; accept the declarations.
 - [ ] (A) Play Console → **Setup → App integrity**: Play App Signing on (the default for new apps).
 
 ### People
@@ -89,7 +89,7 @@ the GitHub APK **without YouTube**, the same build as Play.
 - [ ] New permissions, background modes or foreground services: their declarations in both stores.
 
 ### Builds
-- [ ] Desktop: comes from the release (`release.yml`): two zips, `Audio-Stems.dmg`, `Audio-Stems-Setup.exe`.
+- [ ] Desktop: comes from the release (`release.yml`): two zips, `Einspila.dmg`, `Einspila-Setup.exe`.
 - [ ] Android: on the author's computer, `beat_this.onnx` and the sections models exported into the assets, then
       `./gradlew :app:bundleRelease -Pyoutube=false` → `app-release.aab`; the APK for GitHub with
       `assembleRelease -Pyoutube=false`.

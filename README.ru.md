@@ -1,4 +1,4 @@
-# Audio Stems
+# Einspila
 
 [English](README.md) · **Русский** · [Deutsch](README.de.md)
 
@@ -36,25 +36,25 @@
 ## Как скачать и запустить
 
 **Установщиком** (с версии 32):
-- **Windows**: **[Audio-Stems-Setup.exe](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Audio-Stems-Setup.exe)** ставит приложение только для вашего
-  пользователя, без пароля администратора, и добавляет **Audio Stems** в меню «Пуск» (**Start**). Установщик пока не
+- **Windows**: **[Einspila-Setup.exe](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Einspila-Setup.exe)** ставит приложение только для вашего
+  пользователя, без пароля администратора, и добавляет **Einspila** в меню «Пуск» (**Start**). Установщик пока не
   подписан, поэтому Windows может написать *“Windows protected your PC”*: нажмите **More info → Run anyway**. Или в
-  терминале: `winget install SergeyPolevich.AudioStems` (когда пакет опубликуют) — тогда предупреждения нет.
-- **macOS**: **[Audio-Stems.dmg](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Audio-Stems.dmg)**: откройте его и перетащите **Audio Stems** в
+  терминале: `winget install SergeyPolevich.Einspila` (когда пакет опубликуют) — тогда предупреждения нет.
+- **macOS**: **[Einspila.dmg](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Einspila.dmg)**: откройте его и перетащите **Einspila** в
   **Applications**. Приложение открывает окно Terminal, где виден ход первого запуска. Если macOS не даёт открыть его
   в первый раз, разрешите в **System Settings → Privacy & Security → Open Anyway**, как описано ниже.
 
-При удалении (Windows: **Settings → Apps → Installed apps → Audio Stems → Uninstall**; macOS: перетащите приложение в
-корзину) ваши песни в папке `Audio Stems` остаются.
+При удалении (Windows: **Settings → Apps → Installed apps → Einspila → Uninstall**; macOS: перетащите приложение в
+корзину) ваши песни в папке `Einspila` остаются.
 
 **Или из архива:**
 
-1. Скачайте архив для своей системы — **[Audio Stems для Windows](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Audio-Stems-Windows.zip)** или
-   **[Audio Stems для macOS](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Audio-Stems-macOS.zip)** — и распакуйте его в любую папку, например в папку пользователя
+1. Скачайте архив для своей системы — **[Einspila для Windows](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Einspila-Windows.zip)** или
+   **[Einspila для macOS](https://github.com/sergeypolevich/separate-music-instruments/releases/latest/download/Einspila-macOS.zip)** — и распакуйте его в любую папку, например в папку пользователя
    (Windows: правый щелчок → **Извлечь все**).
 2. Запустите:
    - **Windows**: дважды щёлкните `Start Windows.bat`. При первом запуске на рабочем столе появится ярлык
-     **Audio Stems**, дальше можно запускать с него.
+     **Einspila**, дальше можно запускать с него.
    - **macOS**: дважды щёлкните `Start MacOS.command`. В первый раз macOS напишет *«Apple не удалось проверить
      "Start MacOS.command" на наличие вредоносного ПО»* (*“Apple could not verify…”*). Это не значит, что найден вирус:
      приложение не подписано платным сертификатом разработчика Apple, и macOS пишет так про любой неподписанный
@@ -74,17 +74,20 @@
 **Настройки → Обновления → Проверить** покажет, что нового в следующих версиях. **Обновить до …** скачает самую
 новую и перезапустит с ней приложение; страница обновится сама. Песня, которая скачивалась или разделялась,
 продолжится после перезапуска (разделение этой песни начнётся заново). Песни, дорожки и настройки остаются как были.
-Версии до 19.3 сами не перезапускаются: закройте окно Audio Stems и запустите приложение снова.
+Версии до 19.3 сами не перезапускаются: закройте окно Einspila и запустите приложение снова.
 
 ## Где лежат файлы
 
-Песни, дорожки, база проектов и журналы хранятся в папке `Audio Stems` в папке пользователя, отдельно от программы.
-Дорожки — обычные файлы FLAC: `Audio Stems/Music/Stems/<песня>/vocals.flac` и так далее, их можно
+Песни, дорожки, база проектов и журналы хранятся в папке `Einspila` в папке пользователя, отдельно от программы.
+Дорожки — обычные файлы FLAC: `Einspila/Music/Stems/<песня>/vocals.flac` и так далее, их можно
 открыть в любой другой программе.
+
+До версии 32 приложение называлось Audio Stems и хранило всё это в папке `Audio Stems`; первый запуск новой версии
+переименовывает её в `Einspila` вместе со всем содержимым.
 
 ## С чем соединяется приложение
 
-Всё работает на вашем компьютере. Что вы делаете в приложении, считается только там, в `Audio Stems/analytics.db`;
+Всё работает на вашем компьютере. Что вы делаете в приложении, считается только там, в `Einspila/analytics.db`;
 данные о вас и вашей музыке никуда не уходят, пока вы сами не нажмёте «Отправить» в отчёте (см. [PRIVACY.md](PRIVACY.md)).
 Соединения бывают только такие:
 
@@ -93,7 +96,7 @@
   и библиотеки;
 - **Hugging Face** (huggingface.co), **GitHub** (релизы, которыми пользуется audio-separator) и
   **cloud.cp.jku.at** — один раз, чтобы скачать модель разделения или модель долей при первом использовании;
-- **GitHub** (api.github.com, github.com, release-assets.githubusercontent.com) — чтобы проверить, вышла ли новая версия Audio Stems, и скачать её,
+- **GitHub** (api.github.com, github.com, release-assets.githubusercontent.com) — чтобы проверить, вышла ли новая версия Einspila, и скачать её,
   когда вы решите обновиться;
 - **audio-stems-reports.sergey-polevich.workers.dev** (Cloudflare, ЕС) — только когда вы нажимаете «Отправить» в отчёте:
   один раз после установки, при сбое установки или у проекта с ошибкой.
@@ -103,7 +106,7 @@
 Используйте приложение только для музыки, которую вы вправе скачивать и обрабатывать. Оно не обходит никаких
 ограничений доступа.
 
-Audio Stems — бесплатный некоммерческий проект, он предоставляется «как есть», без каких-либо гарантий
+Einspila — бесплатный некоммерческий проект, он предоставляется «как есть», без каких-либо гарантий
 (см. [LICENSE](LICENSE)). За то, что вы скачиваете, разделяете и кому передаёте, отвечаете вы.
 
 Как выбирались обе модели (слуховые тесты, методика, сводный отчёт): [separate-music-instruments-research](https://github.com/sergeypolevich/separate-music-instruments-research).
