@@ -1,8 +1,6 @@
 # Writing a plugin for Einspila
 
-A plugin adds a feature to the project page: a layer over the waveforms, a button in the footer or in a stem row,
-an effect on a stem's sound, its own window. Plugins come only from the app's own store: the folders in
-`app/web/plugins/`. There is no install from a file or a link yet; a new plugin is added to this repository.
+A plugin adds a feature to the project page: a layer over the waveforms, a button in the footer or in a stem row, an effect on a stem's sound, its own window. Plugins come only from the app's own store: the folders in `app/web/plugins/`. There is no install from a file or a link yet; a new plugin is added to this repository.
 
 ## Files
 
@@ -30,9 +28,7 @@ app/web/plugins/<id>/
 }
 ```
 
-`"builtin": true` (version 31) marks a tool that is part of the app (the beat grid, the tuner, wheel zoom): it is always
-on, the store and the plugin count do not show it, its settings sit under «Settings» → «Appearance», and it cannot be
-turned off or removed.
+`"builtin": true` (version 31) marks a tool that is part of the app (the beat grid, the tuner, wheel zoom): it is always on, the store and the plugin count do not show it, its settings sit under «Settings» → «Appearance», and it cannot be turned off or removed.
 
 ## Permissions
 
@@ -46,24 +42,17 @@ The store card lists them, and `ctx` has the matching functions only when the ma
 | `tone` | Plays its own sound | `ctx.audioContext`, to make a sound of its own (the tuner's tone) and play it straight to the speakers, not into the stems' mix |
 | `input` | Records from your audio input | `ctx.audioContext`, `ctx.precise()`, `ctx.songTimeAt(contextTime)`, `ctx.songTake(runs)`, `ctx.stemSamples(index)`, `ctx.playAlong(samples, output)`, `ctx.exportMix(options)` |
 
-No plugin code runs on the computer itself. Heavy work is a service of the app that a plugin asks for. Today that
-means the beats and chord detection. A new kind of analysis is added to the app (`audio_stems/analysis.py` and its
-API route), not to a plugin.
+No plugin code runs on the computer itself. Heavy work is a service of the app that a plugin asks for. Today that means the beats and chord detection. A new kind of analysis is added to the app (`audio_stems/analysis.py` and its API route), not to a plugin.
 
 ## Life cycle
 
-`project(ctx)` is called for every finished project that is opened, also when the plugin is turned on while a
-project is open. It may return a cleanup function, or a promise of one. When the project closes or the plugin is
-turned off, the app calls the cleanup and then undoes what the plugin added through `ctx`:
+`project(ctx)` is called for every finished project that is opened, also when the plugin is turned on while a project is open. It may return a cleanup function, or a promise of one. When the project closes or the plugin is turned off, the app calls the cleanup and then undoes what the plugin added through `ctx`:
 
 - elements added with `ctx.add`, `ctx.addFooter`, `ctx.addHeader`, `ctx.addLane`, `ctx.addTrack` and `ctx.addStemControl`;
 - listeners registered with `ctx.on`, `ctx.onTime` and `ctx.onView`;
 - the view, the play range and every stem effect it set.
 
-The app catches the plugin's errors: anything `project`, a listener or a promise of it throws. The plugin is then
-turned off, the error is stored with it, ⚠ appears in the header, and its card says "Turned off because of an
-error". Turning it on again clears the error. An error that is not the plugin's fault (an analysis that failed)
-should be caught by the plugin and shown on its own button.
+The app catches the plugin's errors: anything `project`, a listener or a promise of it throws. The plugin is then turned off, the error is stored with it, ⚠ appears in the header, and its card says "Turned off because of an error". Turning it on again clears the error. An error that is not the plugin's fault (an analysis that failed) should be caught by the plugin and shown on its own button.
 
 ## `ctx`
 
@@ -99,57 +88,23 @@ should be caught by the plugin and shown on its own button.
 | `current` | `false` once the project has closed (check it after an `await`) |
 | `t(text, values)`, `tn(count, one, other, values)`, `formatDecimal(x)` | Translation, as in `app.js` |
 
-With `sound`: `setEffect(index, {input, output})` puts a chain of Web Audio nodes between the stem's volume and the
-master volume, and `setEffect(index, null)` takes it out. Use `ctx.audioContext` to make the nodes. A chain may also
-carry `build(context)` (version 26): it makes the same nodes, set as now, in another context and returns their
-`{input, output}`; an export (below) uses it, and a chain without it is left out of exports.
+With `sound`: `setEffect(index, {input, output})` puts a chain of Web Audio nodes between the stem's volume and the master volume, and `setEffect(index, null)` takes it out. Use `ctx.audioContext` to make the nodes. A chain may also carry `build(context)` (version 26): it makes the same nodes, set as now, in another context and returns their `{input, output}`; an export (below) uses it, and a chain without it is left out of exports.
 
-With `input`: the plugin opens the input itself (`getUserMedia`, the browser asks the user) on `ctx.audioContext`.
-`precise()` makes the stems play from their decoded audio on that context's clock (as they are at 100 %, through the
-stretch engine at other speeds) until the plugin stops, and resolves `true` when ready; then `songTimeAt(time)` gives the
-song second heard at an AudioContext time (`null` while paused, before the last seek or while the stems stream).
-Version 31, after `precise()`: `songTake(runs)` puts recorded runs on the song's time, one mono Float32Array at
-`ctx.audioContext`'s rate from 0:00 at 100 %; `runs` is `[{from, to, samples, rate}]` (song seconds, a mono Float32Array,
-its sample rate), and a run whose samples last longer or shorter than its song seconds (recorded at another speed) is
-stretched to them with its pitch kept. `stemSamples(index)` gives a stem the same way (its channels averaged).
-`playAlong(samples, output)` plays such a sound with the stems on their decoded engines, so it follows every seek, loop
-and speed and keeps its pitch; its sound goes into `output` (an AudioNode). It resolves `{stop()}`, or `null` if the
-project changed meanwhile.
-`exportMix({kind, track, parts, number, show})` (version 26) renders without playing, at 100 % speed from 0:00 to the
-song's end, and keeps the result as 16-bit FLAC in `Music/Exports/` (unless `show` is `false`, the folder opens with the
-file selected, on the computer running the app); it resolves `{name, number}` of the file. `parts` (`[{from, to,
-samples}]`, song seconds and a mono Float32Array) is the sound of the plugin's track `track`. `kind: "mix"`: every stem
-and that track as heard now (volumes, S/M, effects, the master), «<project> — mix.flac», then «mix 2»…; `kind: "raw"`:
-that track alone at 100 % without its effect, «<project> — raw take.flac», given `number` its mix's number. A file that would clip is lowered as a whole.
+With `input`: the plugin opens the input itself (`getUserMedia`, the browser asks the user) on `ctx.audioContext`. `precise()` makes the stems play from their decoded audio on that context's clock (as they are at 100 %, through the stretch engine at other speeds) until the plugin stops, and resolves `true` when ready; then `songTimeAt(time)` gives the song second heard at an AudioContext time (`null` while paused, before the last seek or while the stems stream). Version 31, after `precise()`: `songTake(runs)` puts recorded runs on the song's time, one mono Float32Array at `ctx.audioContext`'s rate from 0:00 at 100 %; `runs` is `[{from, to, samples, rate}]` (song seconds, a mono Float32Array, its sample rate), and a run whose samples last longer or shorter than its song seconds (recorded at another speed) is stretched to them with its pitch kept. `stemSamples(index)` gives a stem the same way (its channels averaged). `playAlong(samples, output)` plays such a sound with the stems on their decoded engines, so it follows every seek, loop and speed and keeps its pitch; its sound goes into `output` (an AudioNode). It resolves `{stop()}`, or `null` if the project changed meanwhile. `exportMix({kind, track, parts, number, show})` (version 26) renders without playing, at 100 % speed from 0:00 to the song's end, and keeps the result as 16-bit FLAC in `Music/Exports/` (unless `show` is `false`, the folder opens with the file selected, on the computer running the app); it resolves `{name, number}` of the file. `parts` (`[{from, to, samples}]`, song seconds and a mono Float32Array) is the sound of the plugin's track `track`. `kind: "mix"`: every stem and that track as heard now (volumes, S/M, effects, the master), «<project> — mix.flac», then «mix 2»…; `kind: "raw"`: that track alone at 100 % without its effect, «<project> — raw take.flac», given `number` its mix's number. A file that would clip is lowered as a whole.
 
-A manifest's `"storage_mb"` (version 24, at most 1000) gives the plugin files of its own per project: `ctx.files.list()`
-resolves `{files: [{name, bytes}], limit_bytes}`, `load(name)` an ArrayBuffer, `save(name, body)` stores (refused over the
-limit in all), `remove(name)` deletes. Names are lowercase letters, digits, `-` and `_` with one extension (`take-1.wav`).
-They live in `Plugins/<id>/<project>/` in the media folder and go with the project or the plugin.
+A manifest's `"storage_mb"` (version 24, at most 1000) gives the plugin files of its own per project: `ctx.files.list()` resolves `{files: [{name, bytes}], limit_bytes}`, `load(name)` an ArrayBuffer, `save(name, body)` stores (refused over the limit in all), `remove(name)` deletes. Names are lowercase letters, digits, `-` and `_` with one extension (`take-1.wav`). They live in `Plugins/<id>/<project>/` in the media folder and go with the project or the plugin.
 
-With `playback`: `setRange({start, end})` keeps playback between the two times and shows only them; `null` gives
-the whole song back.
+With `playback`: `setRange({start, end})` keeps playback between the two times and shows only them; `null` gives the whole song back.
 
-With `analysis`: `beats()` gives `{beats, downbeats, bpm, tempo}` or `null`. It is the metronome's analysis, run
-once per song. `analyze("chords", onProgress)` starts the chord detection and resolves with
-`{chords: [{start, end, chord}]}`. `analysisState("chords")` returns the stored state without starting
-anything; its `outdated` is true when an older algorithm found them, and then `analyze` finds them again.
+With `analysis`: `beats()` gives `{beats, downbeats, bpm, tempo}` or `null`. It is the metronome's analysis, run once per song. `analyze("chords", onProgress)` starts the chord detection and resolves with `{chords: [{start, end, chord}]}`. `analysisState("chords")` returns the stored state without starting anything; its `outdated` is true when an older algorithm found them, and then `analyze` finds them again.
 
 ## Settings
 
-A plugin with settings also exports `settings(panel, api)`. Settings → Plugins lists the installed plugins, each
-with its on/off switch, and calls it for a plugin that is on, with an empty `panel` to fill (the classes
-`plugin-setting` for a labelled slider and `plugin-switch` for a switch are styled by the app). `api.values` are
-the stored settings; `api.save(values)` stores them (at most 64 KB, for every project) and calls the open project's
-`ctx.onSettings` at once, so a slider shows its effect while it moves. `api.t`, `api.tn` and `api.formatDecimal`
-are as in `ctx`. Removing the plugin deletes its settings. The chords plugin is the example: a size slider, a bold
-switch and a sample row.
+A plugin with settings also exports `settings(panel, api)`. Settings → Plugins lists the installed plugins, each with its on/off switch, and calls it for a plugin that is on, with an empty `panel` to fill (the classes `plugin-setting` for a labelled slider and `plugin-switch` for a switch are styled by the app). `api.values` are the stored settings; `api.save(values)` stores them (at most 64 KB, for every project) and calls the open project's `ctx.onSettings` at once, so a slider shows its effect while it moves. `api.t`, `api.tn` and `api.formatDecimal` are as in `ctx`. Removing the plugin deletes its settings. The chords plugin is the example: a size slider, a bold switch and a sample row.
 
 ## Texts and languages
 
-Write every text in English through `ctx.t("…")` or `ctx.tn(count, "…", "…")`, with literal strings, so that
-`python -m audio_stems.i18n` finds them (in every `.mjs` of the plugin's folder). The manifest's name and description are collected too. Each plugin is
-its own block for the translation service. Stem names (Vocal, Drums…) stay in English.
+Write every text in English through `ctx.t("…")` or `ctx.tn(count, "…", "…")`, with literal strings, so that `python -m audio_stems.i18n` finds them (in every `.mjs` of the plugin's folder). The manifest's name and description are collected too. Each plugin is its own block for the translation service. Stem names (Vocal, Drums…) stay in English.
 
 ## Tests
 

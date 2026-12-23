@@ -1,12 +1,8 @@
 # Analytics
 
-What was pressed, on which screen, and what failed: one row per event in `~/Einspila/analytics.db` (SQLite),
-laid out like GA4's BigQuery export, for SQL. It is kept forever and never leaves the computer. Open it with any
-SQLite tool (`sqlite3 "%USERPROFILE%\Einspila\analytics.db"`, DB Browser for SQLite, DBeaver) while the app runs.
+What was pressed, on which screen, and what failed: one row per event in `~/Einspila/analytics.db` (SQLite), laid out like GA4's BigQuery export, for SQL. It is kept forever and never leaves the computer. Open it with any SQLite tool (`sqlite3 "%USERPROFILE%\Einspila\analytics.db"`, DB Browser for SQLite, DBeaver) while the app runs.
 
-The JSON log (`logs/app.jsonl`) is for finding out why something broke: it is rotated (10 MB × 5) and has the stacks
-and the server's steps. Clicks, keys and setting changes are only here; warnings and errors are in both (a short
-message here, the full stack there).
+The JSON log (`logs/app.jsonl`) is for finding out why something broke: it is rotated (10 MB × 5) and has the stacks and the server's steps. Clicks, keys and setting changes are only here; warnings and errors are in both (a short message here, the full stack there).
 
 ## Table `events`
 
@@ -28,24 +24,16 @@ message here, the full stack there).
 
 Events and their `params`:
 
-- `ui_click` — `control` (the button's `data-action` or id, else its label), `text` (the label as shown, in the
-  page's language), `place` (the section or window), `pressed` for toggles.
-- `ui_key` — `code` (`Space`, `KeyQ`, … by position, not by layout), `ctrl`, `shift`. Keys typed into a field are
-  not logged.
-- `ui_change` — `control`, `value` (a checkbox's state, a slider's or a list's value; for a text field only its
-  length, never the text).
-- `api_failed` (`method`, `path`, `status`, `code`, `message`, `ms`), `api_unreachable`, `ui_error` (`message`,
-  `source`, `line`, `stack`), `plugin_failed`.
+- `ui_click` — `control` (the button's `data-action` or id, else its label), `text` (the label as shown, in the page's language), `place` (the section or window), `pressed` for toggles.
+- `ui_key` — `code` (`Space`, `KeyQ`, … by position, not by layout), `ctrl`, `shift`. Keys typed into a field are not logged.
+- `ui_change` — `control`, `value` (a checkbox's state, a slider's or a list's value; for a text field only its length, never the text).
+- `api_failed` (`method`, `path`, `status`, `code`, `message`, `ms`), `api_unreachable`, `ui_error` (`message`, `source`, `line`, `stack`), `plugin_failed`.
 - `<plugin>_<event>` — a plugin's own steps (`ctx.log`), for example `practice_tuner_finished`.
-- Server: `batch_created`, `worker_started`, `audio_download_reused`, `job_retry_scheduled`, `job_cancelled`, and
-  every warning and error (`separation_failed`, `audio_download_failed`, …) with `message` (≤ 500 characters,
-  secrets masked), `error_type`, `job_id`, `batch_id`.
+- Server: `batch_created`, `worker_started`, `audio_download_reused`, `job_retry_scheduled`, `job_cancelled`, and every warning and error (`separation_failed`, `audio_download_failed`, …) with `message` (≤ 500 characters, secrets masked), `error_type`, `job_id`, `batch_id`.
 
-Song titles, links, search queries and file names are not written as fields; a server error message may quote one
-(for example «Video unavailable: …»).
+Song titles, links, search queries and file names are not written as fields; a server error message may quote one (for example «Video unavailable: …»).
 
-The projects themselves (what was downloaded and separated, with which model and how long it took) are in the app's
-own database `audio_stems.db`; the queries below attach it.
+The projects themselves (what was downloaded and separated, with which model and how long it took) are in the app's own database `audio_stems.db`; the queries below attach it.
 
 ## Queries
 
@@ -101,12 +89,9 @@ FROM app.jobs WHERE status = 'completed' GROUP BY 1, 2;
 
 ## GitHub statistics (the repository owner's computer)
 
-With `AUDIO_STEMS_GITHUB_STATS=1` in `app/.env` the app collects the repository's numbers once a day when it starts,
-with the token of the GitHub CLI (`gh auth token`; without the CLI or a login nothing is collected). GitHub keeps
-views and clones for 14 days, so starting the app once a fortnight loses nothing.
+With `AUDIO_STEMS_GITHUB_STATS=1` in `app/.env` the app collects the repository's numbers once a day when it starts, with the token of the GitHub CLI (`gh auth token`; without the CLI or a login nothing is collected). GitHub keeps views and clones for 14 days, so starting the app once a fortnight loses nothing.
 
-- `github_downloads (date, release, asset, download_count)`: each release file's running total on that day (the
-  launcher archives; since version 25 the in-app update downloads them too).
+- `github_downloads (date, release, asset, download_count)`: each release file's running total on that day (the launcher archives; since version 25 the in-app update downloads them too).
 - `github_traffic (date, kind, count, uniques)`: `views` of the repository's pages and `clones`, per day.
 - `github_referrers (date, referrer, count, uniques)`: where visitors came from, GitHub's 14-day totals as of `date`.
 
@@ -124,11 +109,8 @@ SELECT strftime('%Y-%W', substr(date, 1, 4) || '-' || substr(date, 5, 2) || '-' 
 
 ## Reports (sent only on the user's click, see PRIVACY.md)
 
-- `answers (question, answer, answered_at)`: questions asked once on this computer; `install_ok` is `sent` or
-  `declined`.
-- `reports (id, day, kind, version, platform, stage, message)`: on the author's computer only, the reports people
-  chose to send (`install_ok`, `install_failed`, `error_report`), pulled from the receiver (`app/receiver/`) at each
-  start with the author's `wrangler login` (`AUDIO_STEMS_GITHUB_STATS=1`).
+- `answers (question, answer, answered_at)`: questions asked once on this computer; `install_ok` is `sent` or `declined`.
+- `reports (id, day, kind, version, platform, stage, message)`: on the author's computer only, the reports people chose to send (`install_ok`, `install_failed`, `error_report`), pulled from the receiver (`app/receiver/`) at each start with the author's `wrangler login` (`AUDIO_STEMS_GITHUB_STATS=1`).
 
 ```sql
 -- Installations reported working, and errors by stage, per version

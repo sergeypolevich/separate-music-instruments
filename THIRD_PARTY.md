@@ -1,8 +1,6 @@
 # Third-party software and models
 
-Einspila itself is MIT-licensed ([LICENSE](LICENSE)). This repository contains only its own code and one
-vendored file. Everything else below is downloaded on the user's computer, from its official source, the first
-time it is needed; none of it is redistributed here.
+Einspila itself is MIT-licensed ([LICENSE](LICENSE)). This repository contains only its own code and one vendored file. Everything else below is downloaded on the user's computer, from its official source, the first time it is needed; none of it is redistributed here.
 
 ## In this repository
 
@@ -38,19 +36,13 @@ The Android app (`app/android`, not yet released) carries in its APK, besides th
 
 ## In the iPhone app
 
-The iPhone app (`app/ios`, not yet released) carries the same networks and ONNX Runtime 1.32.0 for iOS (Microsoft, MIT;
-the framework in the NuGet package `Microsoft.ML.OnnxRuntime`, SHA-256 checked by `app/ios/prepare.sh`).
+The iPhone app (`app/ios`, not yet released) carries the same networks and ONNX Runtime 1.32.0 for iOS (Microsoft, MIT; the framework in the NuGet package `Microsoft.ML.OnnxRuntime`, SHA-256 checked by `app/ios/prepare.sh`).
 
-Some of these models were trained on MUSDB18 and other datasets whose terms allow research and non-commercial
-use. Every weights file is checked against a pinned SHA-256 before it runs (`app/audio_stems/separator.py`,
-`app/audio_stems/analysis.py`, `app/android/app/src/main/kotlin/audiostems/app/SeparationService.kt`).
+Some of these models were trained on MUSDB18 and other datasets whose terms allow research and non-commercial use. Every weights file is checked against a pinned SHA-256 before it runs (`app/audio_stems/separator.py`, `app/audio_stems/analysis.py`, `app/android/app/src/main/kotlin/audiostems/app/SeparationService.kt`).
 
 ## Python packages (installed from PyPI by the launcher)
 
-The exact versions and hashes are in `app/requirements-windows.lock` and `app/requirements-macos.lock`. The direct
-dependencies are pytubefix, demucs, audio-separator, beat-this (MIT), fastapi, uvicorn, numpy, soundfile, librosa,
-onnxruntime (BSD, MIT, ISC) and imageio-ffmpeg (BSD-2-Clause). Almost all other packages are under MIT, BSD,
-Apache-2.0, ISC or PSF licenses. The exceptions:
+The exact versions and hashes are in `app/requirements-windows.lock` and `app/requirements-macos.lock`. The direct dependencies are pytubefix, demucs, audio-separator, beat-this (MIT), fastapi, uvicorn, numpy, soundfile, librosa, onnxruntime (BSD, MIT, ISC) and imageio-ffmpeg (BSD-2-Clause). Almost all other packages are under MIT, BSD, Apache-2.0, ISC or PSF licenses. The exceptions:
 
 | Package | License | Note |
 |---|---|---|
@@ -64,5 +56,4 @@ Apache-2.0, ISC or PSF licenses. The exceptions:
 ## Installed by the launchers
 
 - Python 3.12 from [python.org](https://www.python.org/) (Windows), PSF License.
-- [uv](https://github.com/astral-sh/uv) from its GitHub releases (macOS), MIT or Apache-2.0; it installs its own
-  Python build.
+- [uv](https://github.com/astral-sh/uv) from its GitHub releases (macOS), MIT or Apache-2.0; it installs its own Python build.

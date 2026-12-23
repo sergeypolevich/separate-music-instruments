@@ -1,7 +1,6 @@
 # Einspila for iPhone — plan
 
-The Android app's design (`docs/ANDROID.md`: own files, separation on the phone, every desktop feature, YouTube only
-in builds that do not go to a store) for iPhone and iPad. Asked for on 2026-12-16.
+The Android app's design (`docs/ANDROID.md`: own files, separation on the phone, every desktop feature, YouTube only in builds that do not go to a store) for iPhone and iPad. Asked for on 2026-12-16.
 
 ## What is shared
 
@@ -14,9 +13,7 @@ app/ios/src/iosMain          the Java classes those files use (java.io, java.nio
 app/ios/app                  Swift: the window with the page (WKWebView), files, AVFoundation, background work
 ```
 
-- The Kotlin part is a framework (`Shared`, Kotlin/Native). It compiles on Windows (`compileKotlinIosArm64`,
-  `compileTestKotlinIosSimulatorArm64`); linking, the tests and the app need a Mac: `.github/workflows/ios.yml`, run by a push
-  to the throwaway branch `ios-check`.
+- The Kotlin part is a framework (`Shared`, Kotlin/Native). It compiles on Windows (`compileKotlinIosArm64`, `compileTestKotlinIosSimulatorArm64`); linking, the tests and the app need a Mac: `.github/workflows/ios.yml`, run by a push to the throwaway branch `ios-check`.
 - ONNX Runtime 1.32.0, as on Android: the framework in Microsoft's NuGet package, by its SHA-256.
 - The desktop page already plays decoded stems on iPhones (version 18.2).
 
@@ -30,8 +27,6 @@ app/ios/app                  Swift: the window with the page (WKWebView), files,
 
 ## Differences from Android
 
-- iOS suspends an app in the background. From iOS 26 a separation the user started goes on there
-  (BGContinuedProcessingTask); before it, it waits until the app is opened again.
+- iOS suspends an app in the background. From iOS 26 a separation the user started goes on there (BGContinuedProcessingTask); before it, it waits until the app is opened again.
 - AVFoundation does not open WebM, Ogg and Opus files; YouTube songs are fetched as M4A.
-- An install needs signing with an Apple ID: a free one lasts 7 days, the App Store and TestFlight need the paid
-  developer program.
+- An install needs signing with an Apple ID: a free one lasts 7 days, the App Store and TestFlight need the paid developer program.

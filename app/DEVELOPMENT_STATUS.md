@@ -696,158 +696,36 @@ Agreed with the user on 2026-12-14 (after version 30): an Android app as a separ
 
 ## Android — every desktop feature (2026-12-15, plan in docs/ANDROID.md, steps 1–11)
 
-Local commits, none pushed: «Separate» again, same-name picks and the 4 GB warning, the notification's language and time
-left with a thermal pause, «Save the mix as FLAC» and «Share stems», lock-screen and headset controls, YouTube search
-and links (`android/youtube`, left out with `-Pyoutube=false`), the plugin store, then:
+Local commits, none pushed: «Separate» again, same-name picks and the 4 GB warning, the notification's language and time left with a thermal pause, «Save the mix as FLAC» and «Share stems», lock-screen and headset controls, YouTube search and links (`android/youtube`, left out with `-Pyoutube=false`), the plugin store, then:
 
-- **Chords** (`api/Chords.kt`, `api/Analyses.kt`): chords.py in Kotlin, same answers as the desktop's on a test signal
-  at 22.05 and 44.1 kHz; on the POCO a 136 s song took 23 s (19 s decoding two FLAC stems, 3.5 s detecting), 17 s
-  once the stems decode in parallel (Android's own FLAC decoding is about 6 of the 10 s a stem takes; a
-  non-debuggable build is only 10% faster, so the decoder loop stays).
-- **Beats** (`engine/BeatThis.kt`, `api/Beats.kt`, `tools/android_models/export_beat_this.py`): beat_this exported to
-  ONNX with float16 weights (41 MB in the APK, not in git), the log-mel, chunks and peaks in Kotlin (mel within 0.0003
-  of beat_this's, logits within 0.002), beats.py ported line by line (two synthetic songs give the desktop's beats,
-  tempo, mode and bars). On the POCO: 100 s for the same song (34 s decoding and resampling, 64 s the network),
-  974 MB peak with the arena off (1.5 GB with ONNX Runtime's defaults); metronome, count-in and the beat grid work.
-- **Storage clean-up and reports**: leftovers counted and cleaned on confirmation (never while a separation or an
-  analysis runs; a folder changed within the minute is left, an upload may be writing it); the install question and
-  «Send report» with the desktop's cleaning. The receiver accepts `android` (`node --test tests/test_receiver.mjs`:
-  3 passed), deployed on 2026-12-15 (checked with a request rejected after the platform check, so nothing was stored).
-- **Practice**: the plugin's files routes (takes within storage_mb, removed with the plugin) and the microphone
-  (RECORD_AUDIO asked when recording starts). With the microphone allowed by the author, two takes on the POCO
-  (6.4 s and 5 s, 44.1 kHz mono with the room's sound) were stored, and «Save» wrote the mix and the raw take as
-  FLAC to Music/Audio Stems (both decode, the song's length); the plugin's message said Music/Exports there, so the
-  phone's export answer names its folder (`:api:test` 34 passed, `test_plugins_browser.py -k practice` 7 passed).
-- **«Improve quality»** (`api/LocalApi.kt`, `api/Worker.kt`, `engine/Roformer.kt`, `OrtMasks`): BS-RoFormer SW on phones
-  with 8 GB or more. On the POCO (4 GB) the press is refused before anything is queued or downloaded, the message
-  shows above the button for three seconds and the button gives no time (checked on the phone's screen). On the
-  computer the network built as the app builds it matches the export. **Not verified:** a whole run on Android. On an
-  emulator the 700 MB checkpoint was fetched and the weights cache built, but Windows crashed (0xA, C: full, 7 GB
-  emulator beside the browser tests) before a result was seen. It needs a phone with 8 GB; the time shown there
-  (40 s per audio second) is a guess.
-- **Not done:** the release key and the Play Console (the author's). Ready for them: release signing from
-  `android/keystore.properties` (checked with a throwaway key: `assembleRelease -Pyoutube=false` 122 MB,
-  `bundleRelease` 69 MB) and the store listing in 26 languages with the Play Console answers
-  (`docs/ANDROID_STORE.md`). A stable microphone latency in Practice needs a person: headphones held to the phone's
-  microphone and the media volume up (the measurement itself ran: 16 clicks, median 165 ms, «Not stable»).
-- **Tests after «Improve quality»:** `:api:test` 36 passed, `:engine:test` 19 passed, `RoformerTest` 4 passed with the
-  real weights. Desktop suite, run alone on the final page: 330 passed, 4 skipped (three live tests, off by default,
-  and the executable bit Windows lacks). Beside the emulator `test_run.py`'s timing test had failed once.
-- **Tests before it:** `:api:test` 34 passed (with the parallel decoding's clean-up test), `:engine:test` passed (the beat_this model test with
-  `AUDIO_STEMS_ANDROID_MODELS` pointing at the export), `test_receiver.mjs` 3 passed. `tests/test_reports.py` and
-  `tests/test_reports_browser.py`: 6 passed after the one-word change in `reportText` (Android's name).
+- **Chords** (`api/Chords.kt`, `api/Analyses.kt`): chords.py in Kotlin, same answers as the desktop's on a test signal at 22.05 and 44.1 kHz; on the POCO a 136 s song took 23 s (19 s decoding two FLAC stems, 3.5 s detecting), 17 s once the stems decode in parallel (Android's own FLAC decoding is about 6 of the 10 s a stem takes; a non-debuggable build is only 10% faster, so the decoder loop stays).
+- **Beats** (`engine/BeatThis.kt`, `api/Beats.kt`, `tools/android_models/export_beat_this.py`): beat_this exported to ONNX with float16 weights (41 MB in the APK, not in git), the log-mel, chunks and peaks in Kotlin (mel within 0.0003 of beat_this's, logits within 0.002), beats.py ported line by line (two synthetic songs give the desktop's beats, tempo, mode and bars). On the POCO: 100 s for the same song (34 s decoding and resampling, 64 s the network), 974 MB peak with the arena off (1.5 GB with ONNX Runtime's defaults); metronome, count-in and the beat grid work.
+- **Storage clean-up and reports**: leftovers counted and cleaned on confirmation (never while a separation or an analysis runs; a folder changed within the minute is left, an upload may be writing it); the install question and «Send report» with the desktop's cleaning. The receiver accepts `android` (`node --test tests/test_receiver.mjs`: 3 passed), deployed on 2026-12-15 (checked with a request rejected after the platform check, so nothing was stored).
+- **Practice**: the plugin's files routes (takes within storage_mb, removed with the plugin) and the microphone (RECORD_AUDIO asked when recording starts). With the microphone allowed by the author, two takes on the POCO (6.4 s and 5 s, 44.1 kHz mono with the room's sound) were stored, and «Save» wrote the mix and the raw take as FLAC to Music/Audio Stems (both decode, the song's length); the plugin's message said Music/Exports there, so the phone's export answer names its folder (`:api:test` 34 passed, `test_plugins_browser.py -k practice` 7 passed).
+- **«Improve quality»** (`api/LocalApi.kt`, `api/Worker.kt`, `engine/Roformer.kt`, `OrtMasks`): BS-RoFormer SW on phones with 8 GB or more. On the POCO (4 GB) the press is refused before anything is queued or downloaded, the message shows above the button for three seconds and the button gives no time (checked on the phone's screen). On the computer the network built as the app builds it matches the export. **Not verified:** a whole run on Android. On an emulator the 700 MB checkpoint was fetched and the weights cache built, but Windows crashed (0xA, C: full, 7 GB emulator beside the browser tests) before a result was seen. It needs a phone with 8 GB; the time shown there (40 s per audio second) is a guess.
+- **Not done:** the release key and the Play Console (the author's). Ready for them: release signing from `android/keystore.properties` (checked with a throwaway key: `assembleRelease -Pyoutube=false` 122 MB, `bundleRelease` 69 MB) and the store listing in 26 languages with the Play Console answers (`docs/ANDROID_STORE.md`). A stable microphone latency in Practice needs a person: headphones held to the phone's microphone and the media volume up (the measurement itself ran: 16 clicks, median 165 ms, «Not stable»).
+- **Tests after «Improve quality»:** `:api:test` 36 passed, `:engine:test` 19 passed, `RoformerTest` 4 passed with the real weights. Desktop suite, run alone on the final page: 330 passed, 4 skipped (three live tests, off by default, and the executable bit Windows lacks). Beside the emulator `test_run.py`'s timing test had failed once.
+- **Tests before it:** `:api:test` 34 passed (with the parallel decoding's clean-up test), `:engine:test` passed (the beat_this model test with `AUDIO_STEMS_ANDROID_MODELS` pointing at the export), `test_receiver.mjs` 3 passed. `tests/test_reports.py` and `tests/test_reports_browser.py`: 6 passed after the one-word change in `reportText` (Android's name).
 
 ## The iPhone app (`docs/IOS.md`), branch `ios-check`
 
-- **Runs in an iPhone simulator** (iOS 26.2, GitHub run 49746655126, 2026-12-16): a 12 s file through the page, the real htdemucs,
-  four FLAC stems, playback, chords (A) and beats (120 bpm) as they should be, the mix exported to the app's
-  Documents, the page in Russian; the system's FLAC keeps every 16-bit sample. The page's own scheme is a secure context (microphone and AudioWorklet there).
-  The job also makes an unsigned IPA (50 MB). Separation peaked at 857 MB; the simulator's speed says nothing about a phone.
-- **ONNX Runtime's uploader:** its Mac (1.31), Android and iOS (1.32) builds send usage events to Microsoft by default;
-  the Windows wheel has no uploader. `ORT_DISABLE_TELEMETRY=1` is now set before it loads on every platform, and Android's
-  `TelemetryInitializer` is out of the manifest. Found by reading the binaries and Microsoft's Privacy.md; no traffic was captured.
-  Version 30 on a Mac still has it on until a new version is released.
-- **Not verified:** anything on a real iPhone: speed, memory («Improve quality» may be ended by iOS at about 4 GB), work in the
-  background, the lock screen, the microphone, sharing, YouTube. The receiver is not deployed with platform `ios`, so it refuses iPhone reports until then.
+- **Runs in an iPhone simulator** (iOS 26.2, GitHub run 49746655126, 2026-12-16): a 12 s file through the page, the real htdemucs, four FLAC stems, playback, chords (A) and beats (120 bpm) as they should be, the mix exported to the app's Documents, the page in Russian; the system's FLAC keeps every 16-bit sample. The page's own scheme is a secure context (microphone and AudioWorklet there). The job also makes an unsigned IPA (50 MB). Separation peaked at 857 MB; the simulator's speed says nothing about a phone.
+- **ONNX Runtime's uploader:** its Mac (1.31), Android and iOS (1.32) builds send usage events to Microsoft by default; the Windows wheel has no uploader. `ORT_DISABLE_TELEMETRY=1` is now set before it loads on every platform, and Android's `TelemetryInitializer` is out of the manifest. Found by reading the binaries and Microsoft's Privacy.md; no traffic was captured. Version 30 on a Mac still has it on until a new version is released.
+- **Not verified:** anything on a real iPhone: speed, memory («Improve quality» may be ended by iOS at about 4 GB), work in the background, the lock screen, the microphone, sharing, YouTube. The receiver is not deployed with platform `ios`, so it refuses iPhone reports until then.
 
 ## Version 31 — sets of songs, sharing a set, song sections, practice fixes
 
-- **Step 1, a take keeps its pitch at every speed:** the take played through an AudioBufferSourceNode whose
-  `playbackRate` moved its pitch, and its buffer was in song seconds, so a take recorded at 80 % sounded 1.25× higher at
-  100 %. Now `ctx.playAlong` puts it on the song's time at 100 % once (`songTake`: a run recorded at another speed
-  stretched by Signalsmith Stretch offline, one saved at another sample rate resampled; the WAV's rate is read now) and
-  both decoded engines play it beside the stems (`add`/`remove`). Saving uses the same sound. A run ends at a speed
-  change. Found on the way: the exact engine paired buffers with the mixer's list, which also holds the plugins' rows.
-  Tests: `test_practice_take_recorded_slower_keeps_its_pitch` (440 Hz bursts recorded at 80 % come back at 440 Hz
-  within 6 ms at 100 %, 30 ms at 80 %, and in the saved raw take), the practice browser tests 10 passed, node 60 + 41.
-- **Step 2, the take's outline does not shimmer:** its 2-pixel columns started at the view's left edge, which moves by
-  fractions of a pixel while the view follows the playhead, so each column covered other milliseconds every frame and
-  its peak jumped. `columnGrid` puts them on a grid fixed in song time and draws them where they fall; still 2 px.
-  Tests: node 21 passed (the same peaks for a view moved by 0.37 of a column), the drawing browser tests 4 passed.
-- **Step 3, the take as loud as the song:** one gain for the whole take, the chosen stem's level over the take's where
-  the take is heard (never lowered, at most +30 dB); a look-ahead limiter at -1 dBFS; a compressor button on «You» (off
-  until pressed, kept with the project); «You» went to 400 %, then back to 200 % like the stems after a listen (the raised take is loud enough). All three are computed on the recorded sound, so nothing
-  moves in time (a DynamicsCompressorNode delays by about 6 ms). The mix export uses the take as heard, the raw one as
-  recorded. Found on the way, both real: the exact engine started its sources at the present clock time, which the
-  audio thread had already passed, so they sounded 3-12 ms late by turns (now 30 ms ahead); and a take prepared before
-  the media elements knew the song's length got 0 frames and stayed silent (the decoded length is used now).
-  Tests: node 65 passed (level, limiter, compressor, engine start), `test_plugins_browser.py` + `test_web.py` 14 passed
-  and 1 updated (the 200 % check), the in-time test 12 of 12 after the fixes (a take four times quieter is heard as loud).
-- **Step 4, the beat grid, the tuner and wheel zoom are part of the app:** their manifests say `"builtin": true`; the
-  page keeps them installed and on, leaves them out of the store, the plugin count and the alert, and shows their
-  settings under Settings → Appearance. The beat grid got «Show the beat grid» (checked by default, the whole app).
-  The server creates a built-in's row on first use (desktop and LocalApi), so its settings and data need no migration;
-  a grid turned off in the store before stays hidden. Tests: `test_the_beat_grid_tuner_and_zoom_are_part_of_the_app`,
-  the store test (5 cards now), `test_plugins.py` and `LocalApiTest` each got a built-in case; node 65,
-  `test_plugins_browser.py` + `test_web.py` + `test_plugins.py` + `test_documentation.py` 37, `LocalApiTest` 15 passed.
-- **Step 5, sets of songs:** a switcher left of the tabs (only its icon while there is no set, so the simple way of
-  working is unchanged): «New set», «All songs» and the sets, «Rename the set», «Delete the set». A chosen set
-  (remembered in localStorage) shows its songs in the tabs in its order, and dragging a tab orders the set; the list of
-  all songs keeps the library and marks the set's songs, a click on a mark adds or removes one; a song added while a set
-  is shown joins it. Desktop: migration 015 (`song_sets`, `song_set_items`, cascade on project deletion), API
-  `/api/v1/sets` (GET, POST; PATCH, DELETE `{id}`; PUT `{id}/songs`, 409 for an unknown or repeated project). Phones:
-  `sets.json` in the store's root, a deleted project dropped when read. Found on the way: a click that redraws its own
-  button (the mark, «New set») counted as a click outside and closed the popover; both popovers use `composedPath` now.
-  Tests: `test_sets_of_songs_keep_their_order_share_songs_and_lose_a_deleted_project`, `LocalApiTest` (16 passed),
-  `test_sets_browser.py` on the real API at 1365 and 360 px (2 passed), `test_ui_browser.py` 2 passed (the tab row's
-  left edge is the switcher's now), `test_metadata.py` (schema 15), `test_i18n.py` (catalog regenerated).
-- **Step 6, sharing a set without audio:** «Share the set» asks whether to include the user's changes (checked) and
-  posts the file the page builds (`web/sets.mjs`: name, order, per song title, own name, YouTube link or the search,
-  an own file's 16-digit SHA-256 prefix and name, and the data of plugins that keep no files) to
-  `POST /api/v1/sets/{id}/file`: the desktop keeps `Music/Exports/<set>.audiostems` (never overwritten) and shows it,
-  a phone hands it to «Share» (`StemsProvider` lends `content://…stems/set/<name>` from the cache). «Open a set file»
-  checks the file as untrusted (`readSetFile`: 1 MB, format, version, lengths, only `https://www.youtube.com/watch?v=`
-  links, exactly one way to find each song, plugin ids and data sizes), makes a new set of the matched songs (video,
-  file fingerprint or search), queues missing YouTube songs, asks before replacing different changes of the user's
-  own, and lists missing own files in «Choose your own files», checked by SHA-256 in the page before uploading.
-  Phones name an uploaded file by its content's SHA-256 now (it was zeros), as the desktop. Not done: opening a
-  `.audiostems` received in a messenger directly in the phone app (the in-app «Open a set file» works); speed and
-  stem volumes are not kept per project at all, so they are not in the file.
-  Tests: `tests/test_sets.mjs` (3: round trip, matching, 18 broken or hostile files, a newer version),
-  `test_a_set_to_share_is_saved_in_exports_under_its_name_without_overwriting`, `LocalApiTest` (share; the upload's
-  hash), `test_a_shared_set_carries_no_audio_and_opens_as_a_new_set` (real API: share, delete, open, replace question,
-  a wrong file refused, the right one added, a newer file refused); `:app:compileDebugKotlin` builds; node 68,
-  `test_ui_browser.py` + `test_exports.py` + `test_i18n.py` + `test_documentation.py` + `test_project_library.py` +
-  `test_sets_browser.py` passed.
-- **Step 7, Song sections (desktop):** the All-In-One structure model (Kim and Nam, 2023, MIT) ported into
-  `audio_stems/sections.py` without the `allin1` package (no madmom, no natten build): the eight Harmonix folds from
-  Hugging Face, pinned by SHA-256, in the torch hub `checkpoints/allinone-<name>`; the port matches the original's
-  output exactly on ten stored songs (docs/SONG_SECTIONS.md). A third background analysis kind, `sections`, runs in the
-  analysis process after beats and chords; `GET/POST /api/v1/projects/{id}/sections` (409 without a finished
-  project's bass, drums and vocals); interrupted runs are queued again and an upgrade waits for them. The plugin
-  `web/plugins/sections` (permission analysis, store order 6) shows coloured blocks over the tracks, snaps boundaries to
-  the bars in the page, seeks on click/Enter/Space and renames on double-click (names kept as plugin data, so they go
-  into a shared set). Phones hide the plugin until the ONNX port (stage 3). Tests: `test_sections.py` (6, plus a live
-  run with `RUN_LIVE_E2E=1` that downloads and checks the eight models), node `test_plugins.mjs` (snap, arrange),
-  `test_song_sections_show_on_the_bars_jump_and_are_renamed[320/1365]`, the store and catalog tests.
-- **Step 7, Song sections on the phones:** `tools/android_models/export_sections.py` exports folds 4 and 6 (the pair
-  closest to the eight) to ONNX with a free frame count, and writes the reference; `engine/AllInOne.kt` (spectrogram,
-  two models one after another, boundaries and labels) matches it (spectrogram 1e-5, logits 7e-6, the same
-  sections); `Analyses.sections` and the `projects/{id}/sections` route as the desktop's (algorithm `all-in-one-2`,
-  409 without bass, drums and vocals); the Android app lists the plugin, the iPhone app no longer hides it; the iOS
-  workflow exports the models beside beat_this. Tests: `AllInOneTest` (with `AUDIO_STEMS_ANDROID_MODELS`),
-  `SectionsTest`, all `:api:test` and `:engine:test`, `:app:compileDebugKotlin`. Not yet run on the POCO.
-- **After the user's check (2026-12-20):** «You» back to 200 % like the stems (the per-track volume limit is gone);
-  the compressor button had no pressed look, so it seemed to spring back (now coloured like the stem choice); the
-  take is processed in a module worker (`practice/take-worker.mjs`; about a second of main-thread work on a whole song
-  froze the page), with the page as a fallback where a worker cannot start, and only the last press plays; the beat
-  grid also thins to every 8th and 16th bar (Mr. Brightside's bars needed a 1660 px view for every 4th); a view moved
-  by hand follows the playhead again once it is in view and the hand has let go. The compressor's reaction (10 ms
-  attack lets a pluck through to the limiter) is unchanged for now. Tests: node 72, `test_plugins_browser.py` 15
-  (the follow after a right-button drag, the pressed look, a test with the worker blocked), the Android debug APK
-  carries the worker. Not run on a phone.
+- **Step 1, a take keeps its pitch at every speed:** the take played through an AudioBufferSourceNode whose `playbackRate` moved its pitch, and its buffer was in song seconds, so a take recorded at 80 % sounded 1.25× higher at 100 %. Now `ctx.playAlong` puts it on the song's time at 100 % once (`songTake`: a run recorded at another speed stretched by Signalsmith Stretch offline, one saved at another sample rate resampled; the WAV's rate is read now) and both decoded engines play it beside the stems (`add`/`remove`). Saving uses the same sound. A run ends at a speed change. Found on the way: the exact engine paired buffers with the mixer's list, which also holds the plugins' rows. Tests: `test_practice_take_recorded_slower_keeps_its_pitch` (440 Hz bursts recorded at 80 % come back at 440 Hz within 6 ms at 100 %, 30 ms at 80 %, and in the saved raw take), the practice browser tests 10 passed, node 60 + 41.
+- **Step 2, the take's outline does not shimmer:** its 2-pixel columns started at the view's left edge, which moves by fractions of a pixel while the view follows the playhead, so each column covered other milliseconds every frame and its peak jumped. `columnGrid` puts them on a grid fixed in song time and draws them where they fall; still 2 px. Tests: node 21 passed (the same peaks for a view moved by 0.37 of a column), the drawing browser tests 4 passed.
+- **Step 3, the take as loud as the song:** one gain for the whole take, the chosen stem's level over the take's where the take is heard (never lowered, at most +30 dB); a look-ahead limiter at -1 dBFS; a compressor button on «You» (off until pressed, kept with the project); «You» went to 400 %, then back to 200 % like the stems after a listen (the raised take is loud enough). All three are computed on the recorded sound, so nothing moves in time (a DynamicsCompressorNode delays by about 6 ms). The mix export uses the take as heard, the raw one as recorded. Found on the way, both real: the exact engine started its sources at the present clock time, which the audio thread had already passed, so they sounded 3-12 ms late by turns (now 30 ms ahead); and a take prepared before the media elements knew the song's length got 0 frames and stayed silent (the decoded length is used now). Tests: node 65 passed (level, limiter, compressor, engine start), `test_plugins_browser.py` + `test_web.py` 14 passed and 1 updated (the 200 % check), the in-time test 12 of 12 after the fixes (a take four times quieter is heard as loud).
+- **Step 4, the beat grid, the tuner and wheel zoom are part of the app:** their manifests say `"builtin": true`; the page keeps them installed and on, leaves them out of the store, the plugin count and the alert, and shows their settings under Settings → Appearance. The beat grid got «Show the beat grid» (checked by default, the whole app). The server creates a built-in's row on first use (desktop and LocalApi), so its settings and data need no migration; a grid turned off in the store before stays hidden. Tests: `test_the_beat_grid_tuner_and_zoom_are_part_of_the_app`, the store test (5 cards now), `test_plugins.py` and `LocalApiTest` each got a built-in case; node 65, `test_plugins_browser.py` + `test_web.py` + `test_plugins.py` + `test_documentation.py` 37, `LocalApiTest` 15 passed.
+- **Step 5, sets of songs:** a switcher left of the tabs (only its icon while there is no set, so the simple way of working is unchanged): «New set», «All songs» and the sets, «Rename the set», «Delete the set». A chosen set (remembered in localStorage) shows its songs in the tabs in its order, and dragging a tab orders the set; the list of all songs keeps the library and marks the set's songs, a click on a mark adds or removes one; a song added while a set is shown joins it. Desktop: migration 015 (`song_sets`, `song_set_items`, cascade on project deletion), API `/api/v1/sets` (GET, POST; PATCH, DELETE `{id}`; PUT `{id}/songs`, 409 for an unknown or repeated project). Phones: `sets.json` in the store's root, a deleted project dropped when read. Found on the way: a click that redraws its own button (the mark, «New set») counted as a click outside and closed the popover; both popovers use `composedPath` now. Tests: `test_sets_of_songs_keep_their_order_share_songs_and_lose_a_deleted_project`, `LocalApiTest` (16 passed), `test_sets_browser.py` on the real API at 1365 and 360 px (2 passed), `test_ui_browser.py` 2 passed (the tab row's left edge is the switcher's now), `test_metadata.py` (schema 15), `test_i18n.py` (catalog regenerated).
+- **Step 6, sharing a set without audio:** «Share the set» asks whether to include the user's changes (checked) and posts the file the page builds (`web/sets.mjs`: name, order, per song title, own name, YouTube link or the search, an own file's 16-digit SHA-256 prefix and name, and the data of plugins that keep no files) to `POST /api/v1/sets/{id}/file`: the desktop keeps `Music/Exports/<set>.audiostems` (never overwritten) and shows it, a phone hands it to «Share» (`StemsProvider` lends `content://…stems/set/<name>` from the cache). «Open a set file» checks the file as untrusted (`readSetFile`: 1 MB, format, version, lengths, only `https://www.youtube.com/watch?v=` links, exactly one way to find each song, plugin ids and data sizes), makes a new set of the matched songs (video, file fingerprint or search), queues missing YouTube songs, asks before replacing different changes of the user's own, and lists missing own files in «Choose your own files», checked by SHA-256 in the page before uploading. Phones name an uploaded file by its content's SHA-256 now (it was zeros), as the desktop. Not done: opening a `.audiostems` received in a messenger directly in the phone app (the in-app «Open a set file» works); speed and stem volumes are not kept per project at all, so they are not in the file. Tests: `tests/test_sets.mjs` (3: round trip, matching, 18 broken or hostile files, a newer version), `test_a_set_to_share_is_saved_in_exports_under_its_name_without_overwriting`, `LocalApiTest` (share; the upload's hash), `test_a_shared_set_carries_no_audio_and_opens_as_a_new_set` (real API: share, delete, open, replace question, a wrong file refused, the right one added, a newer file refused); `:app:compileDebugKotlin` builds; node 68, `test_ui_browser.py` + `test_exports.py` + `test_i18n.py` + `test_documentation.py` + `test_project_library.py` + `test_sets_browser.py` passed.
+- **Step 7, Song sections (desktop):** the All-In-One structure model (Kim and Nam, 2023, MIT) ported into `audio_stems/sections.py` without the `allin1` package (no madmom, no natten build): the eight Harmonix folds from Hugging Face, pinned by SHA-256, in the torch hub `checkpoints/allinone-<name>`; the port matches the original's output exactly on ten stored songs (docs/SONG_SECTIONS.md). A third background analysis kind, `sections`, runs in the analysis process after beats and chords; `GET/POST /api/v1/projects/{id}/sections` (409 without a finished project's bass, drums and vocals); interrupted runs are queued again and an upgrade waits for them. The plugin `web/plugins/sections` (permission analysis, store order 6) shows coloured blocks over the tracks, snaps boundaries to the bars in the page, seeks on click/Enter/Space and renames on double-click (names kept as plugin data, so they go into a shared set). Phones hide the plugin until the ONNX port (stage 3). Tests: `test_sections.py` (6, plus a live run with `RUN_LIVE_E2E=1` that downloads and checks the eight models), node `test_plugins.mjs` (snap, arrange), `test_song_sections_show_on_the_bars_jump_and_are_renamed[320/1365]`, the store and catalog tests.
+- **Step 7, Song sections on the phones:** `tools/android_models/export_sections.py` exports folds 4 and 6 (the pair closest to the eight) to ONNX with a free frame count, and writes the reference; `engine/AllInOne.kt` (spectrogram, two models one after another, boundaries and labels) matches it (spectrogram 1e-5, logits 7e-6, the same sections); `Analyses.sections` and the `projects/{id}/sections` route as the desktop's (algorithm `all-in-one-2`, 409 without bass, drums and vocals); the Android app lists the plugin, the iPhone app no longer hides it; the iOS workflow exports the models beside beat_this. Tests: `AllInOneTest` (with `AUDIO_STEMS_ANDROID_MODELS`), `SectionsTest`, all `:api:test` and `:engine:test`, `:app:compileDebugKotlin`. Not yet run on the POCO.
+- **After the user's check (2026-12-20):** «You» back to 200 % like the stems (the per-track volume limit is gone); the compressor button had no pressed look, so it seemed to spring back (now coloured like the stem choice); the take is processed in a module worker (`practice/take-worker.mjs`; about a second of main-thread work on a whole song froze the page), with the page as a fallback where a worker cannot start, and only the last press plays; the beat grid also thins to every 8th and 16th bar (Mr. Brightside's bars needed a 1660 px view for every 4th); a view moved by hand follows the playhead again once it is in view and the hand has let go. The compressor's reaction (10 ms attack lets a pluck through to the limiter) is unchanged for now. Tests: node 72, `test_plugins_browser.py` 15 (the follow after a right-button drag, the pressed look, a test with the worker blocked), the Android debug APK carries the worker. Not run on a phone.
 
 ## Version 32 — distribution and the name Einspila (branch `ios-check`)
 
-- **Distribution (2026-12-22):** the Windows installer (Inno Setup, unsigned), winget manifests, the Mac app in a DMG
-  (signed and notarized once the secrets exist), TestFlight upload from CI, store texts for Play (26 languages) and the
-  App Store (18), store pictures (`tools/store_assets.py`), `docs/DISTRIBUTION.md` and `docs/PUBLISHING_CHECKLIST.md`.
-  The phone store builds have no YouTube; the page hides the song search there (`health.search` is false).
-- **The name Einspila (2026-12-23, asked by the author):** the product is Einspila everywhere a user sees it (page,
-  translations, launchers, installers, the Mac app, both phone apps, docs, store texts). `~/Audio Stems` is renamed
-  `~/Einspila` on the first start (`config.move_legacy_storage`; kept when a setting names it or it is in use, then
-  `data_home()` keeps using it). Store IDs `com.einspila.app` (Android and iOS), `com.einspila.desktop` (Mac). Release
-  files `Einspila-*`; the zips are also attached as `Audio-Stems-*.zip`, the names versions before 32 update from.
-  Kept: the repository name, the Python package `audio_stems`, Kotlin packages `audiostems.*`, `AUDIO_STEMS_*`
-  settings, browser storage keys and the language cookie, the report receiver's address. Tests: the whole default
-  Python suite (352 passed), all `:api:test`.
+- **Distribution (2026-12-22):** the Windows installer (Inno Setup, unsigned), winget manifests, the Mac app in a DMG (signed and notarized once the secrets exist), TestFlight upload from CI, store texts for Play (26 languages) and the App Store (18), store pictures (`tools/store_assets.py`), `docs/DISTRIBUTION.md` and `docs/PUBLISHING_CHECKLIST.md`. The phone store builds have no YouTube; the page hides the song search there (`health.search` is false).
+- **The name Einspila (2026-12-23, asked by the author):** the product is Einspila everywhere a user sees it (page, translations, launchers, installers, the Mac app, both phone apps, docs, store texts). `~/Audio Stems` is renamed `~/Einspila` on the first start (`config.move_legacy_storage`; kept when a setting names it or it is in use, then `data_home()` keeps using it). Store IDs `com.einspila.app` (Android and iOS), `com.einspila.desktop` (Mac). Release files `Einspila-*`; the zips are also attached as `Audio-Stems-*.zip`, the names versions before 32 update from. Kept: the repository name, the Python package `audio_stems`, Kotlin packages `audiostems.*`, `AUDIO_STEMS_*` settings, browser storage keys and the language cookie, the report receiver's address. Tests: the whole default Python suite (352 passed), all `:api:test`.
