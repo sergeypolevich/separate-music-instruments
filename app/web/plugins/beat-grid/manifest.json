@@ -4,7 +4,7 @@
   "name": "Beat grid",
   "description": "Lines on the song's beats over the waveforms: bar starts strong, the other beats pale. Zoom in to see every beat.",
   "builtin": true,
-  "author": "Audio Stems",
+  "author": "Einspila",
   "version": "1.0",
   "permissions": ["analysis"]
 }

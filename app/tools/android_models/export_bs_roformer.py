@@ -11,7 +11,7 @@ the app's memory check is set from.
 
 The weights are not redistributed (no license is published): the app fetches the checkpoint audio-separator uses.
 
-    .venv\\Scripts\\python.exe tools\\android_models\\export_bs_roformer.py --models "%USERPROFILE%\\Audio Stems\\models" --out <dir>
+    .venv\\Scripts\\python.exe tools\\android_models\\export_bs_roformer.py --models "%USERPROFILE%\\Einspila\\models" --out <dir>
 """
 from __future__ import annotations
 

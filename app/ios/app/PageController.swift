@@ -158,7 +158,7 @@ final class PageController: UIViewController, WKURLSchemeHandler, WKScriptMessag
         guard let title = fields["title"] as? String else { return center.nowPlayingInfo = nil }
         let playing = fields["playing"] as? Bool ?? false
         let rate = fields["rate"] as? Double ?? 1
-        center.nowPlayingInfo = [MPMediaItemPropertyTitle: title, MPMediaItemPropertyArtist: "Audio Stems",
+        center.nowPlayingInfo = [MPMediaItemPropertyTitle: title, MPMediaItemPropertyArtist: "Einspila",
             MPMediaItemPropertyPlaybackDuration: fields["duration"] as? Double ?? 0, MPNowPlayingInfoPropertyElapsedPlaybackTime: fields["position"] as? Double ?? 0,
             MPNowPlayingInfoPropertyPlaybackRate: playing ? rate : 0]
         center.playbackState = playing ? .playing : .paused

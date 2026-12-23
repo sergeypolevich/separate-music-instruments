@@ -94,7 +94,7 @@ class PlaybackService : Service() {
             .build()
         session.setPlaybackState(state)
         session.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, Media.title)
-            .putString(MediaMetadata.METADATA_KEY_ARTIST, "Audio Stems").putLong(MediaMetadata.METADATA_KEY_DURATION, (Media.duration * 1000).toLong()).build())
+            .putString(MediaMetadata.METADATA_KEY_ARTIST, "Einspila").putLong(MediaMetadata.METADATA_KEY_DURATION, (Media.duration * 1000).toLong()).build())
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val notification = Notification.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.ic_media_play)
             .setContentTitle(Media.title).setContentIntent(open).setVisibility(Notification.VISIBILITY_PUBLIC)

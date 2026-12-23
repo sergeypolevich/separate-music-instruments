@@ -6,7 +6,7 @@
     {
      "id": "e0",
      "widget": "a[aria-label]",
-     "text": "Audio Stems — project",
+     "text": "Einspila — project",
      "index": 0
     },
     {
@@ -386,7 +386,7 @@
     {
      "id": "e22",
      "widget": "p",
-     "text": "Nothing is sent without your click. What you do in the app is counted only on this computer, in the Audio Stems folder.",
+     "text": "Nothing is sent without your click. What you do in the app is counted only on this computer, in the Einspila folder.",
      "index": 22
     },
     {
@@ -444,7 +444,7 @@
     {
      "id": "e3",
      "widget": "p",
-     "text": "Plugins come only from this store and are made for Audio Stems. A plugin is on for every project; it changes only what you see and hear, never your files.",
+     "text": "Plugins come only from this store and are made for Einspila. A plugin is on for every project; it changes only what you see and hear, never your files.",
      "index": 3
     }
    ]
@@ -1147,7 +1147,7 @@
     {
      "id": "e1",
      "widget": "Text",
-     "text": "A small file for someone else with Audio Stems: the songs’ names and YouTube links, no audio. Songs from YouTube download there; your own files they choose themselves.",
+     "text": "A small file for someone else with Einspila: the songs’ names and YouTube links, no audio. Songs from YouTube download there; your own files they choose themselves.",
      "index": 1
     },
     {
@@ -1182,13 +1182,13 @@
     {
      "id": "e2",
      "widget": "Text",
-     "text": "It was saved by a newer version of Audio Stems: update the app to open it.",
+     "text": "It was saved by a newer version of Einspila: update the app to open it.",
      "index": 2
     },
     {
      "id": "e3",
      "widget": "Text",
-     "text": "This file is not a set of songs from Audio Stems.",
+     "text": "This file is not a set of songs from Einspila.",
      "index": 3
     },
     {
@@ -1591,7 +1591,7 @@
     {
      "id": "e11",
      "widget": "Text",
-     "text": "The app is restarting with the new version. If it needs new libraries, this takes a few minutes: the progress shows in the Audio Stems window.",
+     "text": "The app is restarting with the new version. If it needs new libraries, this takes a few minutes: the progress shows in the Einspila window.",
      "index": 11
     }
    ]
@@ -1947,7 +1947,7 @@
     {
      "id": "e0",
      "widget": "Text",
-     "text": "Audio Stems is installed",
+     "text": "Einspila is installed",
      "index": 0
     },
     {
@@ -3562,7 +3562,7 @@
     {
      "id": "e2",
      "widget": "Message",
-     "text": "Saved to Music/Audio Stems: {name}",
+     "text": "Saved to Music/Einspila: {name}",
      "index": 2
     },
     {

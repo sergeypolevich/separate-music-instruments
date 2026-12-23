@@ -67,7 +67,7 @@ def _launch_visible_browser(playwright):
 def _decline_install_question(page) -> None:
     """A fresh data folder asks once whether to tell the author the install works: a test says no (sends nothing)."""
     page.locator("#confirm-dialog").wait_for(state="visible", timeout=30_000)
-    assert page.locator("#confirm-title").text_content() == "Audio Stems is installed"
+    assert page.locator("#confirm-title").text_content() == "Einspila is installed"
     page.locator("#confirm-cancel").click()
     page.locator("#confirm-dialog").wait_for(state="hidden")
 

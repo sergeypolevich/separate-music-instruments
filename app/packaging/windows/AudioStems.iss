@@ -2,7 +2,7 @@
 ;   iscc /DSource=<the release's files> /DAppVersion=<app/VERSION> /O<out> AudioStems.iss
 ; Installs for the current user only (no administrator rights) into a folder the user can write to, so the in-app
 ; updater keeps working. The first start installs Python and the libraries, as the zip does. Uninstalling removes
-; the program and its Python environment, never ~/Audio Stems (the songs, the database, the logs).
+; the program and its Python environment, never ~/Einspila (the songs, the database, the logs).
 
 #ifndef Source
   #error Pass /DSource=<folder with the release's files>
@@ -12,23 +12,23 @@
 #endif
 
 [Setup]
-; The AppId stays the same for every version: it is how Windows knows an installed Audio Stems.
+; The AppId stays the same for every version: it is how Windows knows an installed Einspila.
 AppId={{A587B579-9867-45E3-9C5C-445C2B4D7847}
-AppName=Audio Stems
+AppName=Einspila
 AppVersion={#AppVersion}
-AppVerName=Audio Stems {#AppVersion}
+AppVerName=Einspila {#AppVersion}
 AppPublisher=Sergey Polevich
 AppPublisherURL=https://github.com/sergeypolevich/separate-music-instruments
 AppSupportURL=https://github.com/sergeypolevich/separate-music-instruments/issues
 AppUpdatesURL=https://github.com/sergeypolevich/separate-music-instruments/releases
-DefaultDirName={localappdata}\Programs\Audio Stems
+DefaultDirName={localappdata}\Programs\Einspila
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
-OutputBaseFilename=Audio-Stems-Setup
+OutputBaseFilename=Einspila-Setup
 SetupIconFile={#Source}\app\icons\icon.ico
 UninstallDisplayIcon={app}\app\icons\icon.ico
-UninstallDisplayName=Audio Stems
+UninstallDisplayName=Einspila
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -58,12 +58,12 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "{#Source}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [Icons]
-Name: "{autoprograms}\Audio Stems"; Filename: "{app}\Start Windows.bat"; WorkingDir: "{app}"; IconFilename: "{app}\app\icons\icon.ico"
-Name: "{autodesktop}\Audio Stems"; Filename: "{app}\Start Windows.bat"; WorkingDir: "{app}"; IconFilename: "{app}\app\icons\icon.ico"; Tasks: desktopicon
+Name: "{autoprograms}\Einspila"; Filename: "{app}\Start Windows.bat"; WorkingDir: "{app}"; IconFilename: "{app}\app\icons\icon.ico"
+Name: "{autodesktop}\Einspila"; Filename: "{app}\Start Windows.bat"; WorkingDir: "{app}"; IconFilename: "{app}\app\icons\icon.ico"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\Start Windows.bat"; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,Audio Stems}"; Flags: postinstall nowait skipifsilent shellexec
+Filename: "{app}\Start Windows.bat"; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,Einspila}"; Flags: postinstall nowait skipifsilent shellexec
 
 [UninstallDelete]
-; The Python environment and anything the updater wrote; the user's songs live in ~/Audio Stems, not here.
+; The Python environment and anything the updater wrote; the user's songs live in ~/Einspila, not here.
 Type: filesandordirs; Name: "{app}"

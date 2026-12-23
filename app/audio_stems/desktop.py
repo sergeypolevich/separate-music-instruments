@@ -104,7 +104,7 @@ def run(
         worker_process = popen([sys.executable, *WORKER], cwd=ROOT)
         processes.append(worker_process)
         wait_for_api(settings.api_port, api_process=api_process)
-        print(f"Audio Stems is ready at {url}", flush=True)
+        print(f"Einspila is ready at {url}", flush=True)
         if settings.api_host == "0.0.0.0":  # AUDIO_STEMS_API_HOST: the network can open it too
             for address in network_addresses():
                 print(f"On your network: http://{address}:{settings.api_port} (no login: anyone there can use it)", flush=True)
@@ -130,7 +130,7 @@ def run(
         # next progress line (its pipe is gone). Kill the process tree if two separations ever overlap.
         for process in reversed(processes):
             _stop_process(process)
-        print("Audio Stems services stopped.", flush=True)
+        print("Einspila services stopped.", flush=True)
     if code != RESTART_EXIT_CODE:
         return code
     # Settings → Updates installed an update: start again with the new code (a git copy's libraries may differ).

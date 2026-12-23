@@ -3,7 +3,7 @@
   "order": 8,
   "name": "Practice",
   "description": "Play your part along with the song: pick the stem you play, mute it and record yourself. Your waveform runs under the original's, and you can listen to your last take with the song.",
-  "author": "Audio Stems",
+  "author": "Einspila",
   "version": "1.0",
   "permissions": [
     "input"

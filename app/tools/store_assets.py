@@ -153,7 +153,7 @@ def _shoot(browser, url: str, out: Path) -> None:
         page.goto(url)
         page.wait_for_selector(".project-tab")
         page.wait_for_timeout(1000)
-        if page.locator("#confirm-dialog[open]").count():  # «Audio Stems is installed» (once): not now
+        if page.locator("#confirm-dialog[open]").count():  # «Einspila is installed» (once): not now
             page.locator("#confirm-cancel").click()
         page.wait_for_timeout(1500)  # waveforms, beats, chords and sections drawn
         page.screenshot(path=folder / "1-mixer.png")
@@ -178,7 +178,7 @@ def _graphics(browser, out: Path) -> None:
     page.set_content(f"""<body style="margin:0;width:1024px;height:500px;display:flex;align-items:center;gap:48px;
       padding:0 72px;box-sizing:border-box;background:#101418;color:#fff;font:600 64px system-ui,sans-serif">
       <img src="data:image/png;base64,{_base64(ROOT / 'icons' / 'icon.png')}" style="width:240px;height:240px;border-radius:48px">
-      <div>Audio Stems<div style="font:400 30px system-ui,sans-serif;color:#b8c4d0;margin-top:16px">
+      <div>Einspila<div style="font:400 30px system-ui,sans-serif;color:#b8c4d0;margin-top:16px">
       Split a song into vocals, drums, bass and the rest — and play along</div></div></body>""")
     page.screenshot(path=out / "android" / "feature-graphic.png")
     page.close()

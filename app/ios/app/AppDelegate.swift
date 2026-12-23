@@ -98,7 +98,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate, Phone {
 /// Keeps the queue going when the user leaves the app: on iOS 26 a task the system shows with its progress (and a
 /// button to stop it); before that iOS gives about half a minute, then the work waits until the app is opened again.
 final class BackgroundWork {
-    private static let name = "io.github.sergeypolevich.audiostems.separation"
+    private static let name = "com.einspila.app.separation"
     private var working = false
     private var short = UIBackgroundTaskIdentifier.invalid
     private var long: AnyObject? // BGContinuedProcessingTask
@@ -124,13 +124,13 @@ final class BackgroundWork {
         UIApplication.shared.isIdleTimerDisabled = long == nil
         if #available(iOS 26.0, *), let task = long as? BGContinuedProcessingTask {
             task.progress.completedUnitCount = Int64(share * 1000)
-            task.updateTitle("Audio Stems", subtitle: text)
+            task.updateTitle("Einspila", subtitle: text)
         }
     }
 
     private func begin(_ text: String) {
         if #available(iOS 26.0, *) {
-            let request = BGContinuedProcessingTaskRequest(identifier: Self.name, title: "Audio Stems", subtitle: text)
+            let request = BGContinuedProcessingTaskRequest(identifier: Self.name, title: "Einspila", subtitle: text)
             request.strategy = .queue
             do { try BGTaskScheduler.shared.submit(request); return } catch { NSLog("background task: %@", "\(error)") }
         }

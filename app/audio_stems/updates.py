@@ -44,7 +44,7 @@ def current_version() -> str:
 
 def release_archive(platform: str = sys.platform) -> str:
     """The release file for this system: the macOS one has its launcher, the Windows one (also Linux) its."""
-    return "Audio-Stems-macOS.zip" if platform == "darwin" else "Audio-Stems-Windows.zip"
+    return "Einspila-macOS.zip" if platform == "darwin" else "Einspila-Windows.zip"
 
 
 def release_number(tag: str) -> tuple[int, ...] | None:
@@ -79,7 +79,7 @@ class GitHubReleaseClient:
     def fetch_releases(self) -> list[ReleaseNote]:
         request = Request(
             _RELEASES_URL,
-            headers={"Accept": "application/vnd.github+json", "User-Agent": "Audio-Stems-Updater"},
+            headers={"Accept": "application/vnd.github+json", "User-Agent": "Einspila-Updater"},
         )
         with self.open_url(request, timeout=10) as response:
             payload = response.read(_MAX_RESPONSE_BYTES + 1)
@@ -162,7 +162,7 @@ class Updater:
             raise UpdateError("This copy has commits the release does not: update it by hand") from exc
 
     def _stage(self, tag: str) -> None:
-        request = Request(f"{_ARCHIVE_URL}{quote(tag, safe='')}/{release_archive()}", headers={"User-Agent": "Audio-Stems-Updater"})
+        request = Request(f"{_ARCHIVE_URL}{quote(tag, safe='')}/{release_archive()}", headers={"User-Agent": "Einspila-Updater"})
         try:
             with self.open_url(request, timeout=60) as response:
                 final = response.geturl() if hasattr(response, "geturl") else request.full_url
@@ -191,7 +191,7 @@ class Updater:
 
 
 def unpack_release(payload: bytes, target: Path) -> None:
-    """A release archive holds one top folder ("Audio Stems/"); its content goes to target. Paths that would leave it
+    """A release archive holds one top folder ("Einspila/"); its content goes to target. Paths that would leave it
     are refused; macOS's resource forks (`__MACOSX/`, the launcher's icon) are left out."""
     with zipfile.ZipFile(io.BytesIO(payload)) as archive:
         names = [name for name in archive.namelist() if not name.endswith("/") and not name.startswith("__MACOSX/")]

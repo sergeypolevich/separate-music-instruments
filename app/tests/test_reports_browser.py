@@ -70,7 +70,7 @@ def test_the_install_question_and_a_failed_projects_report_show_what_is_sent_and
             page.goto(f"http://127.0.0.1:{server.server_address[1]}/", wait_until="load")
             dialog = page.locator("#confirm-dialog")
             dialog.wait_for(state="visible")
-            assert page.locator("#confirm-title").text_content() == "Audio Stems is installed"
+            assert page.locator("#confirm-title").text_content() == "Einspila is installed"
             assert "version 25, Windows" in page.locator("#confirm-description").text_content()
             assert page.locator("#confirm-cancel").text_content() == "No, thanks"
             assert posted == []  # nothing before the click

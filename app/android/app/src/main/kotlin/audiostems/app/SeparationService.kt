@@ -213,7 +213,7 @@ class SeparationService : Service() {
     private fun notification(text: String, percent: Int? = null): Notification {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle("Audio Stems").setContentText(text).setContentIntent(open).setOngoing(true)
+            .setContentTitle("Einspila").setContentText(text).setContentIntent(open).setOngoing(true)
             .apply { if (percent != null) setProgress(100, percent, false) }.build()
     }
 

@@ -1171,7 +1171,7 @@ async function shareSet(set) {
   const { setFile, songEntry } = await import("./sets.mjs");
   await askConfirm({
     title: t("Share the set “{name}”?", { name: set.name }),
-    text: t("A small file for someone else with Audio Stems: the songs’ names and YouTube links, no audio. Songs from YouTube download there; your own files they choose themselves."),
+    text: t("A small file for someone else with Einspila: the songs’ names and YouTube links, no audio. Songs from YouTube download there; your own files they choose themselves."),
     option: t("With my changes: edited chords, trim and EQ"),
     action: t("Share"),
     danger: false,
@@ -1203,8 +1203,8 @@ async function openSetFile(file) {
     shared = readSetFile(await file.text());
   } catch (error) {
     askConfirm({ title: t("The set could not be opened"), danger: false, action: t("OK"),
-      text: error.code === "newer" ? t("It was saved by a newer version of Audio Stems: update the app to open it.")
-        : t("This file is not a set of songs from Audio Stems.") });
+      text: error.code === "newer" ? t("It was saved by a newer version of Einspila: update the app to open it.")
+        : t("This file is not a set of songs from Einspila.") });
     return;
   }
   const before = await requestJson("/api/v1/projects");
@@ -1379,7 +1379,7 @@ function reportMedia(title, playing, position, duration, rate) {
   if (playing === mediaSent.playing && title === mediaSent.title && rate === mediaSent.rate && Math.abs(position - expected) < 1.5) return;
   mediaSent = { title, playing, position, rate, at: now };
   if ("mediaSession" in navigator) {
-    navigator.mediaSession.metadata = new MediaMetadata({ title, artist: "Audio Stems" });
+    navigator.mediaSession.metadata = new MediaMetadata({ title, artist: "Einspila" });
     navigator.mediaSession.playbackState = playing ? "playing" : "paused";
     try {
       navigator.mediaSession.setPositionState({ duration, position: Math.min(position, duration), playbackRate: rate });
@@ -2809,7 +2809,7 @@ function renderReleases(result) {
             body: JSON.stringify({ tag_name: release.tag_name, confirmed: true }),
           });
           apply.textContent = t("Restarting…");
-          updatesMessage.textContent = t("The app is restarting with the new version. If it needs new libraries, this takes a few minutes: the progress shows in the Audio Stems window.");
+          updatesMessage.textContent = t("The app is restarting with the new version. If it needs new libraries, this takes a few minutes: the progress shows in the Einspila window.");
           await waitForRestart(before);
           window.location.reload();
         } catch (error) {
@@ -3871,7 +3871,7 @@ async function askAboutInstall() {
   if (!question?.ask || confirmDialog.open) return;
   const answer = (send) => requestJson("/api/v1/reports", { method: "POST", body: JSON.stringify({ kind: "install_ok", send }) });
   const sent = await askConfirm({
-    title: t("Audio Stems is installed"), text: `${t("Tell the author it works?")}\n${reportText(question.report)}`,
+    title: t("Einspila is installed"), text: `${t("Tell the author it works?")}\n${reportText(question.report)}`,
     action: t("Send"), cancel: t("No, thanks"), danger: false, run: () => answer(true),
   });
   if (!sent) answer(false).catch(() => {});

@@ -5,9 +5,9 @@ import android.content.Context
 import android.provider.MediaStore
 import java.io.File
 
-/** Exports (the mix as heard, a take) as FLAC in Music/Audio Stems, where players and file managers find them. */
+/** Exports (the mix as heard, a take) as FLAC in Music/Einspila, where players and file managers find them. */
 object Exports {
-    private const val FOLDER = "Music/Audio Stems/"
+    private const val FOLDER = "Music/Einspila/"
 
     /** Whether this app already saved a file of that name there (its own files need no permission to see). */
     fun exists(context: Context, name: String): Boolean = context.contentResolver.query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,

@@ -201,15 +201,15 @@ def test_a_bad_release_archive_is_refused_and_leaves_nothing_to_install(tmp_path
 def test_a_zip_copy_downloads_its_systems_release_file_without_the_mac_resource_forks(tmp_path, monkeypatch):
     from audio_stems import updates
 
-    assert updates.release_archive("win32") == "Audio-Stems-Windows.zip" and updates.release_archive("linux") == "Audio-Stems-Windows.zip"
-    assert updates.release_archive("darwin") == "Audio-Stems-macOS.zip"
-    monkeypatch.setattr(updates, "release_archive", lambda: "Audio-Stems-macOS.zip")
+    assert updates.release_archive("win32") == "Einspila-Windows.zip" and updates.release_archive("linux") == "Einspila-Windows.zip"
+    assert updates.release_archive("darwin") == "Einspila-macOS.zip"
+    monkeypatch.setattr(updates, "release_archive", lambda: "Einspila-macOS.zip")
     root, staging, asked = tmp_path / "Audio Stems", tmp_path / "update", []
     (root / "app").mkdir(parents=True)
     (root / "Start MacOS.command").write_text("#!/bin/sh old")
     updater = Updater(root, staging, open_url=github([release("v18")], release_zip(), asked=asked), version=lambda: "17")
     assert updater.apply("v18") == "staged"
-    assert asked == ["https://github.com/sergeypolevich/separate-music-instruments/releases/download/v18/Audio-Stems-macOS.zip"]
+    assert asked == ["https://github.com/sergeypolevich/separate-music-instruments/releases/download/v18/Einspila-macOS.zip"]
     assert apply_staged_update(root, staging) == "v18"
     assert not (root / "Audio Stems").exists() and not (root / "__MACOSX").exists()
 

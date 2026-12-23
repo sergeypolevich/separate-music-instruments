@@ -15,7 +15,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "io.github.sergeypolevich.audiostems"
+        applicationId = "com.einspila.app"
         minSdk = 29
         targetSdk = 36
         // The app's whole version number (app/VERSION) is both: reports carry it, and Play needs it to grow

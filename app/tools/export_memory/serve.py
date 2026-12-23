@@ -1,4 +1,4 @@
-"""The real Audio Stems API on a scratch folder, seeded with three projects (5, 10 and 20 minutes): four stereo stems
+"""The real Einspila API on a scratch folder, seeded with three projects (5, 10 and 20 minutes): four stereo stems
 and a take recorded on the bass, taken from <material>/<minutes>/{vocals,drums,bass,other}.flac and take.wav.
 save_export is wrapped here (not in the app) to log when the upload has arrived and when the FLAC is written, with the
 server's memory. Folders never open (reveal does nothing), reports are never sent. Prints "READY <port>".

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds Audio Stems.app and Audio-Stems.dmg on a Mac (the release workflow runs it):
+# Builds Einspila.app and Einspila.dmg on a Mac (the release workflow runs it):
 #   sh build-app.sh <folder with the release's files> <version> <output folder>
 # Signed with the Developer ID and notarized when MACOS_CERTIFICATE_P12 (base64), MACOS_CERTIFICATE_PASSWORD,
 # APPLE_ID, APPLE_TEAM_ID and APPLE_APP_PASSWORD are set; signed ad hoc otherwise (macOS then asks the user to allow
@@ -8,13 +8,13 @@ set -eu
 source="$1" version="$2" out="$3"
 here="$(cd "$(dirname "$0")" && pwd)"
 work="$(mktemp -d)"
-app="$work/Audio Stems.app"
+app="$work/Einspila.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$out"
 
 # The launcher for Apple silicon and Intel Macs.
 swiftc -O -target arm64-apple-macos12 "$here/launcher.swift" -o "$work/launcher-arm64"
 swiftc -O -target x86_64-apple-macos12 "$here/launcher.swift" -o "$work/launcher-x86_64"
-lipo -create "$work/launcher-arm64" "$work/launcher-x86_64" -output "$app/Contents/MacOS/Audio Stems"
+lipo -create "$work/launcher-arm64" "$work/launcher-x86_64" -output "$app/Contents/MacOS/Einspila"
 
 # The icon, from the 1024 px PNG.
 iconset="$work/AppIcon.iconset"
@@ -31,10 +31,10 @@ cat > "$app/Contents/Info.plist" <<EOF
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>Audio Stems</string>
-  <key>CFBundleDisplayName</key><string>Audio Stems</string>
-  <key>CFBundleIdentifier</key><string>io.github.sergeypolevich.audiostems.desktop</string>
-  <key>CFBundleExecutable</key><string>Audio Stems</string>
+  <key>CFBundleName</key><string>Einspila</string>
+  <key>CFBundleDisplayName</key><string>Einspila</string>
+  <key>CFBundleIdentifier</key><string>com.einspila.desktop</string>
+  <key>CFBundleExecutable</key><string>Einspila</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$version</string>
@@ -46,7 +46,7 @@ cat > "$app/Contents/Info.plist" <<EOF
 </dict>
 </plist>
 EOF
-ditto "$source" "$app/Contents/Resources/Audio Stems"
+ditto "$source" "$app/Contents/Resources/Einspila"
 xattr -cr "$app" # codesign refuses extended attributes («resource fork, Finder information, or similar detritus»)
 
 identity="-"
@@ -72,28 +72,28 @@ codesign --verify --strict --verbose=2 "$app"
 # The check: the launcher copies the files to a fresh folder; a copy the in-app updater made newer stays; an older
 # copy is replaced.
 support="$work/support"
-copied="$(AUDIO_STEMS_APP_SUPPORT="$support" "$app/Contents/MacOS/Audio Stems" --prepare-only)"
+copied="$(AUDIO_STEMS_APP_SUPPORT="$support" "$app/Contents/MacOS/Einspila" --prepare-only)"
 test -x "$copied/Start MacOS.command"
 test "$(tr -d '[:space:]' < "$copied/app/VERSION")" = "$version"
 echo 999 > "$copied/app/VERSION"
-AUDIO_STEMS_APP_SUPPORT="$support" "$app/Contents/MacOS/Audio Stems" --prepare-only >/dev/null
+AUDIO_STEMS_APP_SUPPORT="$support" "$app/Contents/MacOS/Einspila" --prepare-only >/dev/null
 test "$(tr -d '[:space:]' < "$copied/app/VERSION")" = 999
 echo 1 > "$copied/app/VERSION"
-AUDIO_STEMS_APP_SUPPORT="$support" "$app/Contents/MacOS/Audio Stems" --prepare-only >/dev/null
+AUDIO_STEMS_APP_SUPPORT="$support" "$app/Contents/MacOS/Einspila" --prepare-only >/dev/null
 test "$(tr -d '[:space:]' < "$copied/app/VERSION")" = "$version"
 
 # The disk image: the app and a link to Applications.
 image="$work/image"
 mkdir "$image"
-ditto "$app" "$image/Audio Stems.app"
+ditto "$app" "$image/Einspila.app"
 ln -s /Applications "$image/Applications"
-hdiutil create -quiet -volname "Audio Stems" -srcfolder "$image" -ov -format UDZO "$out/Audio-Stems.dmg"
+hdiutil create -quiet -volname "Einspila" -srcfolder "$image" -ov -format UDZO "$out/Einspila.dmg"
 
 if [ "$identity" != "-" ]; then
-  codesign --force --timestamp --sign "$identity" "$out/Audio-Stems.dmg"
-  xcrun notarytool submit "$out/Audio-Stems.dmg" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" \
+  codesign --force --timestamp --sign "$identity" "$out/Einspila.dmg"
+  xcrun notarytool submit "$out/Einspila.dmg" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" \
     --password "$APPLE_APP_PASSWORD" --wait
-  xcrun stapler staple "$out/Audio-Stems.dmg"
-  spctl --assess --type open --context context:primary-signature --verbose "$out/Audio-Stems.dmg"
+  xcrun stapler staple "$out/Einspila.dmg"
+  spctl --assess --type open --context context:primary-signature --verbose "$out/Einspila.dmg"
 fi
-ls -l "$out/Audio-Stems.dmg"
+ls -l "$out/Einspila.dmg"

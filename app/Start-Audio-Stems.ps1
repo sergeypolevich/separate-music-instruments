@@ -2,12 +2,12 @@ $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $pythonExe = $null
 
-Write-Host 'Setting up Audio Stems (the first start, or after an update changed its libraries).'
+Write-Host 'Setting up Einspila (the first start, or after an update changed its libraries).'
 Write-Host 'It downloads Python 3.12 if it is missing (26 MB) and about 350 MB of libraries (about 1.5 GB on disk):'
 Write-Host '5 to 15 minutes, depending on the connection. Each step is shown here; nothing has stopped while it says it works.'
 Write-Host ''
 Write-Host '[1/4] Python 3.12'
-$Host.UI.RawUI.WindowTitle = 'Audio Stems - step 1 of 4: Python 3.12'
+$Host.UI.RawUI.WindowTitle = 'Einspila - step 1 of 4: Python 3.12'
 
 function Test-Python312($candidate) {
     if (-not $candidate) { return $false }
@@ -57,20 +57,30 @@ if (-not (Test-Python312 $pythonExe)) {
     }
 }
 
-# The first start puts an "Audio Stems" shortcut with the app's icon on the desktop: a .bat cannot have its own icon.
+# The app was called Audio Stems before version 32: its desktop shortcut takes the new name.
+try {
+    $oldLink = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Audio Stems.lnk'
+    if ((Test-Path -LiteralPath $oldLink) -and -not (Test-Path -LiteralPath (Join-Path (Split-Path -Parent $oldLink) 'Einspila.lnk'))) {
+        Rename-Item -LiteralPath $oldLink -NewName 'Einspila.lnk'
+    }
+} catch {
+    Write-Host "Could not rename the desktop shortcut: $($_.Exception.Message)"
+}
+
+# The first start puts an "Einspila" shortcut with the app's icon on the desktop: a .bat cannot have its own icon.
 # Once only (the marker stays in app/): a shortcut the user deleted is not put back.
 $shortcutMarker = Join-Path $projectRoot '.shortcut-created'
 if (-not (Test-Path -LiteralPath $shortcutMarker)) {
     try {
         $startFile = Join-Path (Split-Path -Parent $projectRoot) 'Start Windows.bat'
         $desktop = [Environment]::GetFolderPath('Desktop')
-        $link = Join-Path $desktop 'Audio Stems.lnk'
+        $link = Join-Path $desktop 'Einspila.lnk'
         if ($desktop -and (Test-Path -LiteralPath $startFile) -and -not (Test-Path -LiteralPath $link)) {
             $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($link)
             $shortcut.TargetPath = $startFile
             $shortcut.WorkingDirectory = Split-Path -Parent $startFile
             $shortcut.IconLocation = (Join-Path $projectRoot 'icons\icon.ico') + ',0'
-            $shortcut.Description = 'Audio Stems'
+            $shortcut.Description = 'Einspila'
             $shortcut.Save()
             Write-Host "Created the desktop shortcut $link"
         }
@@ -84,7 +94,7 @@ Write-Host "  Python: $pythonExe"
 Push-Location $projectRoot
 try {
     & $pythonExe (Join-Path $projectRoot 'run.py') --app
-    if ($LASTEXITCODE -ne 0) { throw "Audio Stems exited with code $LASTEXITCODE." }
+    if ($LASTEXITCODE -ne 0) { throw "Einspila exited with code $LASTEXITCODE." }
 } finally {
     Pop-Location
 }

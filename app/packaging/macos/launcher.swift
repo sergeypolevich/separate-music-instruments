@@ -1,12 +1,12 @@
-// Audio Stems.app's executable. The app carries the release's files in Resources/Audio Stems; they are copied to
-// ~/Library/Application Support/Audio Stems when that copy is missing or older than the app, then Start MacOS.command
+// Einspila.app's executable. The app carries the release's files in Resources/Einspila; they are copied to
+// ~/Library/Application Support/Einspila when that copy is missing or older than the app, then Start MacOS.command
 // runs there in Terminal (the first start installs Python and the libraries and shows its progress). The signed
 // bundle never changes, so its signature stays valid; the in-app updater updates the copy.
 // `--prepare-only` copies and prints the folder without opening Terminal (the release workflow's check).
 import Foundation
 
 func fail(_ message: String) -> Never {
-    FileHandle.standardError.write(Data("Audio Stems: \(message)\n".utf8))
+    FileHandle.standardError.write(Data("Einspila: \(message)\n".utf8))
     exit(1)
 }
 
@@ -34,10 +34,10 @@ func run(_ tool: String, _ arguments: [String]) {
 }
 
 guard let resources = Bundle.main.resourceURL else { fail("the app has no Resources folder") }
-let bundled = resources.appendingPathComponent("Audio Stems")
+let bundled = resources.appendingPathComponent("Einspila")
 let base = ProcessInfo.processInfo.environment["AUDIO_STEMS_APP_SUPPORT"].map { URL(fileURLWithPath: $0) }
     ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-let installed = base.appendingPathComponent("Audio Stems")
+let installed = base.appendingPathComponent("Einspila")
 let launcher = installed.appendingPathComponent("Start MacOS.command")
 
 if !FileManager.default.fileExists(atPath: launcher.path) || older(version(of: installed), than: version(of: bundled)) {

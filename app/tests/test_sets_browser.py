@@ -68,7 +68,7 @@ def test_a_set_of_songs_is_made_filled_ordered_remembered_and_deleted(served, vi
             page = browser.new_page(viewport={"width": viewport[0], "height": viewport[1]})
             page.goto(url)
             page.wait_for_function(f"({tabs})().join() === 'Alpha,Bravo,Charlie'")
-            page.wait_for_selector("#confirm-dialog[open]")  # «Audio Stems is installed»: not now
+            page.wait_for_selector("#confirm-dialog[open]")  # «Einspila is installed»: not now
             page.locator("#confirm-cancel").click()
             # Without sets nothing changes but one small button left of the tabs.
             trigger = page.locator("#sets-trigger")

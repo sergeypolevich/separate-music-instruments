@@ -292,7 +292,7 @@ def create_app(
             logger.warning("Project file cleanup is still pending",
                            extra={"event": "project_cleanup_pending", "project_id": str(pending.project_id)})
 
-    app = FastAPI(title="Audio Stems API", version="1.0.0")
+    app = FastAPI(title="Einspila API", version="1.0.0")
     web_root = Path(__file__).resolve().parents[1] / "web"
     # The UI loads stems from the other loopback name (see web/app.js); allow only those two origins.
     app.add_middleware(

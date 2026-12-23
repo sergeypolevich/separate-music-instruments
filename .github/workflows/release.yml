@@ -24,13 +24,13 @@ jobs:
           dist="$RUNNER_TEMP/dist"
           mkdir -p "$dist"
           for system in Windows macOS; do
-            out="$RUNNER_TEMP/$system/Audio Stems"
+            out="$RUNNER_TEMP/$system/Einspila"
             mkdir -p "$out"
             git archive HEAD | tar -x -C "$out"
             rm -rf "$out/.github" "$out/.claude" "$out/AGENTS.md" "$out/CLAUDE.md"
             if [ "$system" = Windows ]; then
               rm "$out/Start MacOS.command"
-              (cd "$RUNNER_TEMP/$system" && zip -qr "$dist/Audio-Stems-Windows.zip" "Audio Stems")
+              (cd "$RUNNER_TEMP/$system" && zip -qr "$dist/Einspila-Windows.zip" "Einspila")
             else
               rm "$out/Start Windows.bat"
               icon="$out/app/icons/icon.png" launcher="$out/Start MacOS.command" osascript -l JavaScript -e '
@@ -39,12 +39,14 @@ jobs:
                 const image = $.NSImage.alloc.initWithContentsOfFile(env.objectForKey("icon"));
                 if (!$.NSWorkspace.sharedWorkspace.setIconForFileOptions(image, env.objectForKey("launcher"), 0)) throw new Error("icon not set");'
               test -x "$out/Start MacOS.command"
-              ditto -c -k --sequesterRsrc --keepParent "$out" "$dist/Audio-Stems-macOS.zip"
+              ditto -c -k --sequesterRsrc --keepParent "$out" "$dist/Einspila-macOS.zip"
+              cp "$dist/Einspila-macOS.zip" "$dist/Audio-Stems-macOS.zip"  # the name versions before 32 update from
             fi
           done
+          cp "$dist/Einspila-Windows.zip" "$dist/Audio-Stems-Windows.zip"  # the name versions before 32 update from
           ls -l "$dist"
-          unzip -l "$dist/Audio-Stems-Windows.zip" | grep -q "Audio Stems/Start Windows.bat"
-          unzip -l "$dist/Audio-Stems-macOS.zip" | grep -q "Audio Stems/Start MacOS.command"
+          unzip -l "$dist/Einspila-Windows.zip" | grep -q "Einspila/Start Windows.bat"
+          unzip -l "$dist/Einspila-macOS.zip" | grep -q "Einspila/Start MacOS.command"
       - name: Build the Mac app
         env:
           MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
@@ -52,7 +54,7 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
-        run: sh app/packaging/macos/build-app.sh "$RUNNER_TEMP/macOS/Audio Stems" "$(tr -d '[:space:]' < app/VERSION)" "$RUNNER_TEMP/dist"
+        run: sh app/packaging/macos/build-app.sh "$RUNNER_TEMP/macOS/Einspila" "$(tr -d '[:space:]' < app/VERSION)" "$RUNNER_TEMP/dist"
       - name: Attach them to the release
         if: github.event_name == 'release'
         env:
@@ -80,7 +82,7 @@ jobs:
         run: |
           set -e
           temp="$(cygpath -u "$RUNNER_TEMP")"
-          source="$temp/source/Audio Stems"
+          source="$temp/source/Einspila"
           mkdir -p "$source"
           git archive HEAD | tar -x -C "$source"
           rm -rf "$source/.github" "$source/.claude" "$source/AGENTS.md" "$source/CLAUDE.md" "$source/Start MacOS.command"
@@ -94,9 +96,9 @@ jobs:
           set -e
           temp="$(cygpath -u "$RUNNER_TEMP")"
           target="$temp/installed"
-          songs="$(cygpath -u "$USERPROFILE")/Audio Stems/Music"
+          songs="$(cygpath -u "$USERPROFILE")/Einspila/Music"
           mkdir -p "$songs" && echo kept > "$songs/keep.txt"
-          "$temp/dist/Audio-Stems-Setup.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART "/DIR=$(cygpath -w "$target")"
+          "$temp/dist/Einspila-Setup.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART "/DIR=$(cygpath -w "$target")"
           test -f "$target/Start Windows.bat" && test -f "$target/app/VERSION" && test -f "$target/unins000.exe"
           test ! -e "$target/Start MacOS.command"
           mkdir -p "$target/app/.venv" && echo x > "$target/app/.venv/python.exe"  # what the first start makes
@@ -108,10 +110,10 @@ jobs:
         if: github.event_name == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" "$RUNNER_TEMP/dist/Audio-Stems-Setup.exe" --clobber
+        run: gh release upload "${{ github.event.release.tag_name }}" "$RUNNER_TEMP/dist/Einspila-Setup.exe" --clobber
       - name: Keep it as a run artifact
         if: github.event_name != 'release'
         uses: actions/upload-artifact@v4
         with:
           name: installer
-          path: ${{ runner.temp }}/dist/Audio-Stems-Setup.exe
+          path: ${{ runner.temp }}/dist/Einspila-Setup.exe

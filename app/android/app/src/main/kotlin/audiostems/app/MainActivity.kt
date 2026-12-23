@@ -57,7 +57,7 @@ class MainActivity : Activity() {
             temp = cacheDir, models = { getExternalFilesDir(null)!!.listFiles { f -> f.isFile }!!.sumOf { it.length() } },
             saveExport = { wav, rate, name ->
                 Exports.save(this, wav, rate, name)
-                val text = translate("Saved to Music/Audio Stems: {name}").replace("{name}", name)
+                val text = translate("Saved to Music/Einspila: {name}").replace("{name}", name)
                 runOnUiThread { android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show() }
             }, memory = ::totalMemory)
     }
@@ -72,7 +72,7 @@ class MainActivity : Activity() {
             connection.connectTimeout = 15_000; connection.readTimeout = 15_000
             connection.doOutput = true
             connection.setRequestProperty("Content-Type", "application/json")
-            connection.setRequestProperty("User-Agent", "Audio-Stems")
+            connection.setRequestProperty("User-Agent", "Einspila")
             connection.outputStream.use { it.write(report.toString().toByteArray()) }
             if (connection.responseCode !in 200..299) throw java.io.IOException("the receiver answered ${connection.responseCode}")
         } finally {

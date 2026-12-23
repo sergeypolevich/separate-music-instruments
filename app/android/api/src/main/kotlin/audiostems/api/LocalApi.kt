@@ -53,7 +53,7 @@ class LocalApi(
     private val sendReport: (JSONObject) -> Unit = { throw java.io.IOException("no receiver") },
     private val memory: () -> Long = { Long.MAX_VALUE },
     private val platform: String = "android",
-    private val exportFolder: String = "Music/Audio Stems", // Exports.FOLDER
+    private val exportFolder: String = "Music/Einspila", // Exports.FOLDER
 ) {
     fun handle(method: String, path: String, query: Map<String, String> = emptyMap(), headers: Map<String, String> = emptyMap()): Answer {
         val parts = path.removePrefix("/api/v1/").split("/")

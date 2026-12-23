@@ -32,7 +32,7 @@ _PROGRESS = re.compile(r"^Progress (\d+) of (\d+)$")
 def step(number: int, text: str) -> None:
     """A numbered setup step, in the window and its title."""
     print(f"\n[{number}/{STEPS}] {text}", flush=True)
-    title = f"Audio Stems - step {number} of {STEPS}: {text}"
+    title = f"Einspila - step {number} of {STEPS}: {text}"
     if os.name == "nt":
         import ctypes
         ctypes.windll.kernel32.SetConsoleTitleW(title)
@@ -177,7 +177,7 @@ def main(argv: list[str] | None = None) -> int:
         return exc.returncode or 1
 
     if arguments in ([], ["--app"]):
-        step(4, "Starting Audio Stems: the browser opens by itself")
+        step(4, "Starting Einspila: the browser opens by itself")
     return subprocess.run([sys.executable, *target], cwd=ROOT).returncode
 
 

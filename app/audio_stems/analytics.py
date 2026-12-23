@@ -1,4 +1,4 @@
-"""Usage analytics in `~/Audio Stems/analytics.db`: what was pressed, on which screen, and what failed, one row an
+"""Usage analytics in `~/Einspila/analytics.db`: what was pressed, on which screen, and what failed, one row an
 event, for SQL (after GA4's BigQuery export). Nothing here leaves the computer; a report leaves it only when the user
 presses Send (send_report, see PRIVACY.md). See docs/ANALYTICS.md."""
 from __future__ import annotations
@@ -168,7 +168,7 @@ def collect_github_stats_now(path: Path, *, run=subprocess.run, open_url=urlopen
 
     def get_json(path_and_query: str) -> object:
         request = Request("https://api.github.com" + path_and_query, headers={
-            "Accept": "application/vnd.github+json", "Authorization": f"Bearer {token}", "User-Agent": "Audio-Stems-Stats"})
+            "Accept": "application/vnd.github+json", "Authorization": f"Bearer {token}", "User-Agent": "Einspila-Stats"})
         with open_url(request, timeout=20) as response:
             return json.loads(response.read(5 * 1024 * 1024))
 
@@ -203,7 +203,7 @@ def report(kind: str, stage: str = "", message: str = "") -> dict[str, str]:
 def send_report(payload: dict[str, str], *, open_url=urlopen) -> None:
     """Posts one report; raises OSError (URLError, HTTPError) when it was not accepted."""
     request = Request(REPORT_URL, data=json.dumps(payload).encode("utf-8"), method="POST",
-                      headers={"Content-Type": "application/json", "User-Agent": "Audio-Stems"})
+                      headers={"Content-Type": "application/json", "User-Agent": "Einspila"})
     with open_url(request, timeout=15):
         pass
 

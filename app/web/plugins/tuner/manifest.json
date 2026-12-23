@@ -4,7 +4,7 @@
   "name": "Tuner",
   "description": "Tune your guitar or bass by ear: a click on a string's note plays a steady tone of it until you click elsewhere or press Esc or Space. Standard, drop D, 7-string guitar and 5-string bass.",
   "builtin": true,
-  "author": "Audio Stems",
+  "author": "Einspila",
   "version": "1.0",
   "permissions": ["tone"]
 }

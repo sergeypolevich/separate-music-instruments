@@ -32,7 +32,7 @@ targets:
         embed: false
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.sergeypolevich.audiostems
+        PRODUCT_BUNDLE_IDENTIFIER: com.einspila.app
         SWIFT_OBJC_BRIDGING_HEADER: app/OrtBridge.h
         OTHER_LDFLAGS: $(inherited) -framework Shared -lc++ -lsqlite3 -weak_framework CoreML -weak_framework BackgroundTasks
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -45,14 +45,14 @@ targets:
     info:
       path: app/Info.plist
       properties:
-        CFBundleDisplayName: Audio Stems
+        CFBundleDisplayName: Einspila
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIBackgroundModes: [audio, processing]
-        BGTaskSchedulerPermittedIdentifiers: [io.github.sergeypolevich.audiostems.separation]
+        BGTaskSchedulerPermittedIdentifiers: [com.einspila.app.separation]
         NSMicrophoneUsageDescription: Practice records you playing along with the song. The recording stays on this device.
         UIFileSharingEnabled: true # the exports, in the Files app
         LSSupportsOpeningDocumentsInPlace: true

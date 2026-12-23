@@ -79,7 +79,7 @@ class IosApp(
         bodies = { id -> File(this.temp, "bodies/$id").takeIf { BODY_ID.matches(id) && it.isFile } },
         exported = { File(exports, it).exists() }, saveExport = ::saveExport, sources = Sources.read, catalog = ::plugins, analyses = analyses,
         temp = this.temp, models = { File(this.data, "models").listFiles { it.isFile }.orEmpty().sumOf { it.length() } }, version = version,
-        sendReport = ::sendReport, memory = { memory }, platform = "ios", exportFolder = "Audio Stems")
+        sendReport = ::sendReport, memory = { memory }, platform = "ios", exportFolder = "Einspila")
 
     init {
         OrtEnvironment.native = runtime
@@ -187,7 +187,7 @@ class IosApp(
             throw IOException("the export could not be written")
         }
         // the translations say where Android keeps it; here it is the app's own folder in Files
-        phone.message(translate("Saved to Music/Audio Stems: {name}").replace("Music/Audio Stems", "Audio Stems").replace("{name}", name))
+        phone.message(translate("Saved to Music/Einspila: {name}").replace("Music/Einspila", "Einspila").replace("{name}", name))
     }
 
     /** As Android's: one POST to the author's receiver (PRIVACY.md); an answer other than 2xx throws. */
@@ -197,7 +197,7 @@ class IosApp(
         connection.readTimeout = 15_000
         connection.doOutput = true
         connection.setRequestProperty("Content-Type", "application/json")
-        connection.setRequestProperty("User-Agent", "Audio-Stems")
+        connection.setRequestProperty("User-Agent", "Einspila")
         connection.outputStream.use { it.write(report.toString().toByteArray()) }
         try {
             if (connection.responseCode !in 200..299) throw IOException("the receiver answered ${connection.responseCode}")

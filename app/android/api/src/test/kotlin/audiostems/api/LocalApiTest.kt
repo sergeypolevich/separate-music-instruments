@@ -244,7 +244,7 @@ class LocalApiTest {
         val first = JSONObject(text(post(mapOf("kind" to "mix"))))
         assertEquals("Live_ A_B — mix.flac", first.getString("name"))
         assertEquals(1, first.getInt("number"))
-        assertEquals("Music/Audio Stems", first.getString("folder"))
+        assertEquals("Music/Einspila", first.getString("folder"))
         assertTrue(!body.exists()) // the body file goes after the request
         assertEquals("Live_ A_B — mix 2.flac", JSONObject(text(post(mapOf("kind" to "mix")))).getString("name"))
         assertEquals("Live_ A_B — raw take 2.flac", JSONObject(text(post(mapOf("kind" to "raw", "number" to "2")))).getString("name"))
