@@ -9,43 +9,78 @@ Decided on 2026-12-22: a **personal** Play account with the 12-tester closed tes
 as the public contact in both stores; the Mac DMG **signed** (the certificate made on the author's Intel MacBook);
 the GitHub APK **without YouTube**, the same build as Play.
 
+Decided on 2026-12-23: the stores are put off; the apps are offered directly, from a public releases repository,
+and this source repository becomes private (`DEVELOPMENT_PLAN.md`, item 54). The Play and App Store steps stay
+here for when the stores come back.
+
+Which account is which: the **project Google account** (`sergey.interface@gmail.com`) owns Play Console and the
+Android Developer Console; a **project Apple ID** owns the Apple Developer membership; the contact shown to users
+is the alias `sergey.interface+einspila@gmail.com` (the same mailbox). The personal e-mail is never entered in
+any of them. A fee is paid from any card of yours, entered inside the project account; the card is never shown.
+
 ## 1. Once, before the first publication
 
 ### Accounts
-- [ ] (A) A project e-mail (for example a new Gmail address) used as the public contact in Play, App Store Connect
-      (App Review contact), SignPath and winget; your private e-mail stays out of the stores.
-- [ ] (A) GitHub: two-factor authentication on (SignPath requires it).
-- [ ] (A) **Google Play Console**: play.google.com/console → sign up, personal account, $25, identity check (an ID
-      document; takes a few days). Note the developer account ID.
-- [ ] (A) Play Console → **Account details**: the public developer name («Sergey Polevich» or a name for the
-      project) and the project e-mail as the contact shown on the store page.
-- [ ] (A) **Apple Developer Program**: developer.apple.com/programs → Enroll, as an individual, $99 a year; the
-      seller name shown in the store is the legal name.
-- [ ] (A) App Store Connect → **Business**: accept the Free Apps agreement (the paid one is not needed).
-- [ ] (A) App Store Connect → **Business → Digital Services Act**: «not a trader».
-- [ ] (A) SignPath Foundation: apply at signpath.org once a release has `Einspila-Setup.exe` (from version 32).
+- [X] (A) A project e-mail (for example a new Gmail address) used as the public contact in Play, App Store Connect (App Review contact), SignPath and winget.
+- [X] (A) GitHub: two-factor authentication on (SignPath requires it): **made for personal account**
+- [ ] (A) Project Google account: two-step verification on, a recovery phone, backup codes saved offline.
+
+#### Google Play Console (only when Play comes back; $25 once)
+- [ ] (A) A separate browser profile signed in **only** as the project Google account (so nothing is created under
+      the personal one).
+- [ ] (A) play.google.com/console/signup → «Yourself» (this is what «personal account» means: the account type for
+      a private person, not your personal Gmail; the other type, «An organization», needs a registered company).
+- [ ] (A) Developer name, shown publicly: «Sergey Polevich» (or a project name).
+- [ ] (A) Payments profile: **create new**, type **Individual**, legal name and home address exactly as on the ID
+      document (Google sees them; the store page does not show them while the app earns nothing).
+- [ ] (A) Contact name, e-mail and phone for Google only; confirm the codes Google sends to them.
+- [ ] (A) Developer e-mail shown on the store page: `sergey.interface+einspila@gmail.com`.
+- [ ] (A) The questions about you and your plans (no earnings, no ads).
+- [ ] (A) Pay $25 with a card.
+- [ ] (A) Identity check: upload the passport or the eAT; wait for Google's e-mail (a few days).
+- [ ] (A) Device check: install the **Google Play Console** app on the Android phone and sign in with the project
+      account.
+- [ ] (A) **Settings → Developer account → Account details**: the **trader status** «not a trader» (EU Digital
+      Services Act; a trader's address and phone are shown in the EU).
+- [ ] (A) Same page: copy the **developer account ID** (a long number) into your password manager; Google support
+      and the Android developer verification ask for it.
+
+#### Android Developer Console (apps installed outside Google Play)
+- [ ] (A) When Google opens it for your country: sign up with the **project** Google account, account type for a
+      private person; pay the fee if the console asks for one.
+- [ ] (A) Identity check with the passport or the eAT.
+- [ ] (A) Register the package name `com.einspila.app` and prove you hold its signing key (the Android upload key
+      below must exist first); the console says how.
+- [ ] (A) If Play Console exists by then, it already covers this: link the same account instead.
+
+#### Apple Developer Program ($99 a year, 99 € in Germany)
+- [ ] (A) account.apple.com → **Create Your Apple ID** with the project e-mail; two-factor authentication with your
+      phone number. This is a new Apple ID, not the one on your iPhone.
+- [ ] (A) Install the **Apple Developer** app on the iPhone or the Mac and sign in there with the new Apple ID (it
+      does not touch the iCloud account on the device).
+- [ ] (A) In the app: **Enroll Now** → **Individual / Sole Proprietor**; legal name and home address as on the ID
+      document (Apple sees them; the public «seller» is only your name).
+- [ ] (A) Identity check in the app: a photo of the passport or the eAT.
+- [ ] (A) Pay with a card in the app; automatic renewal on.
+- [ ] (A) Wait for the «Welcome to the Apple Developer Program» e-mail (up to 2 days).
+- [ ] (A) developer.apple.com/account → **Membership details**: copy the **Team ID** (10 characters); it becomes the
+      secret `APPLE_TEAM_ID` below.
+- [ ] (A) App Store Connect → **Business**: the Free Apps agreement shows **Active** (the paid one is not needed).
+- [ ] (A) Only for the App Store: **Business → Digital Services Act** → «not a trader».
+- [ ] (A) SignPath Foundation: apply at signpath.org once a release has `Einspila-Setup.exe`. Not possible once the
+      source repository is private (SignPath signs only open-source projects).
 - [ ] (A) Microsoft Partner Center: later, when the Microsoft Store package exists (section 5).
 
 ### Keys and secrets
-- [ ] (A) Android upload key: `keytool` as in `docs/ANDROID_STORE.md` → «Release build», then
-      `app/android/keystore.properties`. Keep the `.jks` and its passwords in two places outside the repository
-      (a password manager and an offline copy).
-- [ ] (A) Apple API key: App Store Connect → **Users and Access → Integrations → App Store Connect API → Team Keys →
-      Generate API Key**, role **Admin**; download the `.p8` once; note the Key ID and the Issuer ID.
-- [ ] (A) GitHub → the repository → **Settings → Secrets and variables → Actions → New repository secret**:
-      `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`.
+- [ ] (A) Android upload key: `keytool` as in `docs/ANDROID_STORE.md` → «Release build», then `app/android/keystore.properties`. Keep the `.jks` and its passwords in two places outside the repository (a password manager and an offline copy).
+- [ ] (A) Apple API key: App Store Connect → **Users and Access → Integrations → App Store Connect API → Team Keys → Generate API Key**, role **Admin**; download the `.p8` once; note the Key ID and the Issuer ID.
+- [ ] (A) GitHub → the repository → **Settings → Secrets and variables → Actions → New repository secret**: `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`.
 - [ ] (A) Mac app signing, on the MacBook (Intel is fine; any macOS that runs Keychain Access):
-  1. **Keychain Access → Keychain Access menu → Certificate Assistant → Request a Certificate From a Certificate
-     Authority**: your Apple ID e-mail, your name, **Saved to disk** → `CertificateSigningRequest.certSigningRequest`.
-  2. developer.apple.com → **Certificates, Identifiers & Profiles → Certificates → +** → **Developer ID
-     Application** → upload the request → download `developerID_application.cer` and double-click it (it joins the
-     login keychain next to its private key).
-  3. Keychain Access → **My Certificates** → «Developer ID Application: …» → right-click → **Export** → `.p12` with a
-     new password. Back it up outside the repository.
-  4. Terminal: `base64 -i Certificates.p12 | pbcopy` → secret `MACOS_CERTIFICATE_P12`; the password →
-     `MACOS_CERTIFICATE_PASSWORD`.
-  5. account.apple.com → **Sign-In and Security → App-Specific Passwords → +** → secret `APPLE_APP_PASSWORD`; your
-     Apple ID → `APPLE_ID`. (`APPLE_TEAM_ID` is set above.)
+  1. **Keychain Access → Keychain Access menu → Certificate Assistant → Request a Certificate From a Certificate Authority**: your Apple ID e-mail, your name, **Saved to disk** → `CertificateSigningRequest.certSigningRequest`.
+  2. developer.apple.com → **Certificates, Identifiers & Profiles → Certificates → +** → **Developer ID Application** → upload the request → download `developerID_application.cer` and double-click it (it joins the login keychain next to its private key).
+  3. Keychain Access → **My Certificates** → «Developer ID Application: …» → right-click → **Export** → `.p12` with a new password. Back it up outside the repository.
+  4. Terminal: `base64 -i Certificates.p12 | pbcopy` → secret `MACOS_CERTIFICATE_P12`; the password → `MACOS_CERTIFICATE_PASSWORD`.
+  5. account.apple.com → **Sign-In and Security → App-Specific Passwords → +** → secret `APPLE_APP_PASSWORD`; your Apple ID → `APPLE_ID`. (`APPLE_TEAM_ID` is set above.)
   6. The next release's DMG is signed and notarized; open it on the MacBook: no «Open Anyway» should appear.
 
 ### App records
