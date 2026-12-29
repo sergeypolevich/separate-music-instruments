@@ -20,7 +20,7 @@ class Answer(val status: Int, val mime: String, val body: InputStream, val heade
  *   (MainActivity's page wraps fetch to do that).
  * - An upload's file is not in the body either: [picked] opens the file the user chose under that name.
  * - [queued] is called when a project waits to be separated (the service starts).
- * - [share] hands a project's stems (each file with the name it is shared under) to the phone's «Share».
+ * - [share] hands files (each with the name it is shared under) to the phone's «Share»: a set of songs.
  * - A binary body (the page's rendered WAV) comes as a file the page wrote through the app: [bodies] finds it by
  *   the X-Body-File header. [exported] tells whether an export of that name exists, [saveExport] keeps one as FLAC.
  * - [catalog]: the manifests of the plugins the phone offers (web/plugins/<id>/manifest.json), in the store's order.
@@ -62,7 +62,7 @@ class LocalApi(
         val body = { (header("X-Body")?.let { URLDecoder.decode(it, "UTF-8") }
             ?: header("X-Body-File")?.let(bodies)?.let { f -> f.readText().also { f.delete() } })?.let(::JSONObject) ?: JSONObject() }
         return when {
-            method == "GET" && path == "/api/v1/health" -> json(JSONObject().put("status", "ok").put("process", PROCESS).put("search", sources != null))
+            method == "GET" && path == "/api/v1/health" -> json(JSONObject().put("status", "ok").put("process", PROCESS).put("search", sources != null).put("version", version))
             method == "GET" && path == "/api/v1/projects" -> json(JSONArray(store.all().map(::listed)))
             method == "GET" && path == "/api/v1/queue" -> json(JSONArray(store.all().filter { active(it) }.map(::queueItem)
                 + store.all().filter { upgrading(it) }.map(::upgradeItem)))
@@ -96,7 +96,6 @@ class LocalApi(
             method == "POST" && parts.size == 3 && parts[0] == "jobs" && parts[2] == "cancel" -> cancel(parts[1])
             parts.size == 2 && parts[0] == "projects" -> project(method, parts[1], body)
             method == "POST" && parts.size == 3 && parts[0] == "projects" && parts[2] == "separate" -> separateAgain(parts[1])
-            method == "POST" && parts.size == 3 && parts[0] == "projects" && parts[2] == "share" -> shareStems(parts[1])
             method == "POST" && parts.size == 3 && parts[0] == "projects" && parts[2] == "exports" ->
                 header("X-Body-File")?.let(bodies).let { body -> try { export(parts[1], query, body) } finally { body?.delete() } }
             parts.size == 3 && parts[0] == "projects" && parts[2] in setOf("beats", "chords", "sections") && analyses != null -> analysis(method, parts[1], parts[2], analyses)
@@ -423,18 +422,6 @@ class LocalApi(
             return error(502, "report_not_sent", "The report could not be sent: check the internet connection")
         }
         if (kind == "install_ok") synchronized(this) { answered.writeText(answers().put("install_ok", if (send) "sent" else "declined").toString()) }
-        return empty()
-    }
-
-    /** «Share stems» (the phone only): the stems as «<project> - <stem>.flac». */
-    private fun shareStems(id: String): Answer {
-        val project = store.read(id) ?: return missing("Project not found")
-        val title = safeName(if (project.isNull("name")) project.getString("title") else project.getString("name"))
-        val assets = project.getJSONArray("assets")
-        val stems = (0 until assets.length()).map(assets::getJSONObject).filter { it.getString("asset_type") == "stem" }
-            .mapNotNull { a -> store.asset(a.getString("asset_id"))?.second?.takeIf { it.isFile }?.let { it to "$title - ${a.getString("stem_name")}.${it.extension}" } }
-        if (stems.isEmpty()) return error(409, "no_stems", "The project has no stems yet")
-        share(stems)
         return empty()
     }
 

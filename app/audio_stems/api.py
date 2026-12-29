@@ -43,7 +43,7 @@ from audio_stems.storage import LocalMediaStorage
 from audio_stems.db import SqliteMetadataStore
 from audio_stems.config import Settings
 from audio_stems.models import YouTubeSourceAdapter
-from audio_stems.updates import RESTART_EXIT_CODE, RESUME_MARKER, UpdateCheckError, UpdateError, Updater
+from audio_stems.updates import RESTART_EXIT_CODE, RESUME_MARKER, UpdateCheckError, UpdateError, Updater, current_version
 import numpy as np
 import soundfile
 
@@ -359,7 +359,7 @@ def create_app(
 
     @app.get("/api/v1/health")
     def health() -> dict[str, object]:
-        return {"status": "ok", "process": os.getpid()}  # a new number tells the page the app has restarted
+        return {"status": "ok", "process": os.getpid(), "version": current_version()}  # a new process number: restarted
 
     def rates() -> dict[str, float]:
         """This machine's measured speed per model, else the test laptop's."""

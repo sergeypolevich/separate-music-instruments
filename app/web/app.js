@@ -113,7 +113,6 @@ const playbackPanel = document.querySelector("#playback-panel");
 const detailSize = document.querySelector("#detail-size");
 let selectedProjectBytes = { disk: 0, shared: 0 };
 const deleteProjectButton = document.querySelector("#delete-project");
-const shareStemsButton = document.querySelector("#share-stems");
 const saveMixButton = document.querySelector("#save-mix");
 // The Android and iPhone apps (app/android, app/ios) show this page too and say so; files there are shared, not
 // opened in a folder
@@ -1540,8 +1539,6 @@ function renderProject(project) {
   detailError.hidden = !project.job.error_summary;
   sendReportButton.hidden = project.job.status !== "failed" || !project.job.error_summary || reportedProjects.has(project.project_id);
   deleteProjectButton.dataset.projectId = project.project_id;
-  shareStemsButton.dataset.projectId = project.project_id;
-  shareStemsButton.hidden = !onPhone || !project.assets.some((asset) => asset.asset_type === "stem" && asset.available);
   selectedProjectBytes = { disk: project.disk_bytes || 0, shared: project.shared_bytes || 0 };
   detailSize.textContent = formatBytes(selectedProjectBytes.disk + selectedProjectBytes.shared);
   detailSize.title = t("Disk space: source audio and stems");
@@ -3246,14 +3243,6 @@ inputField.addEventListener("input", () => {
   inputField.style.height = "auto";
   inputField.style.height = `${Math.min(inputField.scrollHeight, window.innerHeight * 0.4)}px`;
 });
-shareStemsButton.addEventListener("click", async () => {
-  try {
-    await requestJson(`/api/v1/projects/${encodeURIComponent(shareStemsButton.dataset.projectId)}/share`, { method: "POST" });
-  } catch (error) {
-    detailError.textContent = error.message;
-    detailError.hidden = false;
-  }
-});
 
 deleteProjectButton.addEventListener("click", () => {
   const projectId = deleteProjectButton.dataset.projectId;
@@ -3901,6 +3890,9 @@ refreshQueue();
 askAboutInstall();
 // The phone apps built for the stores have no YouTube: only files can be opened there.
 requestJson("/api/v1/health").then((health) => {
+  if (health.version && !releaseList.children.length) {
+    updatesMessage.textContent = t("Version {version} is installed. Updates are checked only when you ask.", { version: health.version });
+  }
   if (health.search !== false) return;
   document.querySelectorAll("#submit-form, #search-overlay .or-divider").forEach((element) => { element.hidden = true; });
   const preview = document.querySelector("#search-preview");

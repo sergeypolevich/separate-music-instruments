@@ -11,6 +11,7 @@ import uvicorn
 
 from audio_stems.api import create_app
 from audio_stems.separator import StemSeparator
+from audio_stems.updates import current_version
 from audio_stems.db import SqliteMetadataStore
 from audio_stems.config import Settings
 from audio_stems.models import YouTubeSourceAdapter
@@ -66,6 +67,7 @@ def test_uvicorn_serves_ui_and_local_api_without_worker_or_network(tmp_path):
             batch = client.post("/api/v1/batches", json={"inputs": ["Smoke test query"]})
 
             assert health.status_code == 200 and health.json()["status"] == "ok" and health.json()["process"] == os.getpid()  # in-thread server: this process
+            assert health.json()["version"] == current_version()
             assert page.status_code == 200 and 'id="check-updates"' in page.text
             assert script.status_code == styles.status_code == playback.status_code == projects.status_code == 200
             assert projects.json() == []

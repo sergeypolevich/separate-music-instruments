@@ -150,14 +150,8 @@
     {
      "id": "e3",
      "widget": "button[aria-label]",
-     "text": "Share stems",
-     "index": 3
-    },
-    {
-     "id": "e4",
-     "widget": "button[aria-label]",
      "text": "Delete project",
-     "index": 4
+     "index": 3
     }
    ]
   },
@@ -1971,8 +1965,14 @@
     {
      "id": "e4",
      "widget": "Text",
-     "text": "Open audio file",
+     "text": "Version {version} is installed. Updates are checked only when you ask.",
      "index": 4
+    },
+    {
+     "id": "e5",
+     "widget": "Text",
+     "text": "Open audio file",
+     "index": 5
     }
    ]
   },
@@ -3556,92 +3556,86 @@
     {
      "id": "e1",
      "widget": "Message",
-     "text": "The project has no stems yet",
+     "text": "Saved to Music/Einspila: {name}",
      "index": 1
     },
     {
      "id": "e2",
      "widget": "Message",
-     "text": "Saved to Music/Einspila: {name}",
+     "text": "The file is larger than {limit} MB",
      "index": 2
     },
     {
      "id": "e3",
      "widget": "Message",
-     "text": "The file is larger than {limit} MB",
+     "text": "The request failed",
      "index": 3
     },
     {
      "id": "e4",
      "widget": "Message",
-     "text": "The request failed",
+     "text": "This phone has less than 4 GB of memory: separation may fail.",
      "index": 4
     },
     {
      "id": "e5",
      "widget": "Message",
-     "text": "This phone has less than 4 GB of memory: separation may fail.",
+     "text": "Playback",
      "index": 5
     },
     {
      "id": "e6",
      "widget": "Message",
-     "text": "Playback",
+     "text": "Separation",
      "index": 6
     },
     {
      "id": "e7",
      "widget": "Message",
-     "text": "Separation",
+     "text": "Separating stems",
      "index": 7
     },
     {
      "id": "e8",
      "widget": "Message",
-     "text": "Separating stems",
+     "text": "Downloading the separation model: {percent}%",
      "index": 8
     },
     {
      "id": "e9",
      "widget": "Message",
-     "text": "Downloading the separation model: {percent}%",
+     "text": "Downloading audio",
      "index": 9
     },
     {
      "id": "e10",
      "widget": "Message",
-     "text": "Downloading audio",
+     "text": "Paused until the phone cools down: {title}",
      "index": 10
     },
     {
      "id": "e11",
      "widget": "Message",
-     "text": "Paused until the phone cools down: {title}",
+     "text": "Separating: {title}",
      "index": 11
     },
     {
      "id": "e12",
      "widget": "Message",
-     "text": "Separating: {title}",
+     "text": "{time} left",
      "index": 12
     },
     {
      "id": "e13",
      "widget": "Message",
-     "text": "{time} left",
+     "text": "less than a minute",
      "index": 13
     },
     {
      "id": "e14",
      "widget": "Message",
-     "text": "less than a minute",
-     "index": 14
-    },
-    {
-     "id": "e15",
-     "widget": "Message",
      "text": "~{n} min",
-     "index": 15
+     "index": 14
     }
    ]
   }

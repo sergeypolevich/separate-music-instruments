@@ -199,7 +199,7 @@ def test_v3_layout_search_navigation_and_mixer_in_browser(viewport):
             elif path == "/api/v1/queue":
                 self._json(queue_items)
             elif path == "/api/v1/health":
-                self._json({"status": "ok", "process": server_process[0]})
+                self._json({"status": "ok", "process": server_process[0], "version": "19.1"})
             elif path == "/api/v1/updates":
                 self._json({"current": "19.1", "releases": [{"tag_name": "v19.2", "name": "Version 19.2", "published_at": "2026-11-02T18:00:00Z",
                                                               "notes": "Fix", "url": "https://github.com/"}]})
@@ -1125,7 +1125,9 @@ def test_v3_layout_search_navigation_and_mixer_in_browser(viewport):
             page.wait_for_function("document.querySelector('#delete-all-projects').disabled")
             disk["busy"] = False
             # Updates: the install button shows each step; once the server answers under a new process the page
-            # reloads itself with the new version. A disabled button is no wait cursor.
+            # reloads itself with the new version. A disabled button is no wait cursor. Before a check the card names
+            # the installed version.
+            assert page.locator("#updates-message").text_content() == "Version 19.1 is installed. Updates are checked only when you ask."
             assert page.locator("#check-updates").evaluate("b => (b.disabled = true, getComputedStyle(b).cursor)") == "default"
             page.locator("#check-updates").evaluate("b => b.disabled = false")
             page.locator("#check-updates").click()
