@@ -5,19 +5,42 @@
 
 const key = (start) => start.toFixed(2);
 
-// A boundary on the nearest bar start, unless none is within half a bar (a free intro, a fade-out: it stays).
-export function snap(time, bars) {
+// A boundary on the nearest bar start, unless none is within half a bar (a free intro, a fade-out: it stays). With
+// `change` (the stems' change into each bar, see changes) it moves to the bar before or after when the stems change
+// there half as much again (version 33: the model put Kreuzberg's parts a bar after the bass and drums came in).
+export function snap(time, bars, change = null) {
   if (bars.length < 2) return time;
-  const nearest = bars.reduce((best, bar) => (Math.abs(bar - time) < Math.abs(best - time) ? bar : best));
+  let k = 0;
+  bars.forEach((bar, index) => { if (Math.abs(bar - time) < Math.abs(bars[k] - time)) k = index; });
   const gaps = bars.slice(1).map((bar, index) => bar - bars[index]).sort((a, b) => a - b);
-  return Math.abs(nearest - time) <= gaps[gaps.length >> 1] / 2 + 0.05 ? nearest : time;
+  if (Math.abs(bars[k] - time) > gaps[gaps.length >> 1] / 2 + 0.05) return time;
+  let best = k;
+  if (change) for (const j of [k - 1, k + 1]) if (change[j] >= 1.5 * change[k] && change[j] > change[best]) best = j;
+  return bars[best];
+}
+
+// How much the stems change into each bar for good: per stem the smaller level difference (dB) of this bar and the
+// next against the bar before, when both go the same way (a single loud bar is no new part), summed over the stems.
+// levels: each stem's peaks spread evenly over the song's `duration`.
+export function changes(levels, duration, bars) {
+  const db = (peaks, from, to) => {
+    const a = Math.floor((from / duration) * peaks.length), z = Math.max(a + 1, Math.ceil((to / duration) * peaks.length));
+    let sum = 0;
+    for (let i = a; i < Math.min(z, peaks.length); i++) sum += peaks[i];
+    return 20 * Math.log10(sum / (z - a) + 1e-4);
+  };
+  const end = (i) => (i + 1 < bars.length ? bars[i + 1] : duration);
+  return bars.map((bar, i) => (i === 0 || i + 1 >= bars.length ? 0 : levels.reduce((sum, peaks) => {
+    const before = db(peaks, bars[i - 1], bar), a = db(peaks, bar, end(i)) - before, b = db(peaks, end(i), end(i + 1)) - before;
+    return sum + (a * b > 0 ? Math.min(Math.abs(a), Math.abs(b)) : 0);
+  }, 0)));
 }
 
 // The parts as shown: on the bars, named (the user's name, else the label, verses numbered), parts squeezed out by
 // snapping dropped. name(label, verse number) gives the label's text in the page's language.
-export function arrange(found, bars, names = {}, name = (label, n) => (n ? `${label} ${n}` : label)) {
+export function arrange(found, bars, names = {}, name = (label, n) => (n ? `${label} ${n}` : label), change = null) {
   const verses = { count: 0 };
-  const parts = found.map((part, index) => ({ ...part, key: key(part.start), from: index ? snap(part.start, bars) : part.start }));
+  const parts = found.map((part, index) => ({ ...part, key: key(part.start), from: index ? snap(part.start, bars, change) : part.start }));
   return parts
     .map((part, index) => ({ ...part, to: index + 1 < parts.length ? parts[index + 1].from : part.end }))
     .filter((part) => part.to > part.from)
@@ -50,6 +73,7 @@ export function project(ctx) {
   const label = button.querySelector("span");
   let found = null;  // the analysis' parts, song time
   let bars = [];
+  let change = null;  // the stems' change into each bar, once their levels are loaded
   let names = {};
   let shown = true;
   let editing = null;
@@ -76,7 +100,7 @@ export function project(ctx) {
     if (drawn !== span.toFixed(6)) {
       drawn = span.toFixed(6);
       track.style.width = `${(whole / span) * 100}%`;
-      track.replaceChildren(...arrange(found, bars, names, name).map((part) => {
+      track.replaceChildren(...arrange(found, bars, names, name, change).map((part) => {
         const block = document.createElement("span");  // not a <button>: its text is edited in place
         block.setAttribute("role", "button");
         block.tabIndex = 0;
@@ -169,9 +193,14 @@ export function project(ctx) {
   });
   ctx.onView(draw);
   title();
-  ctx.beats().then((result) => {
+  ctx.beats().then(async (result) => {
     bars = result?.downbeats || [];
     redraw();
+    if (bars.length < 2) return;
+    // every stem's levels (a set has at most six); a stem that fails to load is left out
+    const levels = (await Promise.allSettled([0, 1, 2, 3, 4, 5].map((index) => ctx.levels(index))))
+      .filter((r) => r.status === "fulfilled" && r.value?.length).map((r) => r.value);
+    if (levels.length && ctx.duration > 0) { change = changes(levels, ctx.duration, bars); redraw(); }
   }).catch(() => {});  // no beats: the boundaries stay where the model put them
 
   return Promise.all([ctx.loadData(), ctx.analysisState("sections")]).then(([saved, state]) => {

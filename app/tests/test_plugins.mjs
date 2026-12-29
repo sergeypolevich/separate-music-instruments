@@ -299,6 +299,19 @@ test("practice: the take as heard is raised by its gain; the compressor narrows 
   assert.equal(take[100], Math.fround(0.01 * Math.sin(100 / 3)));  // the recorded take itself is not changed
 });
 
+test("a boundary moves a bar when the stems change clearly more there than on the model's bar", async () => {
+  const { snap, changes } = await import("../web/plugins/sections/plugin.mjs");
+  const bars = [0, 2, 4, 6, 8, 10, 12];
+  // bass silent until second 6, then loud; the model said 8: the boundary goes to 6
+  const bass = Array.from({ length: 140 }, (_, i) => (i < 60 ? 0.001 : 0.5)), drums = new Array(140).fill(0.3);
+  const change = changes([bass, drums], 14, bars);
+  assert.ok(change[3] > 50 && change[4] < 1);
+  assert.equal(snap(7.9, bars, change), 6);
+  assert.equal(snap(5.9, bars, change), 6);
+  assert.equal(snap(9.8, bars, change), 10);  // two bars away: not moved
+  assert.equal(snap(7.9, bars, changes([drums, drums], 14, bars)), 8);  // nothing changes: the model's bar
+});
+
 test("a section's boundary goes to the nearest bar within half a bar, and verses are numbered", async () => {
   const { snap, arrange } = await import("../web/plugins/sections/plugin.mjs");
   const bars = [0, 2, 4, 6, 8, 10, 12];
