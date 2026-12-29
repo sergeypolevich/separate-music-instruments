@@ -7,6 +7,7 @@ import { gridLines, GAP, BAR_GAP, look as gridLook } from "../web/plugins/beat-g
 import { trimmed } from "../web/plugins/trim/plugin.mjs";
 import { addPeaks, choice as practiceChoice, latencyKey, latencyOf } from "../web/plugins/practice/plugin.mjs";
 import { findClick, settle } from "../web/plugins/practice/tuner.mjs";
+import { judge, onsets } from "../web/plugins/practice/accuracy.mjs";
 import { readmeHtml } from "../web/readme.mjs";
 import { addToRuns, blockTimes, columnGrid, columnPeaks, limit, matchGain, processTake, samplesOf, wavBytes, wavSamples } from "../web/plugins/practice/plugin.mjs";
 import { readBands, defaultBands, flat, xOfFrequency, frequencyOfX, yOfGain, gainOfY } from "../web/plugins/eq/plugin.mjs";
@@ -325,4 +326,49 @@ test("a section's boundary goes to the nearest bar within half a bar, and verses
   // The short chorus lands on the same bar as the verse after it and is dropped; the next verse is still «Verse 2».
   assert.deepEqual(shown.map((part) => [part.start, part.end, part.text]), [[0, 4, "intro"], [4, 6, "verse 1"], [6, 10, "verse 2"], [10, 14, "Coda"]]);
   assert.equal(shown[3].key, "10.20");  // a name is kept by the found start, whatever the bars
+});
+
+// A bass line at 120 BPM in eighths: each note a decaying tone, stopped by the next one (one string); a fixed noise.
+function bassLine(notes, seconds, rate = 48000, length = 0.35) {
+  const out = new Float32Array(seconds * rate), sorted = [...notes].sort((a, b) => a.at - b.at);
+  for (const [k, { at, hz }] of sorted.entries()) {
+    const start = Math.round(at * rate), stop = Math.min(length, k + 1 < sorted.length ? sorted[k + 1].at - at : length);
+    for (let i = 0; i < stop * rate && start + i < out.length; i++) {
+      const t = i / rate, env = Math.min(1, t / 0.002) * Math.exp(-t / 0.12) * Math.min(1, (stop - t) / 0.005);
+      out[start + i] += 0.4 * env * (Math.sin(2 * Math.PI * hz * t) + 0.5 * Math.sin(4 * Math.PI * hz * t) + 0.25 * Math.sin(6 * Math.PI * hz * t));
+    }
+  }
+  let seed = 1;
+  for (let i = 0; i < out.length; i++) { seed = (seed * 16807) % 2147483647; out[i] += 0.0005 * (seed / 1073741823 - 1); }
+  return out;
+}
+
+test("practice accuracy: timing, missed notes and pitch of a take against the stem", () => {
+  const rate = 48000, beats = Array.from({ length: 24 }, (_, i) => 1 + i * 0.5), hz = (i) => [55, 55, 73.4, 82.4][i % 4];
+  const eighths = Array.from({ length: 36 }, (_, i) => ({ at: 1 + i * 0.25, hz: hz(i) }));
+  const stem = { samples: bassLine(eighths, 12), rate, start: 0 };
+  assert.equal(onsets(stem.samples, rate).length, 36);
+  const take = (notes, length) => ({ samples: bassLine(notes, 12, rate, length), rate, from: 0, step: 1 / rate });
+  const of = (notes, length) => judge({ part: "bass", take: take(notes, length), stem, beats });
+
+  const same = of(eighths).summary;
+  assert.equal(same.onTime, 1);
+  assert.equal(same.rightNotes, 1);
+  assert.equal(same.allPlayed, 1);
+
+  const late = of(eighths.map((n) => ({ ...n, at: n.at + 0.045 })));  // behind by 45 ms: "a little off" for a bass
+  assert.ok(Math.abs(late.summary.shiftMs - 45) <= 2, late.summary.shiftMs);
+  assert.ok(late.notes.every((n) => n.grade === "near"));
+  assert.ok(Math.abs(late.notes[0].beats - 0.09) < 0.01);  // 45 ms of a 500 ms beat
+
+  const half = of(eighths.filter((_, i) => i % 2 === 0), 0.1);  // every other note left out, the string muted
+  assert.equal(half.notes.length, 18);
+  assert.equal(half.missed.length, 18);
+  assert.equal(half.summary.allPlayed, 0.5);
+
+  const sharp = of(eighths.map((n) => ({ ...n, hz: n.hz * 2 ** (1 / 12) }))).summary;  // every note a semitone up
+  assert.equal(sharp.rightNotes, 0);
+  const octave = of(eighths.map((n) => ({ ...n, hz: n.hz * 2 })));  // the same notes an octave up count as right
+  assert.ok(octave.notes.some((n) => n.pitch?.verdict === "octave"));
+  assert.equal(octave.summary.rightNotes, 1);
 });

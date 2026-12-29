@@ -1,0 +1,369 @@
+// Practice accuracy (version 33): how a recorded take matches the chosen stem, note by note. Pure functions (no page),
+// run on the take's samples and the stem's, so the same code works in the browser, on the phones and in node tests.
+//
+// Onsets: three detection functions on 5 ms frames, each divided by its mean and summed: log spectral flux against a
+// 3-bin maximum two frames back (SuperFlux: a vibrato is no new note), the same flux in the 1-5 kHz attack band, and
+// the complex-domain deviation (a note that starts while the previous one rings). A peak is the highest within ±30 ms,
+// above the ±100 ms mean, 40 ms after the last one and louder than the noise; its time is moved to where the level
+// first reaches half way from the quiet before to the peak after, the same rule for the take and the stem, so a
+// constant bias of the rule cancels out.
+
+export const FRAME = 1024;  // samples at 44.1 or 48 kHz: 21-23 ms
+export const HOP = 0.005;  // seconds between frames
+// Real milliseconds at the played speed (Câmara et al., JASA 2026: the smallest offsets players hear): on time up to
+// the first, a little off up to the second, off beyond.
+export const GRADES = {
+  drums: [0.020, 0.040],
+  bass: [0.030, 0.060],
+  guitar: [0.030, 0.060],
+  piano: [0.030, 0.060],
+  other: [0.030, 0.060],
+  vocals: [0.040, 0.080],
+};
+const PITCHED = { bass: "pitch", vocals: "pitch", guitar: "chroma", piano: "chroma" };  // drums, other: timing only
+
+// In-place radix-2 FFT of re/im (length a power of two).
+function fft(re, im) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; }
+  }
+  for (let size = 2; size <= n; size <<= 1) {
+    const angle = (-2 * Math.PI) / size, wr = Math.cos(angle), wi = Math.sin(angle), half = size >> 1;
+    for (let start = 0; start < n; start += size) {
+      let cr = 1, ci = 0;
+      for (let k = 0; k < half; k++) {
+        const a = start + k, b = a + half;
+        const tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr;
+        re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+        [cr, ci] = [cr * wr - ci * wi, cr * wi + ci * wr];
+      }
+    }
+  }
+}
+
+const hann = new Float64Array(FRAME).map((_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / FRAME));
+
+// The summed detection function, one value per HOP, and each frame's level (RMS) for the noise gate.
+export function detection(samples, rate) {
+  const hop = Math.round(rate * HOP), bins = FRAME / 2, count = Math.max(0, Math.floor((samples.length - FRAME) / hop) + 1);
+  const lowBin = Math.round((1000 * FRAME) / rate), highBin = Math.min(bins - 1, Math.round((5000 * FRAME) / rate));
+  const flux = new Float64Array(count), band = new Float64Array(count), complex = new Float64Array(count), level = new Float64Array(count);
+  const re = new Float64Array(FRAME), im = new Float64Array(FRAME);
+  let log1 = new Float64Array(bins), log2 = new Float64Array(bins);  // log magnitudes one and two frames back
+  let mag1 = new Float64Array(bins), phase1 = new Float64Array(bins), phase2 = new Float64Array(bins);
+  for (let t = 0; t < count; t++) {
+    const at = t * hop;
+    let energy = 0;
+    for (let i = 0; i < FRAME; i++) { const v = samples[at + i]; energy += v * v; re[i] = v * hann[i]; im[i] = 0; }
+    level[t] = Math.sqrt(energy / FRAME);
+    fft(re, im);
+    const log = new Float64Array(bins), mag = new Float64Array(bins), phase = new Float64Array(bins);
+    let f = 0, b = 0, c = 0;
+    for (let k = 0; k < bins; k++) {
+      mag[k] = Math.hypot(re[k], im[k]);
+      phase[k] = Math.atan2(im[k], re[k]);
+      log[k] = Math.log1p(100 * mag[k]);
+      const before = Math.max(log2[Math.max(0, k - 1)], log2[k], log2[Math.min(bins - 1, k + 1)]);
+      const rise = Math.max(0, log[k] - before);
+      f += rise;
+      if (k >= lowBin && k <= highBin) b += rise;
+      if (mag[k] > mag1[k]) {  // only where the energy grows: a note ending is no onset
+        const expected = 2 * phase1[k] - phase2[k];
+        c += Math.hypot(mag[k] - mag1[k] * Math.cos(phase[k] - expected), mag1[k] * Math.sin(phase[k] - expected));
+      }
+    }
+    if (t >= 2) { flux[t] = f; band[t] = b; complex[t] = c; }
+    log2 = log1; log1 = log; mag1 = mag; phase2 = phase1; phase1 = phase;
+  }
+  const mean = (values) => values.reduce((sum, v) => sum + v, 0) / (values.length || 1) || 1;
+  const [mf, mb, mc] = [mean(flux), mean(band), mean(complex)];
+  const odf = new Float64Array(count).map((_, t) => flux[t] / mf + band[t] / mb + complex[t] / mc);
+  return { odf, level, hop };
+}
+
+// The level envelope: the loudest sample of the 30 ms up to each millisecond. A shorter window ripples with a bass
+// note's own period (24 ms at 41 Hz), and the half-rise point jumps by that period; the attack is not moved.
+function envelope(samples, rate) {
+  const ms = new Float64Array(Math.ceil((samples.length * 1000) / rate));  // exact milliseconds: 44.1 samples each
+  for (let i = 0; i < samples.length; i++) { const v = Math.abs(samples[i]), k = Math.floor((i * 1000) / rate); if (v > ms[k]) ms[k] = v; }
+  const out = new Float64Array(ms.length);
+  for (let i = 0; i < ms.length; i++) { let top = 0; for (let k = Math.max(0, i - 29); k <= i; k++) if (ms[k] > top) top = ms[k]; out[i] = top; }
+  return out;
+}
+
+function quantile(values, q) {
+  const sorted = Float64Array.from(values).sort();
+  return sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] : 0;
+}
+
+// The level of sound, not noise: 10 dB over the quietest tenth, but never above 20 dB under the loud part (a bass
+// that never rests has no quiet tenth), and over -60 dBFS.
+const gateOf = (levels) => Math.max(0.001, Math.min(3.16 * quantile(levels, 0.1), 0.1 * quantile(levels, 0.95)));
+
+// Weaker peaks come and go when the same music starts a second earlier (measured on the stems of two songs).
+const MIN_STRENGTH = 2.5;
+
+// The onsets of a signal: [{ time (seconds from its first sample), strength (how far above its surroundings) }].
+export function onsets(samples, rate) {
+  const { odf, level, hop } = detection(samples, rate);
+  const fps = rate / hop, wide = Math.round(0.03 * fps), around = Math.round(0.1 * fps), gap = 0.04;
+  const gate = gateOf(level), delta = 0.3 * quantile(odf, 0.5);
+  const env = envelope(samples, rate), found = [];
+  for (let t = 1; t < odf.length - 1; t++) {
+    const v = odf[t];
+    if (!(v > 0)) continue;
+    let top = true, sum = 0, n = 0;
+    for (let u = Math.max(0, t - around); u <= Math.min(odf.length - 1, t + wide); u++) {
+      if (Math.abs(u - t) <= wide && odf[u] > v) { top = false; break; }
+      if (u < t) { sum += odf[u]; n++; }  // strength against what came before: a silence after must not raise it
+    }
+    if (!n) continue;
+    if (!top || v < sum / n + delta || v < MIN_STRENGTH * (sum / n)) continue;
+    let before = 0;  // a ripple in a ringing note: far under the peak just before it
+    for (let u = Math.max(0, t - Math.round(0.12 * fps)); u < t - wide; u++) before = Math.max(before, odf[u]);
+    if (v < 0.25 * before) continue;
+    const last = level.length - 1, loud = Math.max(level[t], level[Math.min(last, t + 2)], level[Math.min(last, t + 4)]);
+    if (loud < gate) continue;
+    // a weak peak must raise the level (1 dB), else it is a ripple of the ringing note; a strong one (a legato note)
+    // must not lower it (1 dB), else it is a note ending
+    const was = Math.min(level[Math.max(0, t - 2)], level[Math.max(0, t - 4)]);
+    if (loud < (v < 3 * (sum / n) ? 1.12 : 0.89) * was) continue;
+    const a = odf[t - 1], c = odf[t + 1], shift = a - 2 * v + c ? (0.5 * (a - c)) / (a - 2 * v + c) : 0;
+    const centre = ((t + Math.max(-0.5, Math.min(0.5, shift))) * hop + FRAME / 2) / rate;
+    const time = halfRise(env, centre);
+    if (found.length && time - found[found.length - 1].time < gap) {
+      if (v / (sum / n) > found[found.length - 1].strength) found[found.length - 1] = { time, strength: v / (sum / n) };
+      continue;
+    }
+    found.push({ time, strength: v / (sum / n) });
+  }
+  return found;
+}
+
+// Where the level first reaches half way from the quietest point in the 40 ms before `centre` to the loudest in the
+// 30 ms after it (milliseconds of the envelope).
+function halfRise(env, centre) {
+  const at = Math.round(centre * 1000), from = Math.max(0, at - 40), to = Math.min(env.length - 1, at + 30);
+  let low = from, high = at;
+  for (let i = from; i <= at && i < env.length; i++) if (env[i] < env[low]) low = i;
+  for (let i = Math.max(low, 0); i <= to; i++) if (env[i] > env[high] || high >= env.length) high = i;
+  const half = (env[low] + env[high]) / 2;
+  for (let i = low; i <= high; i++) if (env[i] >= half) return i / 1000;
+  return centre;
+}
+
+// The pitch of a note starting at sample `at` (YIN), measured from `delay` seconds after it: { hz, clarity } or null
+// when it has none. `low`: the lowest frequency looked for (bass 30 Hz, else 70 Hz).
+export function pitch(samples, rate, at, low = 70, delay = 0.015) {
+  const size = Math.min(8192, 2 ** Math.ceil(Math.log2(Math.max(0.04 * rate, (2.5 * rate) / low))));
+  const start = Math.round(at + delay * rate), lag = Math.min(size >> 1, Math.ceil(rate / low));
+  if (start < 0 || start + size + lag > samples.length) return null;
+  const d = new Float64Array(lag + 1);
+  for (let tau = 1; tau <= lag; tau++) {
+    let sum = 0;
+    for (let i = 0; i < size >> 1; i++) { const x = samples[start + i] - samples[start + i + tau]; sum += x * x; }
+    d[tau] = sum;
+  }
+  let running = 0, best = -1;
+  const norm = new Float64Array(lag + 1).fill(1);
+  for (let tau = 1; tau <= lag; tau++) {
+    running += d[tau];
+    norm[tau] = running ? (d[tau] * tau) / running : 1;
+    if (best < 0 && tau > rate / 2000 && norm[tau] < 0.15) {
+      while (tau + 1 <= lag && norm[tau + 1] < norm[tau]) { tau++; running += d[tau]; norm[tau] = (d[tau] * tau) / running; }
+      best = tau;
+    }
+  }
+  if (best < 0) return null;
+  const a = norm[best - 1] ?? norm[best], b = norm[best], c = norm[best + 1] ?? norm[best];
+  const shift = a - 2 * b + c ? (0.5 * (a - c)) / (a - 2 * b + c) : 0;
+  return { hz: rate / (best + Math.max(-0.5, Math.min(0.5, shift))), clarity: 1 - b };
+}
+
+// The 12 pitch classes' energy 15-75 ms after sample `at` (C = 0), summed to 1: for chords.
+export function chroma(samples, rate, at) {
+  const size = 4096, start = Math.round(at + 0.015 * rate);
+  if (start < 0 || start + size > samples.length) return null;
+  const re = new Float64Array(size), im = new Float64Array(size);
+  for (let i = 0; i < size; i++) re[i] = samples[start + i] * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / size));
+  fft(re, im);
+  const out = new Float64Array(12);
+  for (let k = Math.ceil((60 * size) / rate); k < Math.min(size / 2, (2000 * size) / rate); k++) {
+    const midi = 69 + 12 * Math.log2((k * rate) / size / 440);
+    out[((Math.round(midi) % 12) + 12) % 12] += re[k] * re[k] + im[k] * im[k];
+  }
+  const total = out.reduce((sum, v) => sum + v, 0);
+  return total > 0 ? out.map((v) => v / total) : null;
+}
+
+const midiOf = (hz) => 69 + 12 * Math.log2(hz / 440);
+
+// right / octave / wrong / unclear for a played note against the original one; `tuning`: how many semitones the
+// player's instrument sits above the record (the take's median, under half a semitone).
+export function compareNotes(part, take, ref, tuning = 0) {
+  if (!take || !ref) return { verdict: "unclear" };
+  if (PITCHED[part] === "chroma") {
+    let dot = 0, a = 0, b = 0;
+    for (let k = 0; k < 12; k++) { dot += take[k] * ref[k]; a += take[k] * take[k]; b += ref[k] * ref[k]; }
+    const similar = dot / Math.sqrt(a * b);
+    return { verdict: similar >= 0.75 ? "right" : similar <= 0.45 ? "wrong" : "unclear" };
+  }
+  if (take.clarity < 0.6 || ref.clarity < 0.6) return { verdict: "unclear" };
+  // the difference rounded, not each note: a song tuned between semitones must not split one note in two
+  const played = Math.round(midiOf(take.hz)), expected = Math.round(midiOf(ref.hz)), off = midiOf(take.hz) - midiOf(ref.hz) - tuning;
+  if (Math.abs(off) < 0.6) return { verdict: "right", played, expected };
+  if (Math.abs(off - Math.round(off)) > 0.3) return { verdict: "unclear" };  // between semitones: a bend, an attack, the detector
+  const apart = Math.round(off);
+  // an octave and a fifth (or a fourth) away: the detector caught the third harmonic of a weak fundamental
+  if (Math.abs(apart) >= 12 && [5, 7].includes(((apart % 12) + 12) % 12)) return { verdict: "unclear" };
+  return { verdict: apart === 0 ? "right" : apart % 12 === 0 ? "octave" : "wrong", played, expected };
+}
+
+// The grid point nearest `time` from beats split into `split` (2: eighths, 4: sixteenths, 3: triplets); null
+// outside the beats.
+export function gridPoint(time, beats, split = 4) {
+  if (beats.length < 2 || time < beats[0] - 0.5 || time > beats[beats.length - 1] + 0.5) return null;
+  let i = 1;
+  while (i < beats.length - 1 && beats[i] < time) i++;
+  const from = beats[i - 1], length = beats[i] - from;
+  const step = length / split, k = Math.round((time - from) / step);
+  return { time: from + k * step, beat: length };
+}
+
+// How finely the stem plays: the split (2, 3 or 4) whose grid its confident onsets sit closest to, a finer one only
+// when it fits clearly better.
+export function subdivision(times, beats) {
+  let best = 2, bestError = Infinity;
+  for (const split of [2, 3, 4]) {
+    const errors = times.map((t) => gridPoint(t, beats, split)).map((g, i) => (g ? Math.abs(times[i] - g.time) / g.beat : null)).filter((e) => e !== null);
+    if (!errors.length) return 4;
+    const error = quantile(errors, 0.5);
+    if (error < bestError * 0.7) { best = split; bestError = error; }
+  }
+  return best;
+}
+
+// The starts of sung notes: where a voiced pitch begins after 30 ms without one, or moves a semitone or more and stays
+// there 30 ms. A voice has no clean attack; its timing is the pitch's.
+export function voicedOnsets(samples, rate) {
+  const hop = Math.round(rate * 0.01), frames = [];
+  for (let at = 0; at + 0.1 * rate < samples.length; at += hop) {
+    let energy = 0;
+    for (let i = 0; i < hop; i++) energy += samples[at + i] ** 2;
+    const found = Math.sqrt(energy / hop) > 0.003 ? pitch(samples, rate, at - 0.015 * rate, 80) : null;
+    frames.push(found && found.clarity >= 0.6 ? midiOf(found.hz) : null);
+  }
+  const out = [];
+  let silent = 3, held = null;
+  for (let t = 0; t + 3 <= frames.length; t++) {
+    const note = frames[t];
+    if (note === null) { silent++; continue; }
+    const steady = frames.slice(t, t + 3).every((m) => m !== null && Math.abs(m - note) < 0.5);
+    if (steady && (silent >= 3 || (held !== null && Math.abs(note - held) >= 1))) { out.push({ time: (t * hop) / rate, strength: 2 }); held = note; }
+    else if (steady && held === null) held = note;
+    silent = 0;
+  }
+  return out;
+}
+
+const median = (values) => (values.length ? quantile(values, 0.5) : 0);
+const PITCH_DELAY = 0.03;  // a plucked string is sharp in its first tens of milliseconds
+const CONFIDENT = 3;  // a played onset this clear is judged on the grid when the stem shows none
+
+// The take against the stem. take: { samples, rate, from, step } (a run: song second of its first sample, song seconds
+// per sample); stem: { samples, rate, start } (mono, song second of its first sample); beats: song seconds.
+// Notes in song time: { at, offset (song s), ms (real ms at the played speed), beats (beat fractions), grade
+// ("good" | "near" | "off"), basis ("note" | "grid"), pitch }. missed: { at }. summary: the take's numbers.
+export function judge({ part, take, stem, beats = [] }) {
+  const speed = take.step * take.rate, [good, near] = GRADES[part] || GRADES.other;
+  const voice = part === "vocals", detect = voice ? voicedOnsets : onsets;
+  const played = detect(take.samples, take.rate).map((o) => ({ ...o, at: take.from + o.time * speed }));
+  // the stem only where the take is: its thresholds then come from the same music as the take's
+  const end = take.from + take.samples.length * take.step, first = Math.max(0, Math.floor((take.from - 1 - stem.start) * stem.rate));
+  const around = stem.samples.subarray(first, Math.max(first, Math.ceil((end + 1 - stem.start) * stem.rate)));
+  const original = detect(around, stem.rate).map((o) => ({ ...o, at: stem.start + first / stem.rate + o.time }))
+    .filter((o) => o.at >= take.from - 0.05 && o.at <= end + 0.05);
+  const confident = original.filter((o) => o.strength >= CONFIDENT);
+  const beatAt = (time) => gridPoint(time, beats, 1)?.beat || 0.5;
+  const reach = (time) => Math.min(0.12, 0.25 * beatAt(time));
+
+  // Each played onset to its nearest original one, closest pairs first, one to one.
+  const pairs = [];
+  for (const [p, note] of played.entries()) {
+    for (const [o, ref] of original.entries()) if (Math.abs(note.at - ref.at) <= reach(ref.at)) pairs.push([Math.abs(note.at - ref.at), p, o]);
+  }
+  pairs.sort((a, b) => a[0] - b[0]);
+  const takenP = new Map(), takenO = new Set();
+  for (const [, p, o] of pairs) if (!takenP.has(p) && !takenO.has(o)) { takenP.set(p, o); takenO.add(o); }
+
+  const sampleOf = (time, signal, rate, start, perSample) => Math.round((time - start) / perSample);
+  const noteOf = (signal, rate, at) => (PITCHED[part] === "chroma" ? chroma(signal, rate, at) : pitch(signal, rate, at, part === "bass" ? 30 : 70, PITCH_DELAY));
+  const matched = [...takenP.entries()].map(([p, o]) => ({ p, ref: original[o] }));
+  const offsets = matched.map(({ p, ref }) => ({ at: ref.at, offset: played[p].at - ref.at }));
+  const feelAt = (time) => median(offsets.filter((o) => Math.abs(o.at - time) <= 8).map((o) => o.offset));
+  const split = subdivision(confident.map((o) => o.at), beats);
+
+  const notes = [];
+  for (const [p, note] of played.entries()) {
+    let reference = null, basis = "note", ref = null;
+    if (takenP.has(p)) { ref = original[takenP.get(p)]; reference = ref.at; }
+    else if (!voice && note.strength >= CONFIDENT) {  // a clear pluck the stem does not show: the grid, shifted by how this player plays here
+      const point = gridPoint(note.at, beats, split);
+      if (point) { reference = point.time + feelAt(note.at); basis = "grid"; }
+    }
+    if (reference === null) continue;
+    const offset = note.at - reference, ms = (offset / speed) * 1000, size = Math.abs(offset / speed);
+    const result = { at: note.at, offset, ms, beats: offset / beatAt(reference), grade: size <= good ? "good" : size <= near ? "near" : "off", basis };
+    if (ref && PITCHED[part]) {
+      result.pitch = [noteOf(take.samples, take.rate, sampleOf(note.at, take.samples, take.rate, take.from, take.step)),
+        noteOf(stem.samples, stem.rate, sampleOf(ref.at, stem.samples, stem.rate, stem.start, 1 / stem.rate))];
+    }
+    notes.push(result);
+  }
+  // the player's tuning against the record, then each note's verdict
+  const clear = notes.filter((n) => n.pitch && PITCHED[part] === "pitch" && n.pitch.every((x) => x && x.clarity >= 0.6))
+    .map((n) => { const d = midiOf(n.pitch[0].hz) - midiOf(n.pitch[1].hz); return d - Math.round(d); });
+  const tuning = clear.length >= 8 ? median(clear) : 0;
+  for (const n of notes) if (n.pitch) n.pitch = compareNotes(part, n.pitch[0], n.pitch[1], tuning);
+
+  // A missed note: an original one where the take is silent.
+  const env = envelope(take.samples, take.rate), gate = gateOf(env);
+  // silent from the note (the envelope holds a sound 30 ms after it stops) for 150 ms or up to the next note, 40 ms at least
+  const quiet = (time, next) => {
+    const until = Math.max(time + 0.04, Math.min(time + 0.15, next - 0.01));
+    const from = Math.max(0, Math.floor(((time - take.from) / speed) * 1000)), to = Math.min(env.length, Math.ceil(((until - take.from) / speed) * 1000));
+    if (to <= from) return false;
+    for (let i = from; i < to; i++) if (env[i] > gate) return false;
+    return true;
+  };
+  const missed = original.filter((ref, o) => !takenO.has(o) && quiet(ref.at, original[o + 1]?.at ?? Infinity)).map((ref) => ({ at: ref.at }));
+
+  return { notes, missed, summary: summarize(notes, missed, speed) };
+}
+
+// The take's numbers: on time (share of played notes), right notes (share of those with a clear pitch), all played
+// (share of the original notes played), the median shift (ahead < 0 < behind) and its spread in real ms. A steady
+// shift is the player's, not the latency's: the latency is measured (the latency tuner), never guessed from a take.
+export function summarize(notes, missed, speed) {
+  const timed = notes.length, onTime = notes.filter((n) => n.grade === "good").length;
+  // the right note in another octave counts as right: a bass's octave is not certain through a microphone
+  const judged = notes.filter((n) => n.pitch && n.pitch.verdict !== "unclear"), right = judged.filter((n) => n.pitch.verdict !== "wrong").length;
+  const followed = notes.filter((n) => n.basis === "note").length;
+  const ms = notes.filter((n) => n.basis === "note").map((n) => n.ms);
+  const mean = ms.length ? ms.reduce((s, v) => s + v, 0) / ms.length : 0;
+  const spread = ms.length > 1 ? Math.sqrt(ms.reduce((s, v) => s + (v - mean) ** 2, 0) / (ms.length - 1)) : 0;
+  const shift = median(ms);
+  return {
+    played: timed,
+    onTime: timed ? onTime / timed : null,
+    rightNotes: judged.length ? right / judged.length : null,
+    allPlayed: followed + missed.length ? followed / (followed + missed.length) : null,
+    shiftMs: shift,
+    spreadMs: spread,
+    speed,
+  };
+}
