@@ -1860,22 +1860,35 @@ async function setupProjectPlayback(assets, setupId, startOffset = 0, project = 
       if (beats && request === loopRequest && transport.loop) await transport.setLoop(snapLoop(from, to, beats));
     };
     // The layer covers the whole waveform column, gaps included: a click anywhere there seeks (out of a loop:
-    // drops it), a drag of more than 4 px makes a loop, a double click on the loop drops it.
+    // drops it), a drag of more than 4 px makes a loop, a double click on the loop drops it. By touch (version 33)
+    // a tap seeks when the finger lifts, a finger resting 300 ms then moving makes the loop, and a move before that
+    // is the zoom's pan or the page's scroll (the same numbers as touchIntent in plugins/zoom).
     let loopDrag = null;
+    const clearLoopDrag = () => { if (loopDrag) window.clearTimeout(loopDrag.timer); loopDrag = null; };
     playheadLayer.addEventListener("pointerdown", (event) => {
       if (loopDrag && loopDrag.pointerId !== event.pointerId) {  // a second finger: a pinch (zoom plugin), not a loop
-        loopDrag = null;
+        clearLoopDrag();
         showLoop(transport.loop);
         return;
       }
       if (event.button !== 0 || !(duration > 0)) return;
       playheadLayer.setPointerCapture(event.pointerId);
       loopRequest += 1;  // a loop still being prepared is forgotten
-      loopDrag = { x: event.clientX, from: timeAt(event), moved: false, pointerId: event.pointerId };
-      transport.seek(loopDrag.from);
+      const touch = event.pointerType === "touch";
+      loopDrag = { x: event.clientX, y: event.clientY, from: timeAt(event), moved: false, pointerId: event.pointerId, touch, held: !touch };
+      if (!touch) transport.seek(loopDrag.from);
+      else loopDrag.timer = window.setTimeout(() => {
+        if (!loopDrag) return;
+        loopDrag.held = true;
+        if (navigator.vibrate) navigator.vibrate(15);  // Android: the loop can start (iOS gives a page no vibration)
+      }, 300);
     });
     playheadLayer.addEventListener("pointermove", (event) => {
       if (!loopDrag || !playheadLayer.hasPointerCapture(event.pointerId)) return;
+      if (!loopDrag.held) {  // a finger that moves before the hold pans or scrolls: no loop, no seek
+        if (Math.hypot(event.clientX - loopDrag.x, event.clientY - loopDrag.y) >= 8) clearLoopDrag();
+        return;
+      }
       if (!loopDrag.moved && Math.abs(event.clientX - loopDrag.x) < 4) return;
       loopDrag.moved = true;
       const to = timeAt(event);
@@ -1883,10 +1896,13 @@ async function setupProjectPlayback(assets, setupId, startOffset = 0, project = 
     });
     playheadLayer.addEventListener("pointerup", (event) => {
       if (loopDrag && loopDrag.moved) makeLoop(loopDrag.from, timeAt(event));
-      loopDrag = null;
+      else if (loopDrag && loopDrag.touch) transport.seek(loopDrag.from);
+      clearLoopDrag();
     });
+    // After the hold the finger belongs to the loop: a slant in the drag must not turn into the page's scroll.
+    playheadLayer.addEventListener("touchmove", (event) => { if (loopDrag && loopDrag.held) event.preventDefault(); }, { passive: false });
     playheadLayer.addEventListener("pointercancel", () => {
-      loopDrag = null;
+      clearLoopDrag();
       showLoop(transport.loop);
     });
     playheadLayer.addEventListener("dblclick", (event) => {

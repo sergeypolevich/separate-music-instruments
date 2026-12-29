@@ -1,5 +1,6 @@
 // Wheel zoom: the wheel (or a trackpad pinch, or two fingers on a phone) zooms the waveforms around the pointer;
-// Shift + wheel, a sideways swipe, two fingers moving sideways or a drag with the right button move the view. While playing, once the playhead
+// Shift + wheel, a sideways swipe, two fingers moving sideways, one finger moving sideways before the hold that
+// makes a loop (zoomed in only) or a drag with the right button move the view. While playing, once the playhead
 // reaches the view's right edge the view moves with it, the playhead LEAD of the view from the left (ctx.followLead
 // when a plugin sets one; at the song's ends the view stays and the playhead runs on); a zoom keeps that, a move by
 // hand pauses it until the playhead is in the view again (version 31; before, until ▶), then the right edge takes it
@@ -7,6 +8,16 @@
 
 export const MIN_SECONDS = 3;  // the shortest view
 export const LEAD = 0.1;  // while followed, the playhead's place in the view
+export const TOUCH_HOLD_MS = 300;  // one finger resting this long starts a loop (app.js uses the same numbers)
+export const TOUCH_SLOP = 8;  // px a finger may wander and still be resting
+
+// One finger dx, dy px from where it went down, ms later: "wait" (still resting), "hold" (the loop's turn),
+// "pan" (sideways first: the view moves) or "scroll" (up or down first: the page's).
+export function touchIntent(dx, dy, ms) {
+  if (Math.hypot(dx, dy) < TOUCH_SLOP) return ms >= TOUCH_HOLD_MS ? "hold" : "wait";
+  if (ms >= TOUCH_HOLD_MS) return "hold";
+  return Math.abs(dx) >= Math.abs(dy) ? "pan" : "scroll";
+}
 
 const clampView = (start, length, bounds) => {
   const from = Math.min(Math.max(bounds.start, start), bounds.end - length);
@@ -92,6 +103,27 @@ export function project(ctx) {
     show(panBy(zoomed, ctx.bounds, -(((a + b) / 2 - centre) / rect.width) * (zoomed.end - zoomed.start)));
   }, { passive: false });
   ctx.on(timeline, "touchend", () => { pinch = null; });
+
+  // One finger, zoomed in: moved sideways before the hold, it moves the view (a tap seeks, a hold makes a loop: app.js).
+  let swipe = null;
+  ctx.on(timeline, "pointerdown", (event) => {
+    swipe = event.pointerType === "touch" && event.isPrimary && !whole()
+      ? { x: event.clientX, y: event.clientY, at: event.timeStamp, view: ctx.view, pointerId: event.pointerId, panning: false } : null;
+  });
+  ctx.on(timeline, "pointermove", (event) => {
+    if (!swipe || event.pointerId !== swipe.pointerId || pinch) return;
+    const dx = event.clientX - swipe.x;
+    if (!swipe.panning) {
+      const intent = touchIntent(dx, event.clientY - swipe.y, event.timeStamp - swipe.at);
+      if (intent === "wait") return;
+      if (intent !== "pan") { swipe = null; return; }
+      swipe.panning = true;
+    }
+    following = held = false;
+    const { view } = swipe;
+    show(panBy(view, ctx.bounds, -(dx / timeline.clientWidth) * (view.end - view.start)));
+  });
+  for (const type of ["pointerup", "pointercancel"]) ctx.on(timeline, type, () => { swipe = null; });
 
   // The right button held: the view moves with the pointer (the left one seeks and makes loops).
   let grab = null, grabbed = false;

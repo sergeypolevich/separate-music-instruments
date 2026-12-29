@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { zoomAround, panBy, followPlayhead, MIN_SECONDS } from "../web/plugins/zoom/plugin.mjs";
+import { zoomAround, panBy, followPlayhead, touchIntent, MIN_SECONDS } from "../web/plugins/zoom/plugin.mjs";
 import { gridLines, GAP, BAR_GAP, look as gridLook } from "../web/plugins/beat-grid/plugin.mjs";
 import { trimmed } from "../web/plugins/trim/plugin.mjs";
 import { addPeaks, choice as practiceChoice, latencyKey, latencyOf } from "../web/plugins/practice/plugin.mjs";
@@ -14,6 +14,15 @@ import { applyEdits, keyOf, visibleLabels, LABEL_SPACE } from "../web/plugins/ch
 import { TUNINGS, frequency, choice } from "../web/plugins/tuner/plugin.mjs";
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
+
+test("one finger: a tap waits, a rest of 300 ms is the loop's, a move sideways first pans, up or down scrolls", () => {
+  assert.equal(touchIntent(3, 2, 120), "wait");
+  assert.equal(touchIntent(3, 2, 300), "hold");
+  assert.equal(touchIntent(30, 4, 150), "pan");
+  assert.equal(touchIntent(-30, 4, 150), "pan");
+  assert.equal(touchIntent(4, 30, 150), "scroll");
+  assert.equal(touchIntent(40, 0, 450), "hold");  // moved only after the hold: the loop goes on
+});
 
 test("zoom keeps the time under the pointer and stays inside the song", () => {
   const whole = { start: 0, end: 100 };

@@ -1508,6 +1508,22 @@ def test_v3_layout_search_navigation_and_mixer_in_browser(viewport):
             page.keyboard.press("Escape")  # Esc too, the playhead staying where it is
             page.wait_for_function("document.querySelector('.loop-region').hidden")
             assert 1.0 <= page.evaluate(position) < 1.5
+            # By touch (version 33): a quick swipe makes no loop and no seek; a tap seeks when the finger lifts; a
+            # finger resting 300 ms then moving makes the loop.
+            cdp = page.context.new_cdp_session(page)
+            touch = lambda kind, share=None: cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [] if share is None else [{"x": at(share), "y": y}]})
+            before = page.evaluate(position)
+            touch("touchStart", 0.2), touch("touchMove", 0.26), touch("touchMove", 0.32), touch("touchEnd")
+            page.wait_for_timeout(100)
+            assert page.evaluate("document.querySelector('.loop-region').hidden") and page.evaluate(position) == before
+            touch("touchStart", 0.7), touch("touchEnd")
+            page.wait_for_function(f"Math.abs({position} - 3.5) < 0.1")
+            touch("touchStart", 0.2)
+            page.wait_for_timeout(400)
+            touch("touchMove", 0.26), touch("touchMove", 0.32), touch("touchEnd")
+            page.wait_for_function("document.querySelector('.loop-region').dataset.end === '1.5' && !document.querySelector('.loop-region').hidden")
+            page.keyboard.press("Escape")
+            page.wait_for_function("document.querySelector('.loop-region').hidden")
             assert not errors, f"Browser errors: {errors}"
             # An iPhone over plain http (no AudioWorklet): decoded on its own, as buffer sources at 100 %, the
             # speed fader off; no note once ready; pause and play keep the position.
