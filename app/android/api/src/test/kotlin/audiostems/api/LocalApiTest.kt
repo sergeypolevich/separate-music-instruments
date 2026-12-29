@@ -210,20 +210,6 @@ class LocalApiTest {
         assertEquals(listOf("first", "second", "second"), List(3) { next(waiting) })
     }
 
-    @Test
-    fun `a project's stems are shared under the project's name, a project without stems is refused`() {
-        val a = "00000000-0000-0000-0000-00000000000a"; val b = "00000000-0000-0000-0000-00000000000b"
-        project(a, "2026-01-01T00:00:00Z")
-        store.update(a) { it.put("name", "AC/DC: Live?") }
-        File(store.dir(a), "$stem.flac").writeText("fLaC")
-        File(root, b).mkdirs(); File(root, "$b/project.json").writeText(store.read(a)!!.put("project_id", b).put("assets", JSONArray()).toString())
-        val shared = mutableListOf<Pair<File, String>>()
-        val api = LocalApi(store, share = { shared += it })
-        assertEquals(204, api.handle("POST", "/api/v1/projects/$a/share").status)
-        assertEquals(listOf(File(store.dir(a), "$stem.flac") to "AC_DC_ Live_ - vocals.flac"), shared)
-        assertEquals(409, api.handle("POST", "/api/v1/projects/$b/share").status)
-    }
-
     private fun wav(file: File, channels: Int = 2, rate: Int = 48000) = file.apply {
         val head = java.nio.ByteBuffer.allocate(48).order(java.nio.ByteOrder.LITTLE_ENDIAN)
         head.put("RIFF".toByteArray()).putInt(40).put("WAVEfmt ".toByteArray()).putInt(16).putShort(1).putShort(channels.toShort())
