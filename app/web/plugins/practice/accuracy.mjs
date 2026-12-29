@@ -6,9 +6,9 @@
 // the complex-domain deviation (a note that starts while the previous one rings). A peak is the highest within ±30 ms,
 // above the ±100 ms mean, 40 ms after the last one and louder than the noise; its time is moved to where the level
 // first reaches half way from the quiet before to the peak after, the same rule for the take and the stem, so a
-// constant bias of the rule cancels out. Where the level dips under half and rises over double again within 60 ms
-// (dipOnsets: a player stops the string and plucks it again), that rise is the note's start instead; the spectral peak
-// stays for notes without a dip (legato).
+// constant bias of the rule cancels out. Where the player's backward rule finds a start (backOnsets: walking back, an
+// even fade breaks off), that is the note's start instead; else where the level dips under half and rises over double
+// again within 60 ms (dipOnsets); the spectral peak stays for notes with neither (legato).
 
 export const FRAME = 1024;  // samples at 44.1 or 48 kHz: 21-23 ms
 export const HOP = 0.005;  // seconds between frames
@@ -147,12 +147,15 @@ const SHARP = 60;  // ms the fall and the rise each take at most: a ringing note
 // hides a dip shorter than one: fitted on four starts marked by hand on a stem and a take, all within 5 ms). A start is where the cycle level, at its lowest, is under 1/DIP of the loudest sample in the
 // SHARP ms before (or under the noise gate: a note after a rest) and the loudest in the SHARP ms after is over DIP
 // times it; its time is where the level first reaches the geometric middle between the low and that loudest sample.
-function dipOnsets(samples, rate, gate) {
-  const ms = msPeaks(samples, rate), per = cycles(ms), n = ms.length;
+function cycleLevel(ms) {
+  const per = cycles(ms), n = ms.length, level = new Float64Array(n);
   const half = (t) => { const p = per[Math.floor(t / 50)]; return p ? Math.min(18, Math.max(2, Math.round(0.4 * p))) : 5; };
-  const level = new Float64Array(n);
   for (let t = 0; t < n; t++) { const h = half(t); let top = 0; for (let u = Math.max(0, t - h); u <= Math.min(n - 1, t + h); u++) if (ms[u] > top) top = ms[u]; level[t] = top; }
-  const found = [];
+  return { level, half };
+}
+
+function dipOnsets(ms, { level, half }, gate) {
+  const n = ms.length, found = [];
   for (let t = 1; t < n - 1; t++) {
     const low = level[t];
     if (!(low <= level[t - 1] && low < level[t + 1])) continue;  // the end of a low, where the level starts to rise
@@ -170,6 +173,50 @@ function dipOnsets(samples, rate, gate) {
     found.push({ time: at / 1000, strength });
   }
   return found;
+}
+
+// The player's backward rule (29.12): walking back in time, a ringing note's level grows evenly (an exponential fade
+// is a straight line in dB); where the level just before falls clearly under that line extended back, the even fade
+// has changed into something else, and a note starts there. The line is fitted to the cycle level (dipOnsets) over
+// AFTER ms from each millisecond; it counts as an even fade when it stays within EVEN dB of it, sounds all along and
+// falls no faster than FADE dB/ms (a muted string falls faster: extended back, that line would put a note before
+// every rest). A start is where the deepest point of the BEFORE ms before lies CHANGE dB or more under the line, the
+// most within 40 ms. Fitted on two songs' stems and takes, and the player's eye.
+const AFTER = 18, BEFORE = 15, EVEN = 3, FADE = 0.2, CHANGE = 6;
+function backOnsets({ level }) {
+  const n = level.length, gate = gateOf(level), L = Float64Array.from(level, (v) => 20 * Math.log10(Math.max(v, gate / 3)));
+  const sum = (f) => { const out = new Float64Array(n + 1); for (let i = 0; i < n; i++) out[i + 1] = out[i] + f(i); return out; };
+  const S1 = sum(() => 1), Sx = sum((i) => i), Sy = sum((i) => L[i]), Sxy = sum((i) => i * L[i]), Sxx = sum((i) => i * i), Syy = sum((i) => L[i] * L[i]);
+  const line = (a, b) => {  // the least-squares line of L over [a, b) and its RMS distance, from the running sums
+    const k = S1[b] - S1[a], x = Sx[b] - Sx[a], y = Sy[b] - Sy[a], xy = Sxy[b] - Sxy[a], xx = Sxx[b] - Sxx[a], yy = Syy[b] - Syy[a];
+    const slope = (k * xy - x * y) / (k * xx - x * x), icpt = (y - slope * x) / k;
+    const sse = yy - 2 * slope * xy - 2 * icpt * y + slope * slope * xx + 2 * slope * icpt * x + icpt * icpt * k;
+    return { slope, icpt, rms: Math.sqrt(Math.max(0, sse) / k) };
+  };
+  const change = new Float64Array(n);
+  for (let t = BEFORE; t + AFTER <= n; t++) {
+    let sounding = true;
+    for (let u = t; u < t + AFTER && sounding; u++) if (level[u] < gate) sounding = false;
+    if (!sounding) continue;
+    const f = line(t, t + AFTER);
+    if (f.rms > EVEN || f.slope < -FADE) continue;
+    for (let u = t - BEFORE; u < t; u++) change[t] = Math.max(change[t], f.icpt + f.slope * u - L[u]);
+  }
+  const found = [];
+  for (let t = 1; t < n - 1; t++) {
+    if (change[t] < CHANGE) continue;
+    let top = true;
+    for (let u = Math.max(0, t - 40); u <= Math.min(n - 1, t + 40) && top; u++) if (change[u] > change[t] || (change[u] === change[t] && u < t)) top = false;
+    if (top) found.push({ time: t / 1000, strength: 10 ** (change[t] / 20) });
+  }
+  return found;
+}
+
+// Starts from `first`, then those of `rest` with none of `first` within 60 ms (one note), sorted.
+function merge(first, rest) {
+  const out = first.map((d) => ({ ...d }));
+  for (const o of rest) { const k = first.findIndex((d) => Math.abs(d.time - o.time) < 0.06); if (k < 0) out.push(o); else out[k].strength = Math.max(out[k].strength, o.strength); }
+  return out.sort((a, b) => a.time - b.time);
 }
 
 // Weaker peaks come and go when the same music starts a second earlier (measured on the stems of two songs).
@@ -209,11 +256,10 @@ export function onsets(samples, rate) {
     }
     found.push({ time, strength: v / (sum / n) });
   }
-  // a dip and a rise mark a note's start where there is one; the spectral peak keeps the notes without (legato)
-  const dips = dipOnsets(samples, rate, gate), near = (time) => dips.findIndex((d) => Math.abs(d.time - time) < 0.06);
-  const out = dips.map((d) => ({ ...d }));
-  for (const o of found) { const k = near(o.time); if (k < 0) out.push(o); else out[k].strength = Math.max(out[k].strength, o.strength); }
-  return out.sort((a, b) => a.time - b.time);
+  // the backward rule marks a note's start where it finds one; then a dip and a rise; the spectral peak keeps the
+  // notes with neither (legato)
+  const ms = msPeaks(samples, rate), cycle = cycleLevel(ms);
+  return merge(backOnsets(cycle), merge(dipOnsets(ms, cycle, gate), found));
 }
 
 // Where the level first reaches half way from the quietest point in the 40 ms before `centre` to the loudest in the

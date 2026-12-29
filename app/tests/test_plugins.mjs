@@ -343,7 +343,7 @@ function bassLine(notes, seconds, rate = 48000, length = 0.35) {
   return out;
 }
 
-test("practice accuracy: a repeated note starts where the level dips and rises again", () => {
+test("practice accuracy: repeated notes of one pitch are found, all at the same place in their attack", () => {
   // one pitch in eighths, each note muted 20 ms before the next pluck, an 8 ms attack (as in a separated stem)
   const rate = 48000, samples = new Float32Array(12 * rate);
   for (let k = 0; k < 36; k++) {
@@ -353,9 +353,13 @@ test("practice accuracy: a repeated note starts where the level dips and rises a
       samples[start + i] += 0.4 * env * (Math.sin(2 * Math.PI * 55 * t) + 0.5 * Math.sin(4 * Math.PI * 55 * t));
     }
   }
-  const found = onsets(samples, rate);
+  const found = onsets(samples, rate), late = found.map((o, k) => o.time - (1 + k * 0.25));
   assert.equal(found.length, 36);
-  for (const [k, o] of found.entries()) assert.ok(Math.abs(o.time - (1 + k * 0.25)) <= 0.004, `${k}: ${o.time}`);
+  // the backward rule marks where the even fade begins, the attack's end: the same for every note, so it cancels
+  // between a take and its stem
+  const typical = [...late].sort((a, b) => a - b)[18];
+  assert.ok(typical >= 0 && typical <= 0.0085, typical);  // the attack is 8 ms
+  for (const [k, d] of late.entries()) assert.ok(Math.abs(d - typical) <= 0.002, `${k}: ${d}`);
 });
 
 test("practice accuracy: timing, missed notes and pitch of a take against the stem", () => {
