@@ -343,6 +343,21 @@ function bassLine(notes, seconds, rate = 48000, length = 0.35) {
   return out;
 }
 
+test("practice accuracy: a repeated note starts where the level dips and rises again", () => {
+  // one pitch in eighths, each note muted 20 ms before the next pluck, an 8 ms attack (as in a separated stem)
+  const rate = 48000, samples = new Float32Array(12 * rate);
+  for (let k = 0; k < 36; k++) {
+    const start = Math.round((1 + k * 0.25) * rate);
+    for (let i = 0; i < 0.25 * rate; i++) {
+      const t = i / rate, env = Math.min(1, t / 0.008) * (0.6 + 0.4 * Math.exp(-t / 0.1)) * Math.min(1, Math.max(0.15, (0.23 - t) / 0.01));
+      samples[start + i] += 0.4 * env * (Math.sin(2 * Math.PI * 55 * t) + 0.5 * Math.sin(4 * Math.PI * 55 * t));
+    }
+  }
+  const found = onsets(samples, rate);
+  assert.equal(found.length, 36);
+  for (const [k, o] of found.entries()) assert.ok(Math.abs(o.time - (1 + k * 0.25)) <= 0.004, `${k}: ${o.time}`);
+});
+
 test("practice accuracy: timing, missed notes and pitch of a take against the stem", () => {
   const rate = 48000, beats = Array.from({ length: 24 }, (_, i) => 1 + i * 0.5), hz = (i) => [55, 55, 73.4, 82.4][i % 4];
   const eighths = Array.from({ length: 36 }, (_, i) => ({ at: 1 + i * 0.25, hz: hz(i) }));

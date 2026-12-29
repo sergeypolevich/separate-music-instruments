@@ -6,7 +6,9 @@
 // the complex-domain deviation (a note that starts while the previous one rings). A peak is the highest within ±30 ms,
 // above the ±100 ms mean, 40 ms after the last one and louder than the noise; its time is moved to where the level
 // first reaches half way from the quiet before to the peak after, the same rule for the take and the stem, so a
-// constant bias of the rule cancels out.
+// constant bias of the rule cancels out. Where the level dips under half and rises over double again within 60 ms
+// (dipOnsets: a player stops the string and plucks it again), that rise is the note's start instead; the spectral peak
+// stays for notes without a dip (legato).
 
 export const FRAME = 1024;  // samples at 44.1 or 48 kHz: 21-23 ms
 export const HOP = 0.005;  // seconds between frames
@@ -85,12 +87,17 @@ export function detection(samples, rate) {
   return { odf, level, hop };
 }
 
+// The loudest sample of each millisecond (exact milliseconds: 44.1 samples each at 44.1 kHz).
+function msPeaks(samples, rate) {
+  const ms = new Float64Array(Math.ceil((samples.length * 1000) / rate));
+  for (let i = 0; i < samples.length; i++) { const v = Math.abs(samples[i]), k = Math.floor((i * 1000) / rate); if (v > ms[k]) ms[k] = v; }
+  return ms;
+}
+
 // The level envelope: the loudest sample of the 30 ms up to each millisecond. A shorter window ripples with a bass
 // note's own period (24 ms at 41 Hz), and the half-rise point jumps by that period; the attack is not moved.
 function envelope(samples, rate) {
-  const ms = new Float64Array(Math.ceil((samples.length * 1000) / rate));  // exact milliseconds: 44.1 samples each
-  for (let i = 0; i < samples.length; i++) { const v = Math.abs(samples[i]), k = Math.floor((i * 1000) / rate); if (v > ms[k]) ms[k] = v; }
-  const out = new Float64Array(ms.length);
+  const ms = msPeaks(samples, rate), out = new Float64Array(ms.length);
   for (let i = 0; i < ms.length; i++) { let top = 0; for (let k = Math.max(0, i - 29); k <= i; k++) if (ms[k] > top) top = ms[k]; out[i] = top; }
   return out;
 }
@@ -103,6 +110,67 @@ function quantile(values, q) {
 // The level of sound, not noise: 10 dB over the quietest tenth, but never above 20 dB under the loud part (a bass
 // that never rests has no quiet tenth), and over -60 dBFS.
 const gateOf = (levels) => Math.max(0.001, Math.min(3.16 * quantile(levels, 0.1), 0.1 * quantile(levels, 0.95)));
+
+// How many milliseconds apart the loudest peaks repeat around each 50 ms (a note's period, or half of it for a
+// symmetric wave): the shortest lag of the per-ms peaks' autocorrelation over 120 ms nearly as strong as the best,
+// over the sounding milliseconds only (a rest beside a note would make every short lag look alike); where nothing
+// repeats, the nearest stretch's.
+function cycles(ms) {
+  const out = new Float64Array(Math.ceil(ms.length / 50));
+  for (let b = 0; b < out.length; b++) {
+    const from = Math.max(0, b * 50 - 35), to = Math.min(ms.length, from + 120);
+    let top = 0, mean = 0, count = 0;
+    for (let i = from; i < to; i++) top = Math.max(top, ms[i]);
+    const sounding = (i) => ms[i] >= 0.1 * top;
+    for (let i = from; i < to; i++) if (sounding(i)) { mean += ms[i]; count++; }
+    if (count < 60) continue;
+    mean /= count;
+    const r = (lag) => { let s = 0, n = 0; for (let i = from; i + lag < to; i++) if (sounding(i) && sounding(i + lag)) { s += (ms[i] - mean) * (ms[i + lag] - mean); n++; } return n > 30 ? s / n : 0; };
+    const r0 = r(0), values = [];
+    if (!(r0 > 0)) continue;
+    for (let lag = 2; lag <= 41; lag++) values[lag] = r(lag) / r0;
+    // local maxima only: the level's own rise or fall makes the shortest lags the strongest
+    const peaks = [];
+    for (let lag = 3; lag <= 40; lag++) if (values[lag] > values[lag - 1] && values[lag] >= values[lag + 1]) peaks.push(lag);
+    const best = Math.max(0, ...peaks.map((lag) => values[lag]));
+    if (best >= 0.3) out[b] = peaks.find((lag) => values[lag] >= 0.85 * best);
+  }
+  for (let b = 0; b < out.length; b++) for (let d = 1; !out[b] && d <= 3; d++) out[b] = (b + d < out.length && out[b + d] && !isNaN(out[b + d]) ? out[b + d] : 0) || (b >= d ? out[b - d] : 0);
+  return out;
+}
+
+export const DIP = 2;  // the level falls under 1/DIP of what it was and rises over DIP times the low again
+const SHARP = 60;  // ms the fall and the rise each take at most: a ringing note fades by half in hundreds
+
+// Note starts where the level dips and rises again: a player stops the string and plucks it again. The level is the
+// loudest sample of 0.8 of a cycle around each millisecond (a shorter window ripples with the wave, a whole cycle
+// hides a dip shorter than one: fitted on four starts marked by hand on a stem and a take, all within 5 ms). A start is where the cycle level, at its lowest, is under 1/DIP of the loudest sample in the
+// SHARP ms before (or under the noise gate: a note after a rest) and the loudest in the SHARP ms after is over DIP
+// times it; its time is where the level first reaches the geometric middle between the low and that loudest sample.
+function dipOnsets(samples, rate, gate) {
+  const ms = msPeaks(samples, rate), per = cycles(ms), n = ms.length;
+  const half = (t) => { const p = per[Math.floor(t / 50)]; return p ? Math.min(18, Math.max(2, Math.round(0.4 * p))) : 5; };
+  const level = new Float64Array(n);
+  for (let t = 0; t < n; t++) { const h = half(t); let top = 0; for (let u = Math.max(0, t - h); u <= Math.min(n - 1, t + h); u++) if (ms[u] > top) top = ms[u]; level[t] = top; }
+  const found = [];
+  for (let t = 1; t < n - 1; t++) {
+    const low = level[t];
+    if (!(low <= level[t - 1] && low < level[t + 1])) continue;  // the end of a low, where the level starts to rise
+    const h = half(t);
+    let before = 0, after = 0, peak = t;
+    for (let u = Math.max(0, t - SHARP); u < t - h; u++) if (ms[u] > before) before = ms[u];
+    for (let u = t + h + 1; u <= Math.min(n - 1, t + SHARP); u++) if (ms[u] > after) { after = ms[u]; peak = u; }
+    if (after < gate || after < DIP * low || (before < DIP * low && low >= gate)) continue;
+    const middle = Math.sqrt(Math.max(low, 1e-6) * after);
+    let at = t;
+    while (at < peak && ms[at] < middle) at++;
+    const strength = after / Math.max(low, 1e-6), previous = found[found.length - 1];
+    // two dips this close are one note: a finger touches the string, then plucks it; the pluck is the last rise
+    if (previous && at / 1000 - previous.time < 0.06) { found[found.length - 1] = { time: at / 1000, strength: Math.max(strength, previous.strength) }; continue; }
+    found.push({ time: at / 1000, strength });
+  }
+  return found;
+}
 
 // Weaker peaks come and go when the same music starts a second earlier (measured on the stems of two songs).
 const MIN_STRENGTH = 2.5;
@@ -141,7 +209,11 @@ export function onsets(samples, rate) {
     }
     found.push({ time, strength: v / (sum / n) });
   }
-  return found;
+  // a dip and a rise mark a note's start where there is one; the spectral peak keeps the notes without (legato)
+  const dips = dipOnsets(samples, rate, gate), near = (time) => dips.findIndex((d) => Math.abs(d.time - time) < 0.06);
+  const out = dips.map((d) => ({ ...d }));
+  for (const o of found) { const k = near(o.time); if (k < 0) out.push(o); else out[k].strength = Math.max(out[k].strength, o.strength); }
+  return out.sort((a, b) => a.time - b.time);
 }
 
 // Where the level first reaches half way from the quietest point in the 40 ms before `centre` to the loudest in the
