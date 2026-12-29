@@ -14,6 +14,8 @@ final class PageController: UIViewController, WKURLSchemeHandler, WKScriptMessag
     private let bodies: URL
     private var stopped = Set<ObjectIdentifier>() // requests the page gave up; main thread
     private let answers = DispatchQueue(label: "answers", qos: .userInitiated, attributes: .concurrent)
+    private var themeWatch: NSKeyValueObservation?
+    private var lightPage = false
 
     init(app: IosApp, temp: URL) {
         self.app = app
@@ -71,12 +73,25 @@ final class PageController: UIViewController, WKURLSchemeHandler, WKScriptMessag
         if #available(iOS 16.4, *) { web.isInspectable = true }
         #endif
         view = UIView()
-        view.backgroundColor = .systemBackground
+        view.backgroundColor = UIColor(red: 0x10 / 255, green: 0x16 / 255, blue: 0x14 / 255, alpha: 1) // the page's dark --bg
+        web.isOpaque = false // the view's colour shows while the page loads
+        web.backgroundColor = .clear
+        // Behind the notch and the home indicator: the page's own background (its theme-color), in either theme.
+        themeWatch = web.observe(\.themeColor, options: [.initial, .new]) { [weak self] web, _ in
+            guard let self, let color = web.themeColor else { return }
+            var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0
+            color.getRed(&red, green: &green, blue: &blue, alpha: nil)
+            self.view.backgroundColor = color
+            self.lightPage = 0.299 * red + 0.587 * green + 0.114 * blue > 0.5
+            self.setNeedsStatusBarAppearanceUpdate()
+        }
         view.addSubview(web)
         let safe = view.safeAreaLayoutGuide // clear of the notch and the home indicator
         NSLayoutConstraint.activate([web.topAnchor.constraint(equalTo: safe.topAnchor), web.bottomAnchor.constraint(equalTo: safe.bottomAnchor),
                                      web.leadingAnchor.constraint(equalTo: safe.leadingAnchor), web.trailingAnchor.constraint(equalTo: safe.trailingAnchor)])
     }
+
+    override var preferredStatusBarStyle: UIStatusBarStyle { lightPage ? .darkContent : .lightContent }
 
     override func viewDidLoad() {
         super.viewDidLoad()

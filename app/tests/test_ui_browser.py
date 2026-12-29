@@ -1151,8 +1151,10 @@ def test_v3_layout_search_navigation_and_mixer_in_browser(viewport):
             # The theme buttons are a moon and a sun, named for screen readers.
             assert page.evaluate("[...document.querySelectorAll('[data-theme-choice]')].map(b => [b.textContent.trim(), b.getAttribute('aria-label'), !!b.querySelector('svg')])") == [
                 ["", "Dark theme", True], ["", "Light theme", True]]
+            page.evaluate("window.AudioStemsTheme = { color: (c) => { window.themeColors = [...(window.themeColors || []), c]; } }")  # Android's bridge
             page.locator('[data-theme-choice="light"]').click()
             assert page.evaluate(body_bg) != dark_bg
+            assert page.evaluate("window.themeColors") == ["#fafbfa"]  # the phone colours the bars' area with the page
             # Light theme (A2): no accent glow on the page; filled buttons carry no border.
             light = page.evaluate("""() => { const b = getComputedStyle(document.querySelector('.quiet-button'));
                 return [getComputedStyle(document.body).backgroundImage, b.borderTopColor, b.backgroundColor]; }""")

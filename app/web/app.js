@@ -3026,6 +3026,7 @@ function applyTheme(theme) {
   else delete document.documentElement.dataset.theme;
   themeButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.themeChoice === theme)));
   themeColorMeta.content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+  if (window.AudioStemsTheme) window.AudioStemsTheme.color(themeColorMeta.content);  // Android: behind the system bars
 }
 
 themeButtons.forEach((button) => button.addEventListener("click", () => {

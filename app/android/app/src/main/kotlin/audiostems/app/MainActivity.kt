@@ -41,6 +41,7 @@ import java.util.concurrent.ConcurrentLinkedQueue
  */
 class MainActivity : Activity() {
     private lateinit var web: WebView
+    private lateinit var frame: FrameLayout
     private val api by lazy {
         LocalApi(Projects.store(this), skipsToRangeStart = true,
             // a file the app may not read (a sender that granted no access) is a failed upload, not a crash
@@ -126,6 +127,7 @@ class MainActivity : Activity() {
         web.settings.domStorageEnabled = true // the page keeps its settings in localStorage
         web.addJavascriptInterface(Bodies(), "AudioStemsBodies")
         web.addJavascriptInterface(MediaBridge(), "AudioStemsMedia")
+        web.addJavascriptInterface(ThemeBridge(), "AudioStemsTheme")
         Media.act = { action, seconds ->
             runOnUiThread { web.evaluateJavascript("window.audioStemsMediaAction&&audioStemsMediaAction(${org.json.JSONObject.quote(action)},$seconds)", null) }
         }
@@ -149,7 +151,7 @@ class MainActivity : Activity() {
         }
         // Android 15 draws the app under the status and navigation bars: keep the page clear of them.
         // A WebView does not draw with its own padding, so a frame around it takes it.
-        val frame = FrameLayout(this).apply { addView(web) }
+        frame = FrameLayout(this).apply { addView(web); setBackgroundColor(0xff101614.toInt()) } // the page's dark --bg
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) frame.setOnApplyWindowInsetsListener { view, insets ->
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
@@ -211,6 +213,25 @@ class MainActivity : Activity() {
     }
 
     /** What the page plays (app.js reportMedia), for [PlaybackService]; [stop] when no song is open. */
+    /** The page's background (its theme-color) behind the system bars, their icons dark on a light page. */
+    private inner class ThemeBridge {
+        @Suppress("DEPRECATION") // the bars' own colours and the old flags count before Android 15 and 11
+        @android.webkit.JavascriptInterface
+        fun color(hex: String) {
+            val color = runCatching { android.graphics.Color.parseColor(hex) }.getOrNull() ?: return
+            val light = android.graphics.Color.red(color) * 299 + android.graphics.Color.green(color) * 587 + android.graphics.Color.blue(color) * 114 > 127_500
+            runOnUiThread {
+                frame.setBackgroundColor(color)
+                if (Build.VERSION.SDK_INT < 35) { window.statusBarColor = color; window.navigationBarColor = color }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    val bits = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+                    window.insetsController?.setSystemBarsAppearance(if (light) bits else 0, bits)
+                } else window.decorView.systemUiVisibility =
+                    if (light) android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0
+            }
+        }
+    }
+
     private inner class MediaBridge {
         @android.webkit.JavascriptInterface
         fun update(title: String, playing: Boolean, position: Double, duration: Double, rate: Double) {
