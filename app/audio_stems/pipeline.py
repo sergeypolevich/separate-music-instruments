@@ -27,6 +27,7 @@ from audio_stems.models import (
     VideoCandidate,
 )
 from audio_stems.config import Settings
+import queue
 import threading
 import time
 from typing import Callable
@@ -122,9 +123,13 @@ class BatchOrchestrator:
 
         if not already_processing:
             self.repository.transition_batch(receipt.batch_id, BatchStatus.PROCESSING)
-        downloaded: dict[UUID, DownloadedAudio] = {}
+        # Phase two only starts after all phase-one attempts have finished.
+        downloaded = self.download_phase(receipt, sources, owner_id)
+        return self.separation_phase(receipt, sources, owner_id, downloaded)
 
-        # Phase one: attempt resolution and download for every item.
+    def download_phase(self, receipt: BatchReceipt, sources: Sequence[SourceRequest], owner_id: str) -> dict[UUID, DownloadedAudio]:
+        """Phase one of a claimed batch: resolution and download for every item; the audio of those that got it."""
+        downloaded: dict[UUID, DownloadedAudio] = {}
         for job_id, request in zip(receipt.job_ids, sources):
             try:
                 self._stop_if_cancelled(job_id)
@@ -191,8 +196,11 @@ class BatchOrchestrator:
                     job_id, AdapterError("Processing failed", FailureCategory.PERMANENT),
                     "download", owner_id, receipt.batch_id,
                 )
+        return downloaded
 
-        # Phase two: only starts after all phase-one attempts have finished.
+    def separation_phase(self, receipt: BatchReceipt, sources: Sequence[SourceRequest], owner_id: str,
+                         downloaded: dict[UUID, DownloadedAudio]) -> BatchProcessingResult:
+        """Phase two: separation of each downloaded item, then the batch's final status."""
         for job_id, request in zip(receipt.job_ids, sources):
             audio = downloaded.get(job_id)
             if audio is None:
@@ -497,6 +505,9 @@ class DatabaseWorker:
         self.poll_seconds = poll_seconds
         self.sleep = sleep
         self.resume_marker = resume_marker
+        # Downloaded batches waiting for their separation, oldest first (version 33: downloads go on during one).
+        self.ready: queue.Queue = queue.Queue()
+        self._downloading = threading.Event()
 
     def recover_on_start(self) -> int:
         self.repository.requeue_interrupted_analyses("upgrade")
@@ -515,23 +526,53 @@ class DatabaseWorker:
         return count
 
     def run_once(self) -> bool:
-        claimed = self.repository.claim_next_batch()
-        if claimed is None:
-            return self.run_upgrade()  # one heavy separation at a time: upgrades wait for batches
+        """One step on one thread: the next queued batch downloaded, then the oldest downloaded one separated (else
+        a queued «Improve quality»)."""
+        if self.download_next() is None:
+            return False
+        return self.separate_next()
+
+    def download_next(self) -> bool | None:
+        """Claim the oldest queued batch and run its downloads; it then waits in `ready` for its separation. False
+        when none is queued, None when the batch failed as a whole."""
+        self._downloading.set()  # before the claim: the separation thread starts no upgrade in between
         try:
-            self.orchestrator.process_batch(
-                claimed.receipt,
-                claimed.sources,
-                already_processing=True,
-            )
+            claimed = self.repository.claim_next_batch()
+            if claimed is None:
+                return False
+            try:
+                owner_id = claimed.receipt.owner_id
+                if len(claimed.receipt.job_ids) != len(claimed.sources) or not claimed.sources or not owner_id:
+                    raise AdapterError("Batch source list does not match its jobs", FailureCategory.INVALID_INPUT)
+                downloaded = self.orchestrator.download_phase(claimed.receipt, claimed.sources, owner_id)
+            except Exception:
+                self._batch_failed(claimed)
+                return None
+            self.ready.put((claimed, downloaded))
+            return True
+        finally:
+            self._downloading.clear()
+
+    def separate_next(self) -> bool:
+        """Separate the oldest downloaded batch; with none waiting or downloading, work a queued «Improve quality»."""
+        try:
+            claimed, downloaded = self.ready.get_nowait()
+        except queue.Empty:
+            # one heavy separation at a time: upgrades wait for batches
+            return False if self._downloading.is_set() else self.run_upgrade()
+        try:
+            self.orchestrator.separation_phase(claimed.receipt, claimed.sources, claimed.receipt.owner_id, downloaded)
         except Exception:
-            worker_logger.exception(
-                "Worker failed while processing a batch",
-                extra={"event": "worker_batch_failed", "batch_id": str(claimed.receipt.batch_id)},
-            )
-            self.repository.recover_interrupted_batches()
+            self._batch_failed(claimed)
             return False
         return True
+
+    def _batch_failed(self, claimed) -> None:
+        worker_logger.exception(
+            "Worker failed while processing a batch",
+            extra={"event": "worker_batch_failed", "batch_id": str(claimed.receipt.batch_id)},
+        )
+        self.repository.recover_interrupted_batches(claimed.receipt.batch_id)  # only this one: the other thread goes on
 
     def run_upgrade(self, *, delete_attempts: int = 20, delete_pause: float = 0.5) -> bool:
         """Work one queued «Improve quality»; True when one ran."""
@@ -581,8 +622,15 @@ class DatabaseWorker:
         stop_event = stop_event or threading.Event()
         self.recover_on_start()
         worker_logger.info("Worker started", extra={"event": "worker_started"})
+
+        def downloads() -> None:
+            while not stop_event.is_set():
+                if not self.download_next():
+                    stop_event.wait(self.poll_seconds)
+
+        threading.Thread(target=downloads, name="downloads", daemon=True).start()
         while not stop_event.is_set():
-            if not self.run_once():
+            if not self.separate_next():
                 stop_event.wait(self.poll_seconds)
 
 

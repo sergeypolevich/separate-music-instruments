@@ -1,4 +1,5 @@
 from dataclasses import replace
+import threading
 
 from audio_stems.models import BatchStatus, JobStatus, SeparationOptions, SourceKind, SourceRequest
 from audio_stems.separator import StemSeparator
@@ -15,11 +16,14 @@ class FakeOrchestrator:
         self.fail = fail
         self.calls = []
 
-    def process_batch(self, receipt, sources, *, already_processing=False):
-        self.calls.append((receipt, tuple(sources), already_processing))
+    def download_phase(self, receipt, sources, owner_id):
+        self.calls.append((receipt, tuple(sources), owner_id))
         if self.fail:
             raise RuntimeError("worker crashed")
-        return None
+        return {}
+
+    def separation_phase(self, receipt, sources, owner_id, downloaded):
+        self.calls.append(("separated", receipt.batch_id))
 
 
 def test_worker_claims_persisted_batch_and_passes_saved_inputs_and_options(tmp_path):
@@ -34,11 +38,41 @@ def test_worker_claims_persisted_batch_and_passes_saved_inputs_and_options(tmp_p
 
     assert DatabaseWorker(store, orchestrator).run_once() is True
 
-    receipt, restored_sources, already_processing = orchestrator.calls[0]
+    receipt, restored_sources, owner_id = orchestrator.calls[0]
     assert restored_sources == tuple(requests)
     assert receipt.separation_options == selected
-    assert already_processing is True
+    assert owner_id == "client-1" and orchestrator.calls[1] == ("separated", receipt.batch_id)
     assert store.get_batch(receipt.batch_id, "client-1").status == BatchStatus.PROCESSING.value
+
+
+def test_a_later_batch_downloads_while_an_earlier_one_separates(tmp_path):
+    store = SqliteMetadataStore(tmp_path / "audio_stems.pipeline.db")
+    first = store.create_batch("client-1", [SourceRequest(SourceKind.SEARCH_QUERY, "One")])
+    orchestrator = FakeOrchestrator(store)
+    separating, second_downloaded, stop = threading.Event(), threading.Event(), threading.Event()
+    second = []
+
+    def download_phase(receipt, sources, owner_id):
+        if receipt.batch_id != first.batch_id:
+            second_downloaded.set()
+        return {}
+
+    def separation_phase(receipt, sources, owner_id, downloaded):
+        orchestrator.calls.append(receipt.batch_id)
+        if receipt.batch_id == first.batch_id:
+            separating.set()
+            second.append(store.create_batch("client-1", [SourceRequest(SourceKind.SEARCH_QUERY, "Two")]))
+            assert second_downloaded.wait(5)  # the second batch's download did not wait for this separation
+        else:
+            stop.set()
+
+    orchestrator.download_phase, orchestrator.separation_phase = download_phase, separation_phase
+    worker = DatabaseWorker(store, orchestrator, poll_seconds=0.01)
+    runner = threading.Thread(target=worker.run_forever, args=(stop,))
+    runner.start()
+    runner.join(10)
+    stop.set()  # a failed check must not leave the worker running
+    assert not runner.is_alive() and orchestrator.calls == [first.batch_id, second[0].batch_id]
 
 
 def test_worker_exception_is_recovered_to_failed_without_claiming_as_resumable(tmp_path):

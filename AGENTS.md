@@ -111,7 +111,7 @@ For a batch, preserve the two-phase behavior:
 1. Resolve each source and attempt all requested audio downloads.
 2. After all download attempts in the batch have finished, begin separation for each successfully downloaded item.
 
-Do not start separation for the first item while other items in the same batch are still in the download phase. This is an explicit compatibility requirement.
+Do not start separation for the first item while other items in the same batch are still in the download phase. This is an explicit compatibility requirement. Across batches the desktop worker (version 33) downloads on its own thread: a later batch downloads while an earlier one separates, and batches are separated in the order they were submitted.
 
 Persist state transitions so a restart can recover work. Use explicit, documented statuses; a suggested initial set is `queued`, `searching`, `downloading`, `downloaded`, `separating`, `completed`, `failed`, and `cancelled`. Represent partial batch success explicitly; do not label a batch fully successful if some item failed. Each transition must be recorded as a job event.
 

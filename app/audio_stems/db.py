@@ -297,13 +297,13 @@ class SqliteMetadataStore:
                     )
         return len(batches)
 
-    def recover_interrupted_batches(self) -> int:
-        """Fail unfinished work from prior worker processes; outputs remain reusable."""
+    def recover_interrupted_batches(self, batch_id: UUID | None = None) -> int:
+        """Fail unfinished work from prior worker processes (or of one batch); outputs remain reusable."""
         recovered = 0
         with self._connection() as connection:
             batches = connection.execute(
-                "SELECT id FROM batches WHERE status = ? ORDER BY created_at, rowid",
-                (BatchStatus.PROCESSING.value,),
+                "SELECT id FROM batches WHERE status = ? AND (? IS NULL OR id = ?) ORDER BY created_at, rowid",
+                (BatchStatus.PROCESSING.value, *(2 * [None if batch_id is None else str(batch_id)])),
             ).fetchall()
             for batch in batches:
                 rows = connection.execute(
