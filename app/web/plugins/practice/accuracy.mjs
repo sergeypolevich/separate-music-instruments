@@ -6,9 +6,12 @@
 // the complex-domain deviation (a note that starts while the previous one rings). A peak is the highest within ±30 ms,
 // above the ±100 ms mean, 40 ms after the last one and louder than the noise; its time is moved to where the level
 // first reaches half way from the quiet before to the peak after, the same rule for the take and the stem, so a
-// constant bias of the rule cancels out. Where the player's backward rule finds a start (backOnsets: walking back, an
-// even fade breaks off), that is the note's start instead; else where the level dips under half and rises over double
-// again within 60 ms (dipOnsets); the spectral peak stays for notes with neither (legato).
+// constant bias of the rule cancels out. Where the level dips under half and rises over double again within 60 ms
+// (dipOnsets), that is the note's start instead; else where the player's backward rule finds one (backOnsets: walking
+// back, an even fade breaks off); the spectral peak stays for notes with neither (legato). Starts closer than a gap
+// (judge: 0.8 of a sixteenth at the song's tempo) are one note, the strongest: a string's second bump after its pluck.
+// Chosen on Mr Brightside's unbroken bass eighths 14-31 s (stem and two takes, 252 notes): 35 missed or extra before,
+// 8 after.
 
 export const FRAME = 1024;  // samples at 44.1 or 48 kHz: 21-23 ms
 export const HOP = 0.005;  // seconds between frames
@@ -212,18 +215,20 @@ function backOnsets({ level }) {
   return found;
 }
 
-// Starts from `first`, then those of `rest` with none of `first` within 60 ms (one note), sorted.
+// Starts from `first`, then those of `rest` with none of `first` within 90 ms (one note: 60 ms let a second detector's
+// mark of the same note through), sorted.
 function merge(first, rest) {
   const out = first.map((d) => ({ ...d }));
-  for (const o of rest) { const k = first.findIndex((d) => Math.abs(d.time - o.time) < 0.06); if (k < 0) out.push(o); else out[k].strength = Math.max(out[k].strength, o.strength); }
+  for (const o of rest) { const k = first.findIndex((d) => Math.abs(d.time - o.time) < 0.09); if (k < 0) out.push(o); else out[k].strength = Math.max(out[k].strength, o.strength); }
   return out.sort((a, b) => a.time - b.time);
 }
 
 // Weaker peaks come and go when the same music starts a second earlier (measured on the stems of two songs).
 const MIN_STRENGTH = 2.5;
 
-// The onsets of a signal: [{ time (seconds from its first sample), strength (how far above its surroundings) }].
-export function onsets(samples, rate) {
+// The onsets of a signal: [{ time (seconds from its first sample), strength (how far above its surroundings) }]; of
+// starts closer than `apart` seconds only the strongest stays.
+export function onsets(samples, rate, apart = 0) {
   const { odf, level, hop } = detection(samples, rate);
   const fps = rate / hop, wide = Math.round(0.03 * fps), around = Math.round(0.1 * fps), gap = 0.04;
   const gate = gateOf(level), delta = 0.3 * quantile(odf, 0.5);
@@ -256,10 +261,14 @@ export function onsets(samples, rate) {
     }
     found.push({ time, strength: v / (sum / n) });
   }
-  // the backward rule marks a note's start where it finds one; then a dip and a rise; the spectral peak keeps the
+  // a dip and a rise marks a note's start where it finds one; then the backward rule; the spectral peak keeps the
   // notes with neither (legato)
-  const ms = msPeaks(samples, rate), cycle = cycleLevel(ms);
-  return merge(backOnsets(cycle), merge(dipOnsets(ms, cycle, gate), found));
+  const ms = msPeaks(samples, rate), cycle = cycleLevel(ms), out = [];
+  for (const o of merge(dipOnsets(ms, cycle, gate), merge(backOnsets(cycle), found))) {
+    const last = out[out.length - 1];
+    if (last && o.time - last.time < apart) { if (o.strength > last.strength) out[out.length - 1] = o; } else out.push(o);
+  }
+  return out;
 }
 
 // Where the level first reaches half way from the quietest point in the 40 ms before `centre` to the loudest in the
@@ -398,8 +407,10 @@ const CONFIDENT = 3;  // a played onset this clear is judged on the grid when th
 // ("good" | "near" | "off"), basis ("note" | "grid"), pitch }. missed: { at }. summary: the take's numbers.
 export function judge({ part, take, stem, beats = [] }) {
   const speed = take.step * take.rate, [good, near] = GRADES[part] || GRADES.other;
-  const voice = part === "vocals", detect = voice ? voicedOnsets : onsets;
-  const played = detect(take.samples, take.rate).map((o) => ({ ...o, at: take.from + o.time * speed }));
+  const voice = part === "vocals", steps = beats.slice(1).map((b, i) => b - beats[i]);
+  const gap = steps.length ? (0.8 * median(steps)) / 4 : 0;  // 0.8 of a sixteenth: faster notes are rare, a second bump is not
+  const detect = voice ? voicedOnsets : (signal, rate, perSecond = 1) => onsets(signal, rate, gap / perSecond);
+  const played = detect(take.samples, take.rate, speed).map((o) => ({ ...o, at: take.from + o.time * speed }));
   // the stem only where the take is: its thresholds then come from the same music as the take's
   const end = take.from + take.samples.length * take.step, first = Math.max(0, Math.floor((take.from - 1 - stem.start) * stem.rate));
   const around = stem.samples.subarray(first, Math.max(first, Math.ceil((end + 1 - stem.start) * stem.rate)));
