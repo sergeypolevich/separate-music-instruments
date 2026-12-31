@@ -202,7 +202,57 @@ export function latencyKey(input, output) {
   return `${input || "default"}>${output || "default"}`;
 }
 
+// Samples at another rate, by straight lines between them (enough for finding notes; the take as heard is not this).
+export function resampled(samples, from, to) {
+  if (from === to) return samples;
+  const out = new Float32Array(Math.round((samples.length * to) / from)), ratio = from / to;
+  for (let i = 0; i < out.length; i++) {
+    const x = i * ratio, k = Math.floor(x), a = samples[k] || 0, b = samples[Math.min(samples.length - 1, k + 1)] || 0;
+    out[i] = a + (b - a) * (x - k);
+  }
+  return out;
+}
+
+// Version 33: a judged take (accuracy.mjs) on the page.
+const NAMES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
+export const noteName = (midi) => `${NAMES[((midi % 12) + 12) % 12]}${Math.floor(midi / 12) - 1}`;
+
+// What a stretch of a judged take ({notes, missed}) says: notes played, the share on time, their mean offset in real
+// ms (ahead < 0 < behind), the original notes missed, and the wrong ones.
+export function spanScore({ notes, missed }, start, end) {
+  const inside = notes.filter((n) => n.at >= start && n.at < end), good = inside.filter((n) => n.grade === "good").length;
+  return {
+    played: inside.length,
+    onTime: inside.length ? good / inside.length : null,
+    meanMs: inside.length ? inside.reduce((sum, n) => sum + n.ms, 0) / inside.length : 0,
+    missed: missed.filter((m) => m.at >= start && m.at < end).length,
+    wrong: inside.filter((n) => n.pitch && n.pitch.verdict === "wrong"),
+  };
+}
+
+// The three worst stretches of whole bars lasting 4-8 s (6 s windows without bars) between `from` and `to`, none
+// overlapping, in song order: a note off, missed or wrong counts 1, a little off 1/2, over the notes there (4 at least).
+export function workOn(score, bars, from, to) {
+  const windows = [];
+  for (let i = 0; i + 1 < bars.length; i++) {
+    let j = i + 1;
+    while (j + 1 < bars.length && bars[j] - bars[i] < 4) j++;
+    if (bars[j] - bars[i] >= 4 && bars[j] - bars[i] <= 8) windows.push([bars[i], bars[j]]);
+  }
+  if (!windows.length) for (let t = from; t + 6 <= to + 0.001; t += 1) windows.push([t, t + 6]);
+  const rated = windows.filter(([a, b]) => a >= from - 0.5 && b <= to + 0.5).map(([start, end]) => {
+    const span = spanScore(score, start, end), count = span.played + span.missed;
+    const bad = span.missed + score.notes.filter((n) => n.at >= start && n.at < end)
+      .reduce((sum, n) => sum + (n.grade === "off" ? 1 : n.grade === "near" ? 0.5 : 0) + (n.pitch?.verdict === "wrong" ? 1 : 0), 0);
+    return { start, end, bad: count >= 4 ? bad / count : 0, ...span };
+  }).filter((w) => w.bad > 0).sort((a, b) => b.bad - a.bad);
+  const out = [];
+  for (const w of rated) if (out.length < 3 && out.every((o) => w.end <= o.start || w.start >= o.end)) out.push(w);
+  return out.sort((a, b) => a.start - b.start);
+}
+
 import { openTuner } from "./tuner.mjs";
+import { judgeTake } from "./accuracy.mjs";
 
 const TARGET = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>';
 const ICONS = {
@@ -211,6 +261,7 @@ const ICONS = {
   // two arrows pressing a wave's height together
   compressor: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 2v6M9 5l3 3 3-3M12 22v-6M9 19l3-3 3 3M3 12h18"/></svg>',
   save: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5"/></svg>',
+  takes: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>',
 };
 const captureModules = new WeakMap();  // AudioContext → the worklet module, added once
 let openStreams = 0;  // inputs this plugin holds open now: a second one on the same device may fail
@@ -299,6 +350,14 @@ export async function project(ctx) {
   measure.type = "button";
   measure.className = "practice-record practice-latency";
   measure.dataset.action = "practice-latency";
+  const list = bar.appendChild(document.createElement("button"));  // last: on a narrow phone only it goes to a second line
+  list.type = "button";
+  list.className = "practice-record";
+  list.dataset.action = "practice-takes";
+  list.innerHTML = ICONS.takes;
+  list.title = ctx.t("Your takes and what to work on");
+  list.setAttribute("aria-label", ctx.t("Takes"));
+  list.hidden = true;  // shown with a take
   // Version 26: one button in the take's waveform's top right corner, once there is a take, saves two FLAC files in
   // Music/Exports/ under one number: the song with the take as heard, and the take alone as recorded.
   const corner = lane.appendChild(document.createElement("div"));
@@ -312,12 +371,21 @@ export async function project(ctx) {
   keep.setAttribute("aria-label", ctx.t("Save as FLAC"));
   const haveTake = (has) => {
     corner.hidden = !has;
+    list.hidden = !has;
     if (has) hear();
   };
   haveTake(false);
   const status = lane.appendChild(document.createElement("span"));  // over the waveform, only while it says something
   status.className = "practice-status";
   status.setAttribute("aria-live", "polite");
+  // Version 33: how the shown take went, under the status; a tap on a bar of the take tells that bar (the card); the
+  // takes, what to work on and the sections in a window (the list button)
+  const scoreLine = lane.appendChild(document.createElement("div"));
+  scoreLine.className = "practice-score";
+  scoreLine.setAttribute("aria-live", "polite");
+  const card = ctx.add(document.body, document.createElement("div"));  // over the page: the lane is too low for it
+  card.className = "practice-bar-card";
+  card.hidden = true;
 
   let settings = choice(ctx.settings);
   ctx.onSettings((values) => {
@@ -335,6 +403,10 @@ export async function project(ctx) {
   let lastRuns = [];  // the last take of the chosen stem, to hear again: [{from, to, samples}]
   let shownRuns = null;  // the runs whose peaks the lane shows
   let takeLatency = 0, recordedLatency = 0;  // the latency the shown take was placed with; the recording's
+  let shown = null;  // the saved take (an entry of `takes`) the lane shows, null for one not saved
+  let score = null, scoring = 0;  // the shown take judged: {notes, missed, summary}; the last judging asked for
+  let bars = [], beats = [];
+  if (ctx.beats) ctx.beats().then((found) => { bars = (found && found.downbeats) || []; beats = (found && found.beats) || []; }).catch(() => {});
 
   const buttons = ctx.stems.map((item, index) => {
     const button = document.createElement("button");
@@ -366,6 +438,10 @@ export async function project(ctx) {
     track.place(index);
     ctx.setFollowLead(index >= 0 ? 0.6 : null);  // the take behind the playhead stays in sight while zoomed
     take = null;
+    shown = null;
+    score = null;
+    scoring++;
+    showScore();
     if (index < 0) {
       stopRecording();
       return;
@@ -377,20 +453,139 @@ export async function project(ctx) {
 
   async function loadLastTake(index) {
     const last = takes.filter((item) => item.stem === ctx.stems[index].name).at(-1);
-    if (!last || !ctx.files) return;
+    if (last) loadTake(last, index, false);
+  }
+
+  // A saved take onto the lane (`replace`: over the one shown, a take chosen in the list), then its judgement.
+  async function loadTake(entry, index, replace) {
+    if (!ctx.files) return;
     try {
       const loaded = [];
-      for (const run of last.runs) {
+      for (const run of entry.runs) {
         const bytes = await ctx.files.load(run.file);
         loaded.push({ from: run.from, to: run.to, samples: wavSamples(bytes), rate: new DataView(bytes).getUint32(24, true) });
       }
-      if (!ctx.current || stem !== index || lastRuns.length) return;  // another stem, or a newer take recorded meanwhile
+      if (!ctx.current || stem !== index || (!replace && lastRuns.length)) return;  // another stem, or a newer take recorded meanwhile
       lastRuns = loaded;
-      takeLatency = Number.isFinite(last.latency) ? last.latency : settings.lastLatency || 0;  // before version 26: the last one
+      shown = entry;
+      if (take) take.fill(-1);  // the next frame adds this take's peaks
+      takeMax = 0.05;
+      takeLatency = Number.isFinite(entry.latency) ? entry.latency : settings.lastLatency || 0;  // before version 26: the last one
       haveTake(true);
+      showJudgement(entry, loaded, index);
     } catch (error) {
       ctx.log("take_load_failed", { message: String((error && error.message) || error) }, "warning");  // a file removed by hand
     }
+  }
+
+  // A take's judgement: kept with it once made (its numbers in the take's entry, the notes in a file), else made now.
+  async function showJudgement(entry, runs, index) {
+    if (entry && entry.score && entry.notes) {
+      const ticket = ++scoring;
+      try {
+        const kept = JSON.parse(new TextDecoder().decode(await ctx.files.load(entry.notes)));
+        if (ticket !== scoring || !ctx.current) return;
+        score = { notes: kept.notes, missed: kept.missed, summary: entry.score };
+        showScore();
+        return;
+      } catch (_error) {
+        // its notes are gone: judged again
+      }
+    }
+    judgeAndShow(entry, runs, index);
+  }
+
+  // The take judged in a worker against the chosen stem around it, on the beats pulled to the drums (when the song has
+  // drums and they are not the part played).
+  async function judgeAndShow(entry, runs, index) {
+    const ticket = ++scoring, started = performance.now();
+    score = null;
+    showScore();
+    scoreLine.textContent = ctx.t("Checking your take…");
+    try {
+      if (!(await ctx.precise())) return;
+      const rate = ctx.audioContext.sampleRate, part = ctx.stems[index].name;
+      const from = Math.max(0, Math.min(...runs.map((run) => run.from)) - 2), to = Math.max(...runs.map((run) => run.to)) + 2;
+      const around = (samples) => ({ samples: samples.slice(Math.floor(from * rate), Math.ceil(to * rate)), rate, start: Math.floor(from * rate) / rate });
+      const drums = ctx.stems.findIndex((item) => item.name === "drums");
+      const input = {
+        part,
+        // at the stem's rate: the detectors' frames are counted in samples (a take kept from another device's rate)
+        runs: runs.map((run) => {
+          const samples = resampled(run.samples, run.rate || rate, rate);
+          return { samples, rate, from: run.from, step: (run.to - run.from) / samples.length };
+        }),
+        stem: around(await ctx.stemSamples(index)),
+        beats,
+        drums: drums >= 0 && drums !== index ? around(await ctx.stemSamples(drums)) : null,
+      };
+      const result = await judgeAway(input);
+      const s = result.summary, round = (v) => (v === null ? null : Math.round(v * 1000) / 1000);
+      ctx.log("take_judged", { part, notes: result.notes.length, missed: result.missed.length, on_time: round(s.onTime), right_notes: round(s.rightNotes),
+        all_played: round(s.allPlayed), shift_ms: Math.round(s.shiftMs), spread_ms: Math.round(s.spreadMs), steady: s.steady, ms: Math.round(performance.now() - started) });
+      if (entry && ctx.files) {
+        entry.notes = entry.notes || entry.runs[0].file.replace(/\.wav$/, "-notes.json");
+        await ctx.files.save(entry.notes, new TextEncoder().encode(JSON.stringify({ notes: result.notes, missed: result.missed })));
+        entry.score = s;
+        await ctx.saveData(data);
+      }
+      if (ticket !== scoring || !ctx.current) return;
+      score = result;
+      showScore();
+    } catch (error) {
+      ctx.log("take_judge_failed", { message: String((error && error.message) || error) }, "error");
+      if (ticket === scoring && ctx.current) scoreLine.textContent = ctx.t("Your take could not be checked");
+    }
+  }
+
+  const workers = new Set();
+  function judgeAway(input) {
+    const here = (reason) => {
+      ctx.log("judge_worker_failed", { message: String((reason && reason.message) || reason) }, "warning");
+      return judgeTake(input);  // an old WebView without module workers: on the page, which stops meanwhile
+    };
+    return new Promise((resolve, reject) => {
+      let worker;
+      try {
+        worker = new Worker(new URL("./accuracy-worker.mjs", import.meta.url), { type: "module" });
+      } catch (error) {
+        resolve(here(error));
+        return;
+      }
+      workers.add(worker);
+      const done = () => { worker.terminate(); workers.delete(worker); };
+      worker.onmessage = ({ data: out }) => { done(); resolve(out); };
+      worker.onerror = (event) => {
+        done();
+        try { resolve(here(event.message || "worker error")); } catch (error) { reject(error); }
+      };
+      worker.postMessage(input);
+    });
+  }
+
+  const percent = (value) => (value === null || value === undefined ? "–" : `${Math.round(value * 100)}%`);
+  // The numbers of a judgement in a line; `numbers`: the summary.
+  const scoreText = (numbers) => [ctx.t("On time {percent}", { percent: percent(numbers.onTime) }),
+    ...(numbers.rightNotes === null ? [] : [ctx.t("Right notes {percent}", { percent: percent(numbers.rightNotes) })]),
+    ctx.t("All played {percent}", { percent: percent(numbers.allPlayed) })].join(" · ");
+  // A whole take early or late by much the same: the latency was likely measured with another setup.
+  function steadyHint(numbers) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "practice-steady";
+    const ms = Math.round(Math.abs(numbers.shiftMs));
+    button.textContent = numbers.shiftMs < 0
+      ? ctx.t("Everything is on average {ms} ms early. Measure the latency again", { ms })
+      : ctx.t("Everything is on average {ms} ms late. Measure the latency again", { ms });
+    button.addEventListener("click", () => measure.click());
+    return button;
+  }
+  function showScore() {
+    scoreLine.replaceChildren();
+    card.hidden = true;
+    if (!score) return;
+    scoreLine.append(Object.assign(document.createElement("span"), { textContent: scoreText(score.summary) }));
+    if (score.summary.steady) scoreLine.append(steadyHint(score.summary));
   }
 
   // The take's peaks, once the song's length is known (the stems' metadata).
@@ -496,6 +691,8 @@ export async function project(ctx) {
         return;
       }
       capture = opened;
+      scoreLine.hidden = true;  // the shown take's judgement waits under the new recording
+      card.hidden = true;
       recordedLatency = latency();
       if (take) take.fill(-1);  // a new take starts on an empty lane; the last one is silent and hidden meanwhile
       takeMax = 0.05;
@@ -516,6 +713,7 @@ export async function project(ctx) {
     silence.gain.value = 1;
     if (capture) capture.close();
     capture = null;
+    scoreLine.hidden = false;
     status.textContent = "";
     finishTake();
     if (take) take.fill(-1);  // the last take shows again (the next frame adds its peaks)
@@ -523,8 +721,7 @@ export async function project(ctx) {
     shownRuns = null;
   }
 
-  // A take ends when the song stops or recording is turned off: kept to hear again and saved. The score of a take
-  // (practice-score branch) is left out until its note detection is reliable.
+  // A take ends when the song stops or recording is turned off: kept to hear again, saved and judged.
   function finishTake() {
     const recorded = runs, chosen = stem;
     runs = [];
@@ -534,14 +731,20 @@ export async function project(ctx) {
     lastRuns = recorded.map((run) => ({ from: run.from, to: run.to, samples: samplesOf(run), rate: ctx.audioContext.sampleRate }));
     takeLatency = recordedLatency;
     shownRuns = lastRuns;
+    shown = null;
     haveTake(true);
-    saveTake(lastRuns, ctx.stems[chosen].name);
+    const judged = lastRuns;
+    saveTake(judged, ctx.stems[chosen].name).then((entry) => {
+      if (entry && lastRuns === judged) shown = entry;
+      if (lastRuns === judged && stem === chosen) judgeAndShow(entry, judged, chosen);
+    });
   }
   let wasPlaying = false;
 
-  // The take's runs as WAV files; older takes go when the plugin's space (100 MB a project) would overflow.
+  // The take's runs as WAV files; older takes go when the plugin's space (100 MB a project) would overflow, except
+  // those kept with ★. Resolves the take's entry, or null.
   async function saveTake(saved, stemName) {
-    if (!ctx.files) return;
+    if (!ctx.files) return null;
     const stamp = Date.now();
     const files = saved.map((run, k) => ({ name: `take-${stamp}-${k}.wav`, bytes: wavBytes(run.samples, Math.round(run.rate || ctx.audioContext.sampleRate)) }));
     const size = files.reduce((sum, file) => sum + file.bytes.byteLength, 0);
@@ -550,20 +753,29 @@ export async function project(ctx) {
       if (size > limit) throw new Error("too large");
       let used = stored.reduce((sum, file) => sum + file.bytes, 0);
       const sizes = Object.fromEntries(stored.map((file) => [file.name, file.bytes]));
-      while (takes.length && used + size > limit) {
-        for (const run of takes.shift().runs) {
-          used -= sizes[run.file] || 0;
-          await ctx.files.remove(run.file);
+      while (used + size > limit) {
+        const oldest = takes.findIndex((item) => !item.keep);
+        if (oldest < 0) throw new Error("the kept takes fill the space");
+        const [gone] = takes.splice(oldest, 1);
+        for (const name of [...gone.runs.map((run) => run.file), gone.notes].filter((name) => name && sizes[name] !== undefined)) {
+          used -= sizes[name];
+          await ctx.files.remove(name);
         }
       }
       for (const file of files) await ctx.files.save(file.name, file.bytes);
-      takes.push({ stem: stemName, at: new Date(stamp).toISOString(), latency: recordedLatency, runs: saved.map((run, k) => ({ file: files[k].name, from: run.from, to: run.to })) });
+      const longest = saved.reduce((a, b) => (b.to - b.from > a.to - a.from ? b : a));
+      const entry = { stem: stemName, at: new Date(stamp).toISOString(), latency: recordedLatency,
+        speed: (longest.to - longest.from) / (longest.samples.length / (longest.rate || ctx.audioContext.sampleRate)),
+        runs: saved.map((run, k) => ({ file: files[k].name, from: run.from, to: run.to })) };
+      takes.push(entry);
       data.takes = takes;
       await ctx.saveData(data);
       ctx.log("take_saved", { files: files.length, bytes: size, kept: takes.length });
+      return entry;
     } catch (error) {
       ctx.log("take_save_failed", { bytes: size, message: String((error && error.message) || error) }, "error");
       if (ctx.current) status.textContent = ctx.t("The take could not be saved");
+      return null;
     }
   }
 
@@ -658,11 +870,14 @@ export async function project(ctx) {
     lastRuns = lastRuns.map((run) => ({ ...run, from: run.from + delta, to: run.to + delta }));
     if (take) take.fill(-1);  // the next frame adds the moved runs' peaks
     hear();
-    const saved = takes.filter((item) => item.stem === ctx.stems[stem].name).at(-1);
-    if (!saved) return;
-    saved.runs.forEach((run) => { run.from += delta; run.to += delta; });
-    saved.latency = value;
-    ctx.saveData(data);
+    const saved = shown;
+    if (saved) {
+      saved.runs.forEach((run) => { run.from += delta; run.to += delta; });
+      saved.latency = value;
+      delete saved.score;  // judged again where it now is
+      ctx.saveData(data);
+    }
+    judgeAndShow(saved, lastRuns, stem);
   }
 
   function showStatus() {
@@ -734,6 +949,166 @@ export async function project(ctx) {
 
   ctx.on(record, "click", () => (record.getAttribute("aria-pressed") === "true" ? stopRecording() : startRecording()));
 
+  const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+  const loop = (start, end) => {
+    ctx.setRange({ start, end });
+    ctx.seek(start);
+  };
+  const lines = (parent, texts) => texts.forEach((text) => parent.append(Object.assign(document.createElement("span"), { textContent: text })));
+  // What a stretch says, a line each: on time, the mean offset, missed and wrong notes.
+  function spanLines(span) {
+    const out = [span.played ? ctx.t("On time: {count} of {total}", { count: Math.round(span.onTime * span.played), total: span.played }) : ctx.t("No notes played")];
+    const ms = Math.round(Math.abs(span.meanMs));
+    if (span.played && ms >= 5) out.push(span.meanMs < 0 ? ctx.t("On average {ms} ms early", { ms }) : ctx.t("On average {ms} ms late", { ms }));
+    if (span.missed) out.push(ctx.tn(span.missed, "{count} note missed", "{count} notes missed"));
+    for (const note of span.wrong.slice(0, 3)) {
+      out.push(ctx.t("Played {played}, expected {expected}", { played: noteName(note.pitch.played), expected: noteName(note.pitch.expected) }));
+    }
+    return out;
+  }
+
+  // A tap on the take (not a drag, not a hold): the bar under it, or four bars when a bar is too narrow to aim at.
+  let press = null;
+  ctx.on(ctx.timeline, "pointerdown", (event) => { press = { x: event.clientX, y: event.clientY, at: performance.now() }; });
+  ctx.on(ctx.timeline, "pointerup", (event) => {
+    const was = press;
+    press = null;
+    if (!was || !score || capture || bars.length < 2 || Math.hypot(event.clientX - was.x, event.clientY - was.y) > 6 || performance.now() - was.at > 400) return;
+    const box = lane.getBoundingClientRect(), view = ctx.view;
+    if (event.clientY < box.top || event.clientY > box.bottom || !(box.width > 0)) return;
+    const time = view.start + ((event.clientX - box.left) / box.width) * (view.end - view.start);
+    let first = bars.findIndex((at, k) => k + 1 < bars.length && time >= at && time < bars[k + 1]);
+    if (first < 0) return;
+    const narrow = ((bars[first + 1] - bars[first]) / (view.end - view.start)) * box.width < 24, count = narrow ? 4 : 1;
+    if (narrow) first -= first % 4;
+    showBar(first, Math.min(bars.length - 1, first + count), event.clientX, box);
+  });
+  ctx.on(window, "scroll", () => { card.hidden = true; }, { passive: true });  // fixed: it would leave its bar
+  function showBar(first, last, x, box) {
+    card.replaceChildren();
+    const head = card.appendChild(document.createElement("strong"));
+    head.textContent = last - first > 1 ? ctx.t("Bars {first}–{last}", { first: first + 1, last }) : ctx.t("Bar {number}", { number: first + 1 });
+    lines(card, spanLines(spanScore(score, bars[first], bars[last])));
+    const row = card.appendChild(document.createElement("div"));
+    const again = row.appendChild(Object.assign(document.createElement("button"), { type: "button", className: "practice-record", textContent: ctx.t("Loop") }));
+    again.title = ctx.t("Loop this and the next");
+    again.addEventListener("click", () => {
+      loop(bars[first], bars[Math.min(bars.length - 1, last + (last - first))]);
+      card.hidden = true;
+    });
+    const close = row.appendChild(Object.assign(document.createElement("button"), { type: "button", className: "practice-record", textContent: "✕" }));
+    close.setAttribute("aria-label", ctx.t("Close"));
+    close.addEventListener("click", () => { card.hidden = true; });
+    card.hidden = false;
+    const height = card.offsetHeight, below = box.bottom + 4 + height <= window.innerHeight;
+    card.style.left = `${Math.max(4, Math.min(window.innerWidth - card.offsetWidth - 4, x - card.offsetWidth / 2))}px`;
+    card.style.top = `${below ? box.bottom + 4 : Math.max(4, box.top - height - 4)}px`;
+  }
+
+  // The takes window: the shown take's numbers, the three stretches to work on, the sections, every take of this stem.
+  const partName = (label) => ({ intro: ctx.t("Intro"), chorus: ctx.t("Chorus"), bridge: ctx.t("Bridge"), inst: ctx.t("Instrumental"),
+    solo: ctx.t("Solo"), break: ctx.t("Break"), outro: ctx.t("Outro") })[label] || label;
+  async function openTakes() {
+    const dialog = ctx.add(document.body, document.createElement("dialog"));
+    dialog.className = "practice-dialog practice-takes";
+    const body = dialog.appendChild(document.createElement("div"));
+    body.className = "practice-card";
+    const sections = ctx.analysisState ? await ctx.analysisState("sections").catch(() => null) : null;
+    const found = sections && sections.status === "done" && sections.result ? sections.result.sections || [] : [];
+    const fill = () => {
+      body.replaceChildren();
+      const heading = body.appendChild(document.createElement("div"));
+      heading.className = "practice-heading";
+      heading.append(Object.assign(document.createElement("h2"), { textContent: ctx.t("Takes") }));
+      const close = heading.appendChild(Object.assign(document.createElement("button"), { type: "button", className: "icon-button", textContent: "✕" }));
+      close.setAttribute("aria-label", ctx.t("Close"));
+      close.title = ctx.t("Close");
+      close.addEventListener("click", () => dialog.close());
+      const section = (title) => {
+        body.append(Object.assign(document.createElement("h3"), { textContent: title }));
+        const box = body.appendChild(document.createElement("div"));
+        box.className = "practice-list";
+        return box;
+      };
+      const stretch = (box, start, end, label, numbers) => {
+        const row = box.appendChild(document.createElement("div"));
+        row.className = "practice-item";
+        row.append(Object.assign(document.createElement("span"), { textContent: label }));
+        lines(row, numbers);
+        const again = row.appendChild(Object.assign(document.createElement("button"), { type: "button", className: "practice-record", textContent: ctx.t("Loop") }));
+        again.addEventListener("click", () => { loop(start, end); dialog.close(); });
+      };
+      if (score) {
+        const box = section(ctx.t("This take"));
+        lines(box, [scoreText(score.summary)]);
+        if (score.summary.steady) box.append(steadyHint(score.summary));
+        const from = Math.min(...lastRuns.map((run) => run.from)), to = Math.max(...lastRuns.map((run) => run.to));
+        const worst = workOn(score, bars, from, to), work = section(ctx.t("Work on these"));
+        if (!worst.length) lines(work, [ctx.t("Nothing stands out")]);
+        for (const w of worst) stretch(work, w.start, w.end, `${clock(w.start)}–${clock(w.end)}`, spanLines(w));
+        const inTake = found.filter((part) => part.end > from && part.start < to);
+        if (inTake.length) {
+          const box2 = section(ctx.t("Sections"));
+          let verse = 0;
+          for (const part of found) {
+            if (part.label === "verse") verse++;
+            if (!inTake.includes(part)) continue;
+            const span = spanScore(score, part.start, part.end), name = part.label === "verse" ? ctx.t("Verse {n}", { n: verse }) : partName(part.label);
+            stretch(box2, part.start, part.end, `${name} · ${clock(part.start)}`, [span.played ? ctx.t("On time {percent}", { percent: percent(span.onTime) }) : ctx.t("No notes played")]);
+          }
+        }
+      } else if (lastRuns.length) {
+        lines(section(ctx.t("This take")), [scoreLine.textContent || ctx.t("Checking your take…")]);
+      }
+      const mine = stem >= 0 ? takes.filter((item) => item.stem === ctx.stems[stem].name) : [];
+      const box = section(ctx.t("Your takes"));
+      const judged = mine.filter((item) => item.score && item.score.onTime !== null);
+      if (judged.length > 1) box.append(sparkline(judged.map((item) => item.score.onTime)));
+      if (!mine.length) lines(box, [ctx.t("No takes yet")]);
+      for (const item of [...mine].reverse()) {
+        const row = box.appendChild(document.createElement("div"));
+        row.className = "practice-item";
+        if (item === shown) row.setAttribute("aria-current", "true");
+        const pick = row.appendChild(Object.assign(document.createElement("button"), { type: "button", className: "practice-take" }));
+        const when = new Date(item.at).toLocaleString(document.documentElement.lang || undefined, { dateStyle: "short", timeStyle: "short" });
+        const speed = item.speed && Math.abs(item.speed - 1) > 0.005 ? ` · ${ctx.t("Speed {percent}", { percent: percent(item.speed) })}` : "";
+        pick.textContent = `${when}${speed}`;
+        pick.title = ctx.t("Show this take");
+        pick.addEventListener("click", () => {
+          loadTake(item, stem, true);
+          dialog.close();
+        });
+        lines(row, [item.score ? `${scoreText(item.score)} · ${ctx.t("Shift {ms} ms", { ms: Math.round(item.score.shiftMs) })}` : ctx.t("Not checked yet")]);
+        const star = row.appendChild(Object.assign(document.createElement("button"), { type: "button", className: "practice-record practice-keep", textContent: "★" }));
+        star.setAttribute("aria-pressed", String(Boolean(item.keep)));
+        star.setAttribute("aria-label", ctx.t("Keep this take"));
+        star.title = ctx.t("Keep this take: older takes are deleted when the space is full, kept ones are not");
+        star.addEventListener("click", () => {
+          item.keep = !item.keep;
+          ctx.saveData(data);
+          fill();
+        });
+      }
+    };
+    fill();
+    ctx.on(dialog, "close", () => dialog.remove());
+    dialog.showModal();
+  }
+  // On time over the takes, oldest first: a line from 0 to 100 %.
+  function sparkline(values) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"), w = 160, h = 32;
+    svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    svg.setAttribute("class", "practice-spark");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", ctx.t("On time over your takes: {values}", { values: values.map(percent).join(", ") }));
+    const points = values.map((v, i) => `${((i / (values.length - 1)) * (w - 4) + 2).toFixed(1)},${(h - 2 - v * (h - 4)).toFixed(1)}`);
+    const line = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+    line.setAttribute("points", points.join(" "));
+    svg.append(line);
+    return svg;
+  }
+  ctx.on(list, "click", openTakes);
+
   // Drawing: one frame per screen refresh while the row shows, on the stems' time scale (zoom, range, playhead and
   // beat lines come from the host and the other plugins): an outline through the loudest millisecond under each COLUMN pixels.
   const context2d = canvas.getContext("2d");
@@ -758,9 +1133,33 @@ export async function project(ctx) {
     if (!width || !height || !(view.end > view.start)) return;
     if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
     context2d.clearRect(0, 0, width, height);
-    context2d.fillStyle = color("--warn");
+    const judged = score && !capture;
+    context2d.fillStyle = color(judged ? "--muted" : "--warn");
     const grid = columnGrid(view, width, COLUMN), mid = height / 2, room = mid * 0.9;
     outline(context2d, columnPeaks(peaks, PEAK, grid.view, grid.count), COLUMN, mid, (peak) => Math.max(0.5, Math.min(1, peak / takeMax) * room), grid.left);
+    if (judged) paintNotes(view, width, height, mid, dpr);
+  }
+  // Each note's stretch of the outline in its grade's colour (on time, a little off, off), up to the next note or for
+  // 0.4 s; a missed note: a hollow ring where it should be.
+  function paintNotes(view, width, height, mid, dpr) {
+    const span = view.end - view.start, x = (t) => ((t - view.start) / span) * width;
+    const colours = { good: color("--ok"), near: color("--warn"), off: color("--danger") }, notes = score.notes;
+    context2d.globalCompositeOperation = "source-atop";  // only over the outline just drawn
+    for (let k = 0; k < notes.length; k++) {
+      const note = notes[k], end = Math.min(k + 1 < notes.length ? notes[k + 1].at : Infinity, note.at + 0.4);
+      if (end < view.start || note.at > view.end) continue;
+      context2d.fillStyle = colours[note.grade];
+      context2d.fillRect(x(note.at), 0, Math.max(1, x(end) - x(note.at)), height);
+    }
+    context2d.globalCompositeOperation = "source-over";
+    context2d.strokeStyle = colours.off;
+    context2d.lineWidth = 1.5 * dpr;
+    for (const missed of score.missed) {
+      if (missed.at < view.start || missed.at > view.end) continue;
+      context2d.beginPath();
+      context2d.arc(x(missed.at), mid, 4 * dpr, 0, 2 * Math.PI);
+      context2d.stroke();
+    }
   }
   frame = requestAnimationFrame(draw);
 
@@ -769,6 +1168,7 @@ export async function project(ctx) {
     cancelAnimationFrame(frame);
     stopRecording();
     stopPlayer();
+    workers.forEach((worker) => worker.terminate());
   };
 }
 

@@ -499,11 +499,12 @@ def test_plugins_from_the_store_on_a_project(tmp_path):
 
 
 WARN = (227, 189, 87)  # the dark theme's --warn: the practice lane's "You" bars
+# the drawn pixels of the lane: a take in --warn, or (version 33) a judged one in its grades' colours
 YOU_BARS = """(() => { const c = document.querySelector('.practice-lane canvas'); const g = c.getContext('2d');
   if (!c.width) return 0;
   const d = g.getImageData(0, 0, c.width, c.height).data; let n = 0;
-  for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - %d) < 12 && Math.abs(d[i + 1] - %d) < 12 && Math.abs(d[i + 2] - %d) < 12) n++;
-  return n; })()""" % WARN
+  for (let i = 3; i < d.length; i += 4) if (d[i] > 128) n++;
+  return n; })()"""
 
 YOU_COLUMNS = """(() => { const c = document.querySelector('.practice-lane canvas'), g = c.getContext('2d');
   const d = g.getImageData(0, 0, c.width, c.height).data, top = {};
@@ -817,8 +818,8 @@ def _plucks_wav() -> bytes:
 @pytest.mark.browser
 def test_practice_keeps_a_take_and_plays_it_after_reload(tmp_path):
     """Version 24: the song itself comes back through the loop as the "playing"; after the tuner has measured the
-    loop, a recorded take is kept as WAV files, comes back with the project and plays along. No score panel: the
-    take's score is left out of this release (its note detection is not reliable yet)."""
+    loop, a recorded take is kept as WAV files, comes back with the project and plays along. Version 33: it is judged
+    against the stem when it ends."""
     sync_playwright = pytest.importorskip("playwright.sync_api").sync_playwright
     state = {"installed": {"practice": {"enabled": True}, "eq": {"enabled": True}}, "data": {"practice": {"stem": "bass"}}, "requests": [],
              "chords": {"status": "none", "progress": 0, "error": None, "result": None}}
@@ -848,15 +849,15 @@ def test_practice_keeps_a_take_and_plays_it_after_reload(tmp_path):
             page.keyboard.press("Space")
             page.wait_for_function("activeTransport.currentTime > 4.4", timeout=15000)
             page.keyboard.press("Space")
-            page.wait_for_timeout(1500)  # the score, when it was there, opened within a second of the stop
-            assert page.locator(".practice-score").count() == 0 and "scores" not in state["data"]["practice"]
+            page.wait_for_function("document.querySelector('.practice-score').textContent.includes('On time')", timeout=60000)
             # The take is kept as WAV files and comes back with the project: drawn again, and it can be played along.
             for _ in range(50):
                 if state["data"]["practice"].get("takes"):
                     break
                 page.wait_for_timeout(100)
             (take,) = state["data"]["practice"]["takes"]
-            assert take["stem"] == "bass" and [run["file"] for run in take["runs"]] == sorted(state["files"])
+            assert take["stem"] == "bass" and [run["file"] for run in take["runs"]] == sorted(name for name in state["files"] if name.endswith(".wav"))
+            assert take["notes"] in state["files"] and take["score"]["onTime"] is not None  # its judgement, kept with it
             assert all(state["files"][run["file"]][:4] == b"RIFF" for run in take["runs"])
             page.reload(wait_until="load")
             page.locator(".project-tab").first.click()
@@ -1067,6 +1068,69 @@ def test_practice_plays_the_last_take_in_time(start):
     assert abs(lag) < 1, lag  # milliseconds
     heard, _ = _song_grid(recording, 1.2, 1.9)
     assert len(recording["blocks"]) > 100 and np.dot(heard, heard) < 1e-3 * np.dot(b, b)  # silent while recording
+
+
+@pytest.mark.browser
+def test_practice_judges_a_take_a_bar_and_the_takes():
+    """Version 33: the last take's judgement kept with it shows at once, with the hint to measure the latency again
+    (all of it late); an older take chosen in the takes window is judged against the stem (itself: all on time) and
+    kept; a tap on the take tells its bar and loops it with the next; ★ keeps a take."""
+    sync_playwright = pytest.importorskip("playwright.sync_api").sync_playwright
+    stem = _plucks_wav()
+    take, length = _stem_as_take(stem, 0.0, 0.5, 4.5)
+    kept = {"onTime": 0.5, "rightNotes": None, "allPlayed": 1, "shiftMs": 40, "spreadMs": 3, "steady": True, "played": 8, "speed": 1}
+    notes = {"notes": [{"at": 0.75 + k * 0.5, "ms": 40, "grade": "near", "basis": "note", "beats": 0.08} for k in range(8)], "missed": []}
+    state = {"installed": {"practice": {"enabled": True}}, "requests": [],
+             "data": {"practice": {"stem": "bass", "takes": [
+                 {"stem": "bass", "at": "2026-12-30T10:00:00Z", "runs": [{"file": "take-1-0.wav", "from": 0.5, "to": 0.5 + length}]},
+                 {"stem": "bass", "at": "2026-12-31T10:00:00Z", "score": kept, "notes": "take-2-0-notes.json",
+                  "runs": [{"file": "take-2-0.wav", "from": 0.5, "to": 0.5 + length}]}]}},
+             "files": {"take-1-0.wav": take, "take-2-0.wav": take, "take-2-0-notes.json": json.dumps(notes).encode()},
+             "chords": {"status": "none", "progress": 0, "error": None, "result": None}}
+    server = _serve(ROOT / "web", state, stem)
+    try:
+        with sync_playwright() as playwright:
+            browser, launch_error = _launch_browser(playwright, ("--autoplay-policy=no-user-gesture-required",))
+            if browser is None:
+                pytest.skip(f"No browser: {launch_error}")
+            page = browser.new_page(viewport={"width": 1365, "height": 900})
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.goto(f"http://127.0.0.1:{server.server_port}", wait_until="load")
+            page.locator(".project-tab").first.click()
+            score = page.locator(".practice-score")
+            page.wait_for_function("document.querySelector('.practice-score').textContent.includes('On time 50%')")
+            hint = page.locator(".practice-steady")
+            assert hint.text_content() == "Everything is on average 40 ms late. Measure the latency again"
+            hint.click()
+            page.locator('.practice-dialog [data-action="close"]').click()
+            # The takes window: the older take chosen is judged against the stem, which it is
+            page.locator('[data-action="practice-takes"]').click()
+            dialog = page.locator(".practice-takes")
+            dialog.locator("h3").first.wait_for()
+            assert dialog.locator("h3").all_text_contents()[:2] == ["This take", "Work on these"]
+            assert dialog.locator(".practice-take").count() == 2
+            dialog.locator(".practice-keep").first.click()
+            assert state["data"]["practice"]["takes"][1]["keep"] is True  # the newest is listed first
+            dialog.locator(".practice-take").nth(1).click()
+            page.wait_for_function("document.querySelector('.practice-score').textContent.includes('On time 100%')", timeout=60000)
+            first = state["data"]["practice"]["takes"][0]
+            assert first["score"]["onTime"] == 1 and first["score"]["allPlayed"] == 1 and first["notes"] == "take-1-0-notes.json"
+            assert len(json.loads(state["files"]["take-1-0-notes.json"])["notes"]) == 8
+            assert page.locator(".practice-steady").count() == 0
+            # A tap on the take in bar 2 (2-4 s of the bars at 0, 2, 4)
+            lane = page.locator(".practice-lane").bounding_box()
+            page.mouse.click(lane["x"] + lane["width"] * 2.6 / 5, lane["y"] + lane["height"] / 2)
+            card = page.locator(".practice-bar-card")
+            card.wait_for()
+            assert card.locator("strong").text_content() == "Bar 2" and "On time: 4 of 4" in card.text_content()
+            card.get_by_role("button", name="Loop").click()
+            page.wait_for_function("Math.abs(activeTransport.currentTime - 2) < 0.05")
+            assert card.is_hidden()
+            assert errors == []
+            browser.close()
+    finally:
+        server.shutdown()
 
 
 @pytest.mark.browser

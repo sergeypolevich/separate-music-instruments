@@ -7,9 +7,9 @@ import { gridLines, GAP, BAR_GAP, look as gridLook } from "../web/plugins/beat-g
 import { trimmed } from "../web/plugins/trim/plugin.mjs";
 import { addPeaks, choice as practiceChoice, latencyKey, latencyOf } from "../web/plugins/practice/plugin.mjs";
 import { findClick, settle } from "../web/plugins/practice/tuner.mjs";
-import { drumBeats, judge, onsets } from "../web/plugins/practice/accuracy.mjs";
+import { drumBeats, judge, judgeTake, onsets } from "../web/plugins/practice/accuracy.mjs";
 import { readmeHtml } from "../web/readme.mjs";
-import { addToRuns, blockTimes, columnGrid, columnPeaks, limit, matchGain, processTake, samplesOf, wavBytes, wavSamples } from "../web/plugins/practice/plugin.mjs";
+import { addToRuns, blockTimes, columnGrid, columnPeaks, limit, matchGain, noteName, processTake, resampled, samplesOf, spanScore, wavBytes, wavSamples, workOn } from "../web/plugins/practice/plugin.mjs";
 import { readBands, defaultBands, flat, xOfFrequency, frequencyOfX, yOfGain, gainOfY } from "../web/plugins/eq/plugin.mjs";
 import { applyEdits, keyOf, visibleLabels, LABEL_SPACE } from "../web/plugins/chords/plugin.mjs";
 import { TUNINGS, frequency, choice } from "../web/plugins/tuner/plugin.mjs";
@@ -406,4 +406,48 @@ test("practice accuracy: beats move to the drums' nearest hit within 30 ms, no f
   assert.ok(Math.abs(pulled[0] - (1 + lag)) < 0.002 && Math.abs(pulled[1] - (1.5 + lag)) < 0.002, pulled);
   assert.equal(pulled[2], 2.05);  // 50 ms from the hit: the tracker's beat stays
   assert.ok(Math.abs(pulled[3] - (2.5 + lag)) < 0.002);
+});
+
+test("practice: a bar's numbers, note names, and the three worst stretches, none overlapping", () => {
+  assert.equal(noteName(40), "E2");
+  assert.equal(noteName(61), "C♯4");
+  const note = (at, grade, ms = 0, pitch = null) => ({ at, grade, ms, basis: "note", pitch });
+  // 1 s bars from 0 to 40: bars 10-15 rushed and off, 30-33 with missed notes, the rest on time
+  const notes = [], missed = [];
+  for (let t = 0; t < 40; t += 0.5) {
+    if (t >= 10 && t < 15) notes.push(note(t, "off", -80));
+    else if (t >= 30 && t < 33 && t % 1) missed.push({ at: t });
+    else notes.push(note(t, "good", 5));
+  }
+  notes.push(note(20.25, "good", 0, { verdict: "wrong", played: 41, expected: 40 }));
+  const score = { notes, missed }, bars = Array.from({ length: 41 }, (_, i) => i);
+  const bar = spanScore(score, 20, 21);
+  assert.deepEqual([bar.played, bar.onTime, bar.missed, bar.wrong.length], [3, 1, 0, 1]);
+  assert.equal(spanScore(score, 12, 13).meanMs, -80);
+  const worst = workOn(score, bars, 0, 40);
+  assert.ok(worst.length >= 2 && worst.length <= 3);
+  assert.ok(worst.some((w) => w.start <= 10 && w.end >= 14), JSON.stringify(worst.map((w) => [w.start, w.end])));
+  assert.ok(worst.some((w) => w.start <= 31 && w.end >= 32));
+  for (const [i, a] of worst.entries()) for (const b of worst.slice(i + 1)) assert.ok(a.end <= b.start || b.end <= a.start);
+  for (const w of worst) assert.ok(w.end - w.start >= 4 && w.end - w.start <= 8);
+  assert.deepEqual(workOn({ notes: notes.filter((n) => n.grade === "good" && !n.pitch), missed: [] }, bars, 0, 40), []);
+});
+
+test("practice accuracy: a take of two runs (a seek) is judged as one", () => {
+  const rate = 48000, beats = Array.from({ length: 24 }, (_, i) => 1 + i * 0.5);
+  const eighths = Array.from({ length: 36 }, (_, i) => ({ at: 1 + i * 0.25, hz: [55, 55, 73.4, 82.4][i % 4] }));
+  const all = bassLine(eighths, 12), stem = { samples: all, rate, start: 0 };
+  const run = (from, to) => ({ samples: all.slice(from * rate, to * rate), rate, from, step: 1 / rate });
+  const whole = judgeTake({ part: "bass", runs: [run(0, 5), run(6, 10), run(10, 11)], stem, beats });
+  assert.ok(whole.notes.length >= 30 && whole.notes.every((n, k) => !k || n.at >= whole.notes[k - 1].at));
+  assert.ok(!whole.notes.some((n) => n.at >= 10 && n.at < 11), "a run under 2 s is left out");
+  assert.equal(whole.summary.onTime, 1);
+});
+
+test("practice: a take kept at another rate is brought to the stem's, on the same seconds", () => {
+  const tone = Float32Array.from({ length: 16000 }, (_, i) => Math.sin((2 * Math.PI * 110 * i) / 16000));
+  const up = resampled(tone, 16000, 48000);
+  assert.equal(up.length, 48000);
+  for (const i of [0, 1234, 30000, 47000]) assert.ok(Math.abs(up[i] - Math.sin((2 * Math.PI * 110 * i) / 48000)) < 0.01, i);
+  assert.equal(resampled(tone, 16000, 16000), tone);
 });

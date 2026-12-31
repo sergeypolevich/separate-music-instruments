@@ -2195,308 +2195,549 @@
     {
      "id": "e5",
      "widget": "Text",
-     "text": "Save the song with your take, and your take alone as recorded, as FLAC files",
+     "text": "Your takes and what to work on",
      "index": 5
     },
     {
      "id": "e6",
      "widget": "Text",
-     "text": "Save as FLAC",
+     "text": "Takes",
      "index": 6
     },
     {
      "id": "e7",
      "widget": "Text",
-     "text": "Practice with {stem}",
+     "text": "Save the song with your take, and your take alone as recorded, as FLAC files",
      "index": 7
     },
     {
      "id": "e8",
      "widget": "Text",
-     "text": "Preparing…",
+     "text": "Save as FLAC",
      "index": 8
     },
     {
      "id": "e9",
      "widget": "Text",
-     "text": "The browser did not allow the audio input",
+     "text": "Practice with {stem}",
      "index": 9
     },
     {
      "id": "e10",
      "widget": "Text",
-     "text": "The audio input did not start: {error}",
+     "text": "Checking your take…",
      "index": 10
     },
     {
      "id": "e11",
      "widget": "Text",
-     "text": "The take could not be saved",
+     "text": "Your take could not be checked",
      "index": 11
     },
     {
      "id": "e12",
      "widget": "Text",
-     "text": "Compressor",
+     "text": "On time {percent}",
      "index": 12
     },
     {
      "id": "e13",
      "widget": "Text",
-     "text": "Compressor: {stem}",
+     "text": "Right notes {percent}",
      "index": 13
     },
     {
      "id": "e14",
      "widget": "Text",
-     "text": "Latency not measured",
+     "text": "All played {percent}",
      "index": 14
     },
     {
      "id": "e15",
      "widget": "Text",
-     "text": "Measure the delay of your input and output",
+     "text": "Everything is on average {ms} ms early. Measure the latency again",
      "index": 15
     },
     {
      "id": "e16",
      "widget": "Text",
-     "text": "Latency {latency}",
+     "text": "Everything is on average {ms} ms late. Measure the latency again",
      "index": 16
     },
     {
      "id": "e17",
      "widget": "Text",
-     "text": "Measure latency",
+     "text": "Preparing…",
      "index": 17
     },
     {
      "id": "e18",
      "widget": "Text",
-     "text": "Saving…",
+     "text": "The browser did not allow the audio input",
      "index": 18
     },
     {
      "id": "e19",
      "widget": "Text",
-     "text": "Saved in Music/Exports: {name}",
+     "text": "The audio input did not start: {error}",
      "index": 19
     },
     {
      "id": "e20",
      "widget": "Text",
-     "text": "Not saved: {error}",
+     "text": "The take could not be saved",
      "index": 20
     },
     {
      "id": "e21",
      "widget": "Text",
-     "text": "Audio input",
+     "text": "Compressor",
      "index": 21
     },
     {
      "id": "e22",
      "widget": "Text",
-     "text": "Default input",
+     "text": "Compressor: {stem}",
      "index": 22
     },
     {
      "id": "e23",
      "widget": "Text",
-     "text": "Input {number}",
+     "text": "Latency not measured",
      "index": 23
     },
     {
      "id": "e24",
      "widget": "Text",
-     "text": "Latency",
+     "text": "Measure the delay of your input and output",
      "index": 24
     },
     {
      "id": "e25",
      "widget": "Text",
-     "text": "Last click, close up",
+     "text": "Latency {latency}",
      "index": 25
     },
     {
      "id": "e26",
      "widget": "Text",
-     "text": "The time from a sound in the headphones to its coming back through your input. Measured once, it puts what you play where you played it.",
+     "text": "Measure latency",
      "index": 26
     },
     {
      "id": "e27",
      "widget": "Text",
-     "text": "One earcup held on the guitar's pickup; the guitar and the headphones plugged into the sound card; then Start",
+     "text": "Saving…",
      "index": 27
     },
     {
      "id": "e28",
      "widget": "Text",
-     "text": "Sound card",
+     "text": "Saved in Music/Exports: {name}",
      "index": 28
     },
     {
      "id": "e29",
      "widget": "Text",
-     "text": "Start",
+     "text": "Not saved: {error}",
      "index": 29
     },
     {
      "id": "e30",
      "widget": "Text",
-     "text": "Plug in as you play: the instrument (or microphone) into the input chosen in Settings → Plugins → Practice, wired headphones into the output. Wireless headphones cannot be measured.",
+     "text": "On time: {count} of {total}",
      "index": 30
     },
     {
      "id": "e31",
      "widget": "Text",
-     "text": "Hold one earcup against the pickup (for an acoustic instrument or a voice, against the microphone), the song's volume as you play.",
+     "text": "No notes played",
      "index": 31
     },
     {
      "id": "e32",
      "widget": "Text",
-     "text": "Press Start and keep still: clicks play one at a time and the recorded ones move into line with the played ones. «Stable» keeps the result for this input and output; measure again after changing either.",
+     "text": "On average {ms} ms early",
      "index": 32
     },
     {
      "id": "e33",
      "widget": "Text",
-     "text": "Close",
+     "text": "On average {ms} ms late",
      "index": 33
     },
     {
      "id": "e34",
      "widget": "Text",
-     "text": "Measured before for this input and output",
-     "index": 34
+     "text": "{count} notes missed",
+     "index": 34,
+     "one": "{count} note missed"
     },
     {
      "id": "e35",
      "widget": "Text",
-     "text": "Not measured yet",
+     "text": "Played {played}, expected {expected}",
      "index": 35
     },
     {
      "id": "e36",
      "widget": "Text",
-     "text": "Adjust by hand",
+     "text": "Bars {first}–{last}",
      "index": 36
     },
     {
      "id": "e37",
      "widget": "Text",
-     "text": "Latency in ms",
+     "text": "Bar {number}",
      "index": 37
     },
     {
      "id": "e38",
      "widget": "Text",
-     "text": "Start again",
+     "text": "Loop",
      "index": 38
     },
     {
      "id": "e39",
      "widget": "Text",
-     "text": "Stable",
+     "text": "Loop this and the next",
      "index": 39
     },
     {
      "id": "e40",
      "widget": "Text",
-     "text": "{count} clicks · spread {spread} · saved for this input and output",
+     "text": "Close",
      "index": 40
     },
     {
      "id": "e41",
      "widget": "Text",
-     "text": "No click heard",
+     "text": "Intro",
      "index": 41
     },
     {
      "id": "e42",
      "widget": "Text",
-     "text": "Not stable",
+     "text": "Chorus",
      "index": 42
     },
     {
      "id": "e43",
      "widget": "Text",
-     "text": "Hold the earcup closer to the pickup or turn the volume up.",
+     "text": "Bridge",
      "index": 43
     },
     {
      "id": "e44",
      "widget": "Text",
-     "text": "The clicks came back at different times; wireless headphones cannot be measured. Not saved.",
+     "text": "Instrumental",
      "index": 44
     },
     {
      "id": "e45",
      "widget": "Text",
-     "text": "Click 1",
+     "text": "Solo",
      "index": 45
     },
     {
      "id": "e46",
      "widget": "Text",
-     "text": "Click {count} · spread {spread}",
+     "text": "Break",
      "index": 46
     },
     {
      "id": "e47",
      "widget": "Text",
-     "text": "Stopped",
+     "text": "Outro",
      "index": 47
     },
     {
      "id": "e48",
      "widget": "Text",
-     "text": "Not saved",
+     "text": "This take",
      "index": 48
     },
     {
      "id": "e49",
      "widget": "Text",
-     "text": "Waiting for the first click",
+     "text": "Work on these",
      "index": 49
     },
     {
      "id": "e50",
      "widget": "Text",
-     "text": "Stop",
+     "text": "Nothing stands out",
      "index": 50
     },
     {
      "id": "e51",
      "widget": "Text",
-     "text": "Played",
+     "text": "Sections",
      "index": 51
     },
     {
      "id": "e52",
      "widget": "Text",
-     "text": "Recorded, moved back {latency}",
+     "text": "Verse {n}",
      "index": 52
     },
     {
      "id": "e53",
      "widget": "Text",
-     "text": "Recorded · off by {latency}",
+     "text": "Your takes",
      "index": 53
     },
     {
      "id": "e54",
      "widget": "Text",
-     "text": "Recorded",
+     "text": "No takes yet",
      "index": 54
     },
     {
      "id": "e55",
      "widget": "Text",
-     "text": "Set by hand · saved for this input and output",
+     "text": "Speed {percent}",
      "index": 55
+    },
+    {
+     "id": "e56",
+     "widget": "Text",
+     "text": "Show this take",
+     "index": 56
+    },
+    {
+     "id": "e57",
+     "widget": "Text",
+     "text": "Shift {ms} ms",
+     "index": 57
+    },
+    {
+     "id": "e58",
+     "widget": "Text",
+     "text": "Not checked yet",
+     "index": 58
+    },
+    {
+     "id": "e59",
+     "widget": "Text",
+     "text": "Keep this take",
+     "index": 59
+    },
+    {
+     "id": "e60",
+     "widget": "Text",
+     "text": "Keep this take: older takes are deleted when the space is full, kept ones are not",
+     "index": 60
+    },
+    {
+     "id": "e61",
+     "widget": "Text",
+     "text": "On time over your takes: {values}",
+     "index": 61
+    },
+    {
+     "id": "e62",
+     "widget": "Text",
+     "text": "Audio input",
+     "index": 62
+    },
+    {
+     "id": "e63",
+     "widget": "Text",
+     "text": "Default input",
+     "index": 63
+    },
+    {
+     "id": "e64",
+     "widget": "Text",
+     "text": "Input {number}",
+     "index": 64
+    },
+    {
+     "id": "e65",
+     "widget": "Text",
+     "text": "Latency",
+     "index": 65
+    },
+    {
+     "id": "e66",
+     "widget": "Text",
+     "text": "Last click, close up",
+     "index": 66
+    },
+    {
+     "id": "e67",
+     "widget": "Text",
+     "text": "The time from a sound in the headphones to its coming back through your input. Measured once, it puts what you play where you played it.",
+     "index": 67
+    },
+    {
+     "id": "e68",
+     "widget": "Text",
+     "text": "One earcup held on the guitar's pickup; the guitar and the headphones plugged into the sound card; then Start",
+     "index": 68
+    },
+    {
+     "id": "e69",
+     "widget": "Text",
+     "text": "Sound card",
+     "index": 69
+    },
+    {
+     "id": "e70",
+     "widget": "Text",
+     "text": "Start",
+     "index": 70
+    },
+    {
+     "id": "e71",
+     "widget": "Text",
+     "text": "Plug in as you play: the instrument (or microphone) into the input chosen in Settings → Plugins → Practice, wired headphones into the output. Wireless headphones cannot be measured.",
+     "index": 71
+    },
+    {
+     "id": "e72",
+     "widget": "Text",
+     "text": "Hold one earcup against the pickup (for an acoustic instrument or a voice, against the microphone), the song's volume as you play.",
+     "index": 72
+    },
+    {
+     "id": "e73",
+     "widget": "Text",
+     "text": "Press Start and keep still: clicks play one at a time and the recorded ones move into line with the played ones. «Stable» keeps the result for this input and output; measure again after changing either.",
+     "index": 73
+    },
+    {
+     "id": "e74",
+     "widget": "Text",
+     "text": "Measured before for this input and output",
+     "index": 74
+    },
+    {
+     "id": "e75",
+     "widget": "Text",
+     "text": "Not measured yet",
+     "index": 75
+    },
+    {
+     "id": "e76",
+     "widget": "Text",
+     "text": "Adjust by hand",
+     "index": 76
+    },
+    {
+     "id": "e77",
+     "widget": "Text",
+     "text": "Latency in ms",
+     "index": 77
+    },
+    {
+     "id": "e78",
+     "widget": "Text",
+     "text": "Start again",
+     "index": 78
+    },
+    {
+     "id": "e79",
+     "widget": "Text",
+     "text": "Stable",
+     "index": 79
+    },
+    {
+     "id": "e80",
+     "widget": "Text",
+     "text": "{count} clicks · spread {spread} · saved for this input and output",
+     "index": 80
+    },
+    {
+     "id": "e81",
+     "widget": "Text",
+     "text": "No click heard",
+     "index": 81
+    },
+    {
+     "id": "e82",
+     "widget": "Text",
+     "text": "Not stable",
+     "index": 82
+    },
+    {
+     "id": "e83",
+     "widget": "Text",
+     "text": "Hold the earcup closer to the pickup or turn the volume up.",
+     "index": 83
+    },
+    {
+     "id": "e84",
+     "widget": "Text",
+     "text": "The clicks came back at different times; wireless headphones cannot be measured. Not saved.",
+     "index": 84
+    },
+    {
+     "id": "e85",
+     "widget": "Text",
+     "text": "Click 1",
+     "index": 85
+    },
+    {
+     "id": "e86",
+     "widget": "Text",
+     "text": "Click {count} · spread {spread}",
+     "index": 86
+    },
+    {
+     "id": "e87",
+     "widget": "Text",
+     "text": "Stopped",
+     "index": 87
+    },
+    {
+     "id": "e88",
+     "widget": "Text",
+     "text": "Not saved",
+     "index": 88
+    },
+    {
+     "id": "e89",
+     "widget": "Text",
+     "text": "Waiting for the first click",
+     "index": 89
+    },
+    {
+     "id": "e90",
+     "widget": "Text",
+     "text": "Stop",
+     "index": 90
+    },
+    {
+     "id": "e91",
+     "widget": "Text",
+     "text": "Played",
+     "index": 91
+    },
+    {
+     "id": "e92",
+     "widget": "Text",
+     "text": "Recorded, moved back {latency}",
+     "index": 92
+    },
+    {
+     "id": "e93",
+     "widget": "Text",
+     "text": "Recorded · off by {latency}",
+     "index": 93
+    },
+    {
+     "id": "e94",
+     "widget": "Text",
+     "text": "Recorded",
+     "index": 94
+    },
+    {
+     "id": "e95",
+     "widget": "Text",
+     "text": "Set by hand · saved for this input and output",
+     "index": 95
     }
    ]
   },

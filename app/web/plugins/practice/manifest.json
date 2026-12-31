@@ -6,7 +6,9 @@
   "author": "Einspila",
   "version": "1.0",
   "permissions": [
-    "input"
+    "input",
+    "analysis",
+    "playback"
   ],
   "storage_mb": 100
 }

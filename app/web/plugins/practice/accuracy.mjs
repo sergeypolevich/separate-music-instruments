@@ -595,3 +595,21 @@ export function summarize(notes, missed, speed) {
     speed,
   };
 }
+
+// A whole take: each of its runs (a run: { samples, rate, from, step }, one per seek) judged against the stem, the
+// notes and the missed ones of all, and one summary. Runs under 2 s are left out (too short to know a tempo by).
+export function judgeTake({ part, runs, stem, beats = [], drums = null }) {
+  const notes = [], missed = [];
+  let speed = 1, longest = 0;
+  for (const take of runs) {
+    const seconds = take.samples.length * take.step;
+    if (seconds < 2) continue;
+    const result = judge({ part, take, stem, beats, drums });
+    notes.push(...result.notes);
+    missed.push(...result.missed);
+    if (seconds > longest) { longest = seconds; speed = take.step * take.rate; }
+  }
+  notes.sort((a, b) => a.at - b.at);
+  missed.sort((a, b) => a.at - b.at);
+  return { notes, missed, summary: summarize(notes, missed, speed) };
+}
