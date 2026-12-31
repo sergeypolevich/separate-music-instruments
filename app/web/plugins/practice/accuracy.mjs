@@ -480,11 +480,27 @@ const median = (values) => (values.length ? quantile(values, 0.5) : 0);
 const PITCH_DELAY = 0.03;  // a plucked string is sharp in its first tens of milliseconds
 const CONFIDENT = 3;  // a played onset this clear is judged on the grid when the stem shows none
 
+// Each beat moved to the drums' nearest onset within 30 ms: the beat tracker's grid can sit a little off the drummer.
+// drums: { samples, rate, start } like the stem, only `from`-`to` song seconds are looked at.
+// shortcut: any drum onset, not only the kick and the snare (a hi-hat on the beat lands with them); split by band if
+// a hi-hat between beats ever pulls one.
+export function drumBeats(beats, drums, from, to) {
+  const first = Math.max(0, Math.floor((from - 1 - drums.start) * drums.rate)), last = Math.ceil((to + 1 - drums.start) * drums.rate);
+  const hits = onsets(drums.samples.subarray(first, Math.max(first, last)), drums.rate).map((o) => drums.start + first / drums.rate + o.time);
+  return beats.map((b) => {
+    let best = b, d = 0.03;
+    for (const h of hits) if (Math.abs(h - b) <= d) { d = Math.abs(h - b); best = h; }
+    return best;
+  });
+}
+
 // The take against the stem. take: { samples, rate, from, step } (a run: song second of its first sample, song seconds
-// per sample); stem: { samples, rate, start } (mono, song second of its first sample); beats: song seconds.
+// per sample); stem: { samples, rate, start } (mono, song second of its first sample); beats: song seconds; drums:
+// the drum stem (optional), which the beats are pulled to.
 // Notes in song time: { at, offset (song s), ms (real ms at the played speed), beats (beat fractions), grade
 // ("good" | "near" | "off"), basis ("note" | "grid"), pitch }. missed: { at }. summary: the take's numbers.
-export function judge({ part, take, stem, beats = [] }) {
+export function judge({ part, take, stem, beats = [], drums = null }) {
+  if (drums && beats.length) beats = drumBeats(beats, drums, take.from, take.from + take.samples.length * take.step);
   const speed = take.step * take.rate, [good, near] = GRADES[part] || GRADES.other;
   const voice = part === "vocals", steps = beats.slice(1).map((b, i) => b - beats[i]);
   const gap = steps.length ? (0.8 * median(steps)) / 4 : 0;  // 0.8 of a sixteenth: faster notes are rare, a second bump is not
@@ -555,8 +571,10 @@ export function judge({ part, take, stem, beats = [] }) {
 }
 
 // The take's numbers: on time (share of played notes), right notes (share of those with a clear pitch), all played
-// (share of the original notes played), the median shift (ahead < 0 < behind) and its spread in real ms. A steady
-// shift is the player's, not the latency's: the latency is measured (the latency tuner), never guessed from a take.
+// (share of the original notes played), the median shift (ahead < 0 < behind) and its spread in real ms. steady: the
+// whole take ahead or behind by much the same (at least STEADY ms and half the spread, over 20 notes or more): the
+// page then asks to measure the latency again; it never changes the latency itself.
+export const STEADY = 20;
 export function summarize(notes, missed, speed) {
   const timed = notes.length, onTime = notes.filter((n) => n.grade === "good").length;
   // the right note in another octave counts as right: a bass's octave is not certain through a microphone
@@ -573,6 +591,7 @@ export function summarize(notes, missed, speed) {
     allPlayed: followed + missed.length ? followed / (followed + missed.length) : null,
     shiftMs: shift,
     spreadMs: spread,
+    steady: ms.length >= 20 && Math.abs(shift) >= STEADY && Math.abs(shift) >= 0.5 * spread,
     speed,
   };
 }

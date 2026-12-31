@@ -7,7 +7,7 @@ import { gridLines, GAP, BAR_GAP, look as gridLook } from "../web/plugins/beat-g
 import { trimmed } from "../web/plugins/trim/plugin.mjs";
 import { addPeaks, choice as practiceChoice, latencyKey, latencyOf } from "../web/plugins/practice/plugin.mjs";
 import { findClick, settle } from "../web/plugins/practice/tuner.mjs";
-import { judge, onsets } from "../web/plugins/practice/accuracy.mjs";
+import { drumBeats, judge, onsets } from "../web/plugins/practice/accuracy.mjs";
 import { readmeHtml } from "../web/readme.mjs";
 import { addToRuns, blockTimes, columnGrid, columnPeaks, limit, matchGain, processTake, samplesOf, wavBytes, wavSamples } from "../web/plugins/practice/plugin.mjs";
 import { readBands, defaultBands, flat, xOfFrequency, frequencyOfX, yOfGain, gainOfY } from "../web/plugins/eq/plugin.mjs";
@@ -379,6 +379,8 @@ test("practice accuracy: timing, missed notes and pitch of a take against the st
   assert.ok(Math.abs(late.summary.shiftMs - 45) <= 2, late.summary.shiftMs);
   assert.ok(late.notes.every((n) => n.grade === "near"));
   assert.ok(Math.abs(late.notes[0].beats - 0.09) < 0.01);  // 45 ms of a 500 ms beat
+  assert.equal(late.summary.steady, true);  // all 45 ms behind: the page asks to measure the latency again
+  assert.equal(same.steady, false);
 
   const half = of(eighths.filter((_, i) => i % 2 === 0), 0.1);  // every other note left out, the string muted
   assert.equal(half.notes.length, 18);
@@ -390,4 +392,18 @@ test("practice accuracy: timing, missed notes and pitch of a take against the st
   const octave = of(eighths.map((n) => ({ ...n, hz: n.hz * 2 })));  // the same notes an octave up count as right
   assert.ok(octave.notes.some((n) => n.pitch?.verdict === "octave"));
   assert.equal(octave.summary.rightNotes, 1);
+});
+
+test("practice accuracy: beats move to the drums' nearest hit within 30 ms, no further", () => {
+  const rate = 48000, hits = [1, 1.5, 2, 2.5, 3, 3.5], samples = new Float32Array(5 * rate);
+  let seed = 7;
+  for (const at of hits) for (let i = 0; i < 0.08 * rate; i++) {  // a drum hit: a noise burst fading in 20 ms
+    seed = (seed * 16807) % 2147483647;
+    samples[Math.round(at * rate) + i] += 0.5 * Math.exp(-i / (0.02 * rate)) * (seed / 1073741823 - 1);
+  }
+  const found = onsets(samples, rate).map((o) => o.time), lag = found[0] - 1;  // where the engine puts a hit's start
+  const pulled = drumBeats([1.02, 1.48, 2.05, 2.5 + lag], { samples, rate, start: 0 }, 0.5, 4);
+  assert.ok(Math.abs(pulled[0] - (1 + lag)) < 0.002 && Math.abs(pulled[1] - (1.5 + lag)) < 0.002, pulled);
+  assert.equal(pulled[2], 2.05);  // 50 ms from the hit: the tracker's beat stays
+  assert.ok(Math.abs(pulled[3] - (2.5 + lag)) < 0.002);
 });
