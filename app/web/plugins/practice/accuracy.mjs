@@ -11,7 +11,7 @@
 // back, an even fade breaks off); the spectral peak stays for notes with neither (legato). Starts closer than a gap
 // (judge: 0.8 of a sixteenth at the song's tempo) are one note, the strongest: a string's second bump after its pluck.
 // Chosen on Mr Brightside's unbroken bass eighths 14-31 s (stem and two takes, 252 notes): 35 missed or extra before,
-// 8 after.
+// 8 after. The bass goes further (bassOnsets): SuperFlux finds the notes, these starts time them; none missed or extra.
 
 export const FRAME = 1024;  // samples at 44.1 or 48 kHz: 21-23 ms
 export const HOP = 0.005;  // seconds between frames
@@ -27,24 +27,28 @@ export const GRADES = {
 };
 const PITCHED = { bass: "pitch", vocals: "pitch", guitar: "chroma", piano: "chroma" };  // drums, other: timing only
 
-// In-place radix-2 FFT of re/im (length a power of two).
+// In-place radix-2 FFT of re/im (length a power of two); the bit reversal and the twiddles are made once per size.
+const TABLES = new Map();
+function tables(n) {
+  let t = TABLES.get(n);
+  if (t) return t;
+  const rev = new Uint32Array(n);
+  for (let i = 1, j = 0; i < n; i++) { let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; rev[i] = j; }
+  const cos = new Float64Array(n / 2), sin = new Float64Array(n / 2);
+  for (let k = 0; k < n / 2; k++) { cos[k] = Math.cos((-2 * Math.PI * k) / n); sin[k] = Math.sin((-2 * Math.PI * k) / n); }
+  TABLES.set(n, (t = { rev, cos, sin }));
+  return t;
+}
 function fft(re, im) {
-  const n = re.length;
-  for (let i = 1, j = 0; i < n; i++) {
-    let bit = n >> 1;
-    for (; j & bit; bit >>= 1) j ^= bit;
-    j ^= bit;
-    if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; }
-  }
+  const n = re.length, { rev, cos, sin } = tables(n);
+  for (let i = 1; i < n; i++) { const j = rev[i]; if (i < j) { let x = re[i]; re[i] = re[j]; re[j] = x; x = im[i]; im[i] = im[j]; im[j] = x; } }
   for (let size = 2; size <= n; size <<= 1) {
-    const angle = (-2 * Math.PI) / size, wr = Math.cos(angle), wi = Math.sin(angle), half = size >> 1;
+    const half = size >> 1, step = n / size;
     for (let start = 0; start < n; start += size) {
-      let cr = 1, ci = 0;
       for (let k = 0; k < half; k++) {
-        const a = start + k, b = a + half;
-        const tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr;
+        const a = start + k, b = a + half, wr = cos[k * step], wi = sin[k * step];
+        const tr = re[b] * wr - im[b] * wi, ti = re[b] * wi + im[b] * wr;
         re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
-        [cr, ci] = [cr * wr - ci * wi, cr * wi + ci * wr];
       }
     }
   }
@@ -271,6 +275,81 @@ export function onsets(samples, rate, apart = 0) {
   return out;
 }
 
+// SuperFlux (Böck and Widmer 2013) over a log filterbank of 12 bands an octave, 30 Hz-16 kHz: the rise of each band
+// against the 3-band maximum 20 ms before; frame 2048, hop 2.5 ms. A peak is the highest within -10..+50 ms and over
+// the mean of the 150 ms before plus 2.5 times the median; its time is the frame's centre. Of starts closer than
+// `apart` (at least 30 ms) the strongest stays.
+function superFlux(samples, rate, apart) {
+  const N = 2048, h = N / 2, hop = Math.round(0.0025 * rate), frames = Math.max(0, Math.floor((samples.length - N) / hop));
+  const win = Float64Array.from({ length: N }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / N));
+  const centres = [];
+  for (let f = 30; f <= 16000; f *= 2 ** (1 / 12)) { const k = Math.round((f * N) / rate); if (!centres.length || k > centres[centres.length - 1]) centres.push(k); }
+  const bands = centres.slice(1, -1).map((c, i) => [centres[i], c, centres[i + 2]]), B = bands.length, lastBin = B ? bands[B - 1][2] : 0;
+  const re = new Float64Array(h), im = new Float64Array(h), mag = new Float64Array(lastBin + 1), { cos, sin } = tables(N), rows = [];
+  for (let n = 0; n < frames; n++) {
+    // the spectrum of N real samples from one complex FFT of N/2: even samples as real, odd as imaginary, then split
+    for (let i = 0; i < h; i++) { re[i] = samples[n * hop + 2 * i] * win[2 * i]; im[i] = samples[n * hop + 2 * i + 1] * win[2 * i + 1]; }
+    fft(re, im);
+    for (let k = 0; k <= lastBin; k++) {
+      const a = k % h, b = (h - k) % h, er = 0.5 * (re[a] + re[b]), ei = 0.5 * (im[a] - im[b]), or = 0.5 * (im[a] + im[b]), oi = -0.5 * (re[a] - re[b]);
+      const xr = er + or * cos[k] - oi * sin[k], xi = ei + or * sin[k] + oi * cos[k];
+      mag[k] = Math.sqrt(xr * xr + xi * xi);
+    }
+    const row = new Float64Array(B);
+    for (let b = 0; b < B; b++) {
+      const [a, c, z] = bands[b];
+      let v = 0;
+      for (let k = a; k <= z; k++) v += mag[k] * (k <= c ? (k - a + 1) / (c - a + 1) : (z - k + 1) / (z - c + 1));
+      row[b] = Math.log10(1 + v);
+    }
+    rows.push(row);
+  }
+  const L = Math.max(1, Math.round((0.02 * rate) / hop)), x = new Float64Array(frames);
+  for (let n = L; n < frames; n++) {
+    let v = 0;
+    for (let b = 0; b < B; b++) { const d = rows[n][b] - Math.max(rows[n - L][Math.max(0, b - 1)], rows[n - L][b], rows[n - L][Math.min(B - 1, b + 1)]); if (d > 0) v += d; }
+    x[n] = v;
+  }
+  const mean = x.reduce((s, v) => s + v, 0) / (frames || 1), scale = Math.max(quantile(x, 0.5), 0.1 * mean) || 1e-9;
+  const pre = Math.round((0.01 * rate) / hop), post = Math.round((0.05 * rate) / hop), pa = Math.round((0.15 * rate) / hop), pb = Math.round((0.02 * rate) / hop);
+  const sum = new Float64Array(frames + 1);
+  for (let i = 0; i < frames; i++) sum[i + 1] = sum[i] + x[i];
+  const found = [];
+  for (let i = 0; i < frames; i++) {
+    if (!(x[i] > 0)) continue;
+    let top = true;
+    for (let j = Math.max(0, i - pre); j <= Math.min(frames - 1, i + post) && top; j++) if (x[j] > x[i]) top = false;
+    const a = Math.max(0, i - pa), b = Math.min(frames, i + pb + 1);
+    if (!top || x[i] < (sum[b] - sum[a]) / (b - a) + 2.5 * scale) continue;
+    const o = { time: (i * hop + N / 2) / rate, strength: x[i] / scale }, last = found[found.length - 1];
+    if (last && o.time - last.time < Math.max(0.03, apart)) { if (o.strength > last.strength) found[found.length - 1] = o; } else found.push(o);
+  }
+  return found;
+}
+
+export const SNAP = 0.02;  // seconds: a SuperFlux start takes the time of the engine's start this close (wider merges notes)
+export const MUTE = 10;  // dB: a start whose level dips this far 30-110 ms later is a string mute, not a note
+
+// The bass's onsets: SuperFlux decides which notes there are (on unbroken bass eighths it misses and adds none), each
+// timed by the nearest start of `onsets` within SNAP (SuperFlux alone is 11-14 ms late against starts marked by hand);
+// then a start whose level dips by MUTE soon after is dropped: a hand muting the string, or a release. Chosen on 27
+// bass takes of six songs (take 7 of Mr Brightside checked by eye). Shortcut: a note shorter than about 80 ms is
+// taken for a mute; when staccato bass parts come up, tell them apart by pitch.
+export function bassOnsets(samples, rate, apart = 0) {
+  const fine = onsets(samples, rate), ms = msPeaks(samples, rate);
+  const peak = (from, to) => { let top = 1e-9; for (let k = Math.max(0, Math.round(from * 1000)); k < Math.min(ms.length, Math.round(to * 1000)); k++) top = Math.max(top, ms[k]); return 20 * Math.log10(top); };
+  return superFlux(samples, rate, apart).map((o) => {
+    let best = null;
+    for (const f of fine) if (Math.abs(f.time - o.time) < SNAP && (!best || Math.abs(f.time - o.time) < Math.abs(best.time - o.time))) best = f;
+    return best ? { time: best.time, strength: o.strength } : o;
+  }).filter((o) => {
+    if (o.time < 0.15 || (o.time + 0.14) * 1000 > ms.length) return true;
+    const at = peak(o.time, o.time + 0.03);
+    for (let d = 0.03; d <= 0.0801; d += 0.01) if (peak(o.time + d, o.time + d + 0.03) - at < -MUTE) return false;
+    return true;
+  });
+}
+
 // Where the level first reaches half way from the quietest point in the 40 ms before `centre` to the loudest in the
 // 30 ms after it (milliseconds of the envelope).
 function halfRise(env, centre) {
@@ -409,7 +488,8 @@ export function judge({ part, take, stem, beats = [] }) {
   const speed = take.step * take.rate, [good, near] = GRADES[part] || GRADES.other;
   const voice = part === "vocals", steps = beats.slice(1).map((b, i) => b - beats[i]);
   const gap = steps.length ? (0.8 * median(steps)) / 4 : 0;  // 0.8 of a sixteenth: faster notes are rare, a second bump is not
-  const detect = voice ? voicedOnsets : (signal, rate, perSecond = 1) => onsets(signal, rate, gap / perSecond);
+  const find = part === "bass" ? bassOnsets : onsets;
+  const detect = voice ? voicedOnsets : (signal, rate, perSecond = 1) => find(signal, rate, gap / perSecond);
   const played = detect(take.samples, take.rate, speed).map((o) => ({ ...o, at: take.from + o.time * speed }));
   // the stem only where the take is: its thresholds then come from the same music as the take's
   const end = take.from + take.samples.length * take.step, first = Math.max(0, Math.floor((take.from - 1 - stem.start) * stem.rate));
