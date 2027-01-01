@@ -91,6 +91,7 @@ class LocalApi(
                 empty()
             }
             parts[0] == "sets" && parts.size <= 3 -> sets(method, parts, body)
+            path == "/api/v1/practice" -> practice(method, body)
             method == "GET" && parts.size == 2 && parts[0] == "batches" -> batch(parts[1])
             method == "POST" && path == "/api/v1/batches" && sources != null -> createBatch(body(), sources)
             method == "POST" && parts.size == 3 && parts[0] == "jobs" && parts[2] == "cancel" -> cancel(parts[1])
@@ -234,6 +235,48 @@ class LocalApi(
         }
         queued()
         return Answer(202, JSON, JSONObject().put("job_id", project.getJSONObject("job").getString("job_id")).toString().byteInputStream())
+    }
+
+    /** Practice time, as the desktop's version 33 /api/v1/practice: `practice.json` in the store's root, the seconds a
+     *  song played (and of them recorded) per local day and project, and the judged takes' numbers; the song's title
+     *  is kept with them, so they stay when the project is deleted. Local only. */
+    private val practiceFile = File(store.root, "practice.json")
+
+    private fun practice(method: String, body: () -> JSONObject): Answer = synchronized(this) {
+        val all = if (practiceFile.isFile) JSONObject(practiceFile.readText()) else JSONObject()
+        val days = all.optJSONObject("days") ?: JSONObject() // "<day> <project>" -> the row
+        val takes = all.optJSONObject("takes") ?: JSONObject() // "<project> <at>" -> the row
+        when (method) {
+            "GET" -> json(JSONObject()
+                .put("days", JSONArray(days.keys().asSequence().toList().sorted().map { days.getJSONObject(it) }))
+                .put("takes", JSONArray(takes.keys().asSequence().toList().map { takes.getJSONObject(it) }.sortedBy { it.getString("at") })))
+            "POST" -> {
+                val sent = body()
+                val day = sent.optString("day"); val project = sent.optString("project_id"); val title = sent.optString("title").trim()
+                val playing = sent.optDouble("playing", 0.0); val recording = sent.optDouble("recording", 0.0)
+                if (!Regex("""\d{4}-\d{2}-\d{2}""").matches(day) || !Regex("[A-Za-z0-9-]{1,64}").matches(project) || title.length > 300 ||
+                    playing !in 0.0..3600.0 || recording !in 0.0..3600.0) return invalid()
+                val take = sent.optJSONObject("take")?.let { t ->
+                    val at = t.optString("at"); val part = t.optString("part")
+                    if (!Regex("""\d{4}-\d{2}-\d{2}T[\d:.]+Z""").matches(at) || at.length > 40 || !Regex("[a-z]{1,20}").matches(part)) return invalid()
+                    val row = JSONObject().put("project_id", project).put("at", at).put("day", day).put("title", title).put("part", part)
+                    for (name in listOf("on_time", "right_notes", "all_played")) {
+                        val value = if (t.isNull(name)) null else t.optDouble(name)
+                        if (value != null && value !in 0.0..1.0) return invalid()
+                        row.put(name, value ?: JSONObject.NULL)
+                    }
+                    row
+                }
+                val key = "$day $project"
+                val row = days.optJSONObject(key) ?: JSONObject().put("day", day).put("project_id", project).put("playing", 0.0).put("recording", 0.0)
+                days.put(key, row.put("title", title).put("playing", row.getDouble("playing") + playing).put("recording", row.getDouble("recording") + recording))
+                if (take != null) takes.put("$project ${take.getString("at")}", take)
+                all.put("days", days).put("takes", takes)
+                File(store.root, "practice.json.tmp").apply { writeText(all.toString()) }.let { if (!it.renameTo(practiceFile)) { practiceFile.delete(); it.renameTo(practiceFile) } }
+                empty()
+            }
+            else -> missing("Not found")
+        }
     }
 
     // Plugins (the desktop's version 22): page modules from the app's store; their state in plugins.json, a

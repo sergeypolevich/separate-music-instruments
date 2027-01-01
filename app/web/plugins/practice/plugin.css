@@ -80,3 +80,32 @@
 .practice-keep[aria-pressed="true"] { border-color: var(--warn); color: var(--warn); }
 .practice-spark { width: 160px; height: 32px; }
 .practice-spark polyline { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+/* Progress (version 33): series colours from the validated categorical palette, stepped per theme. */
+.practice-progress-button { padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.practice-progress { --s1: #338ced; --s2: #e76624; --s3: #00a888; }
+:root[data-theme="light"] .practice-progress { --s1: #257de0; --s2: #f47230; --s3: #00b894; }
+.practice-chart { display: block; width: 100%; height: auto; }
+.practice-chart .practice-s1, .practice-swatch.practice-s1 { fill: var(--s1); background: var(--s1); stroke: var(--s1); }
+.practice-chart .practice-s2, .practice-swatch.practice-s2 { fill: var(--s2); background: var(--s2); stroke: var(--s2); }
+.practice-chart .practice-s3, .practice-swatch.practice-s3 { fill: var(--s3); background: var(--s3); stroke: var(--s3); }
+.practice-chart .practice-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.practice-hit { fill: transparent; }
+.practice-hit:hover { fill: color-mix(in srgb, var(--text) 6%, transparent); }
+.practice-axis { stroke: var(--line-strong); stroke-width: 1; }
+.practice-grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; }
+.practice-tick { fill: var(--text-soft); font: 11px 'DM Sans', sans-serif; }
+.practice-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--text-soft); font-size: 12px; }
+.practice-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.practice-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.practice-toggle { display: flex; gap: 4px; }
+.practice-toggle [aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.practice-progress select { justify-self: start; }
+/* the days: one hue, lighter to darker */
+.practice-calendar { display: block; width: min(100%, 336px); height: auto; }
+.practice-day.practice-l0 { fill: var(--panel-soft); }
+.practice-day.practice-l1 { fill: color-mix(in srgb, var(--s1) 30%, var(--panel-soft)); }
+.practice-day.practice-l2 { fill: color-mix(in srgb, var(--s1) 55%, var(--panel-soft)); }
+.practice-day.practice-l3 { fill: color-mix(in srgb, var(--s1) 80%, var(--panel-soft)); }
+.practice-day.practice-l4 { fill: var(--s1); }
+/* a phone: the 600-wide charts are drawn at about half size, so their labels are drawn twice as large */
+@media (max-width: 600px) { .practice-tick { font-size: 22px; } }

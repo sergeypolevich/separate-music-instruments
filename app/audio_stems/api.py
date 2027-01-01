@@ -95,6 +95,26 @@ class PluginData(BaseModel):
     data: dict
 
 
+class PracticeTake(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    at: Annotated[str, Field(max_length=40, pattern=r"^\d{4}-\d{2}-\d{2}T[\d:.]+Z$")]
+    part: Annotated[str, Field(max_length=20, pattern=r"^[a-z]+$")]
+    on_time: Annotated[float, Field(ge=0, le=1)] | None = None
+    right_notes: Annotated[float, Field(ge=0, le=1)] | None = None
+    all_played: Annotated[float, Field(ge=0, le=1)] | None = None
+
+
+class PracticeTime(BaseModel):
+    """Seconds of practice the page sends every 30 s and on pause (version 33): a song playing, and of that recorded."""
+    model_config = ConfigDict(extra="forbid")
+    project_id: Annotated[str, Field(max_length=64, pattern=r"^[A-Za-z0-9-]+$")]
+    title: Annotated[str, Field(max_length=300)]
+    day: Annotated[str, Field(pattern=r"^\d{4}-\d{2}-\d{2}$")]  # the device's local date
+    playing: Annotated[float, Field(ge=0, le=3600)] = 0
+    recording: Annotated[float, Field(ge=0, le=3600)] = 0
+    take: PracticeTake | None = None
+
+
 class PluginSettings(BaseModel):
     model_config = ConfigDict(extra="forbid")
     settings: dict
@@ -556,6 +576,17 @@ def create_app(
         installed = repository.list_plugins().get(plugin_id)
         return {**manifest, "installed": installed is not None, "enabled": bool(installed and installed["enabled"]),
                 "error": installed["error"] if installed else None, "settings": installed["settings"] if installed else {}}
+
+    @app.get("/api/v1/practice")
+    def practice_history() -> dict[str, list[dict[str, object]]]:
+        """Practice time per day and song, and the judged takes' numbers: local only, never in a report."""
+        return repository.list_practice()
+
+    @app.post("/api/v1/practice", status_code=status.HTTP_204_NO_CONTENT)
+    def add_practice(body: PracticeTime) -> Response:
+        repository.add_practice(body.day, body.project_id, body.title.strip(), body.playing, body.recording,
+                                body.take.model_dump() if body.take else None)
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
 
     @app.get("/api/v1/plugins")
     def list_plugins() -> list[dict[str, object]]:

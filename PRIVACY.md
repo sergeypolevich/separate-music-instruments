@@ -6,6 +6,7 @@ Einspila is a free hobby project by Sergey Polevich (the author). It runs on you
 
 - **Your projects**: songs, tracks, the project database and logs in the `Einspila` folder in your user folder.
 - **Usage counts** in `Einspila/analytics.db`: which buttons and screens you use, how long things take, and the errors the app met, with a random number for this folder (not linked to you). It is never sent anywhere; you can read it with any SQLite tool or delete the file at any time.
+- **Practice time** (the Practice plugin): how long each song played on each day, how much of it you recorded, and each checked take's numbers (on time, right notes, all played), with the song's title. It is kept in the project database (on a phone in `practice.json` in the app's folder) and is never sent, not even in a report.
 
 On a phone (the Android and iPhone apps) the same holds: the projects and the app's log (`app.jsonl`: what was separated, how long each step took and what failed; no audio, no song titles) stay in the app's folder, and nothing is sent without Send. The phone app downloads the separation model's weights from Hugging Face on the first separation, and BS-RoFormer's from GitHub on the first «Improve quality», as the desktop app does; the desktop app also downloads the Song sections plugin's eight small models from Hugging Face the first time you press «Find sections»; a build with YouTube search talks to YouTube only when you search or paste a link.
 

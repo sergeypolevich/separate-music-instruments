@@ -840,6 +840,36 @@ class SqliteMetadataStore:
                 (plugin_id, str(project_id), json.dumps(data), _utc_now()),
             )
 
+    # --- practice time (version 33) --------------------------------------------------------------
+    def add_practice(self, day: str, project_id: str, title: str, playing: float, recording: float,
+                     take: dict[str, object] | None = None) -> None:
+        """Adds seconds to a day's practice of a song (the title kept up to date); a judged take's numbers, once."""
+        with self._connection() as connection:
+            connection.execute(
+                """INSERT INTO practice_days(day, project_id, title, playing_seconds, recording_seconds) VALUES (?, ?, ?, ?, ?)
+                   ON CONFLICT(day, project_id) DO UPDATE SET title = excluded.title,
+                   playing_seconds = playing_seconds + excluded.playing_seconds, recording_seconds = recording_seconds + excluded.recording_seconds""",
+                (day, project_id, title, playing, recording),
+            )
+            if take is not None:
+                connection.execute(
+                    """INSERT OR REPLACE INTO practice_takes(project_id, at, day, title, part, on_time, right_notes, all_played)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                    (project_id, take["at"], day, title, take["part"], take.get("on_time"), take.get("right_notes"), take.get("all_played")),
+                )
+
+    def list_practice(self) -> dict[str, list[dict[str, object]]]:
+        with self._connection() as connection:
+            days = connection.execute(
+                "SELECT day, project_id, title, playing_seconds, recording_seconds FROM practice_days ORDER BY day, project_id").fetchall()
+            takes = connection.execute(
+                "SELECT project_id, at, day, title, part, on_time, right_notes, all_played FROM practice_takes ORDER BY at").fetchall()
+        return {
+            "days": [{"day": r["day"], "project_id": r["project_id"], "title": r["title"],
+                      "playing": r["playing_seconds"], "recording": r["recording_seconds"]} for r in days],
+            "takes": [dict(r) for r in takes],
+        }
+
     def get_waveform(self, asset_id: UUID) -> dict[str, object] | None:
         with self._connection() as connection:
             row = connection.execute("SELECT waveform_json FROM media_assets WHERE id = ?", (str(asset_id),)).fetchone()

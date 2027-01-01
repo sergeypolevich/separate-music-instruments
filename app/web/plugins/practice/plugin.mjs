@@ -253,6 +253,7 @@ export function workOn(score, bars, from, to) {
 
 import { openTuner } from "./tuner.mjs";
 import { judgeTake } from "./accuracy.mjs";
+import { localDay, openProgress } from "./progress.mjs";
 
 const TARGET = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>';
 const ICONS = {
@@ -261,6 +262,7 @@ const ICONS = {
   // two arrows pressing a wave's height together
   compressor: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 2v6M9 5l3 3 3-3M12 22v-6M9 19l3-3 3 3M3 12h18"/></svg>',
   save: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5"/></svg>',
+  progress: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
   takes: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>',
 };
 const captureModules = new WeakMap();  // AudioContext → the worklet module, added once
@@ -407,6 +409,33 @@ export async function project(ctx) {
   let score = null, scoring = 0;  // the shown take judged: {notes, missed, summary}; the last judging asked for
   let bars = [], beats = [];
   if (ctx.beats) ctx.beats().then((found) => { bars = (found && found.downbeats) || []; beats = (found && found.beats) || []; }).catch(() => {});
+  // Practice time (version 33): the seconds the song plays, and of them recorded, sent every 30 s and on a pause.
+  const progress = ctx.addHeader(document.createElement("button"));
+  progress.type = "button";
+  progress.className = "settings-link practice-progress-button";
+  progress.dataset.action = "practice-progress";
+  progress.innerHTML = ICONS.progress;
+  progress.title = ctx.t("Practice time and progress");
+  progress.setAttribute("aria-label", ctx.t("Progress"));
+  ctx.on(progress, "click", () => openProgress(ctx, ctx.add));
+  const counted = { playing: 0, recording: 0 };
+  let tick = performance.now(), sentAt = tick;
+  const sendPractice = (take = null, day = localDay()) => {
+    const today = day === localDay(), tenth = (v) => (today ? Math.round(v * 10) / 10 : 0);  // a take of another day: its numbers alone
+    const entry = { day, playing: tenth(counted.playing), recording: tenth(counted.recording) };
+    sentAt = performance.now();
+    if (!take && !entry.playing && !entry.recording) return;
+    if (today) counted.playing = counted.recording = 0;
+    ctx.practice.add(take ? { ...entry, take } : entry)
+      .catch((error) => ctx.log("practice_time_failed", { message: String((error && error.message) || error) }, "warning"));
+  };
+  const counter = window.setInterval(() => {
+    const now = performance.now(), seconds = Math.min(5, (now - tick) / 1000);  // a sleeping device adds nothing
+    tick = now;
+    if (ctx.playing) counted[capture ? "recording" : "playing"] += seconds;
+    if (now - sentAt >= 30000 || (!ctx.playing && (counted.playing || counted.recording))) sendPractice();
+  }, 1000);
+
 
   const buttons = ctx.stems.map((item, index) => {
     const button = document.createElement("button");
@@ -528,6 +557,7 @@ export async function project(ctx) {
         await ctx.files.save(entry.notes, new TextEncoder().encode(JSON.stringify({ notes: result.notes, missed: result.missed })));
         entry.score = s;
         await ctx.saveData(data);
+        sendPractice({ at: entry.at, part, on_time: round(s.onTime), right_notes: round(s.rightNotes), all_played: round(s.allPlayed) }, localDay(new Date(entry.at)));
       }
       if (ticket !== scoring || !ctx.current) return;
       score = result;
@@ -1169,6 +1199,8 @@ export async function project(ctx) {
     stopRecording();
     stopPlayer();
     workers.forEach((worker) => worker.terminate());
+    window.clearInterval(counter);
+    sendPractice();
   };
 }
 

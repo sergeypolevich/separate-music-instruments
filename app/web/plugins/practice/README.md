@@ -27,6 +27,16 @@ Each take is compared with the part you practise, note by note: when you played 
 
 A take is checked on this device; a long one takes a few seconds on a computer and longer on a phone. The checking is a best guess: on a quiet or noisy recording it can miss notes or find ones that are not there.
 
+## Practice time and progress
+
+While the plugin is on, it counts how long the song plays each day, and how much of that you record. The chart button in the header opens **Progress**:
+
+- **Practice time** per day over the last 30 days, or per week over the last 12 (**Days** / **Weeks**), playing and recording in two colours. Point at a bar for its minutes.
+- How many days in a row you have practised, and 12 weeks of days, darker for more minutes.
+- **How your takes went**: on time, right notes and all played of every checked take, oldest first, for this song or all songs.
+
+This stays on your device and is never sent.
+
 ## Measuring the latency
 
 The latency is the time from a sound in the headphones to its coming back through your input. Measured once, it puts what you play where you played it.
@@ -50,3 +60,4 @@ To correct it, use **Adjust by hand** under the result: −1 / +1 ms or type the
 - **Records from your audio input.**
 - **Runs an analysis on this computer:** the song's beats, to judge notes the part does not show, and its sections.
 - **Changes what is played:** **Loop** plays a bar or a stretch over and over.
+- With your audio input it also keeps your practice time (see above).

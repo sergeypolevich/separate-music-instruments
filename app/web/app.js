@@ -3458,6 +3458,13 @@ function pluginContext(id, permissions, host) {
       playAlong: (samples, output) => host.playAlong(samples, output),
       // the mix or the plugin's track alone as heard, saved as FLAC in Music/Exports/ (version 26): its file name
       exportMix: (options) => host.exportMix(options),
+      // practice time (version 33): seconds added to today's for this song, with a judged take's numbers; all of it
+      practice: {
+        add: (entry) => (selectedProjectId === host.projectId
+          ? requestJson("/api/v1/practice", { method: "POST", body: JSON.stringify({ project_id: host.projectId, title: selectedProjectTitle, ...entry }) })
+          : Promise.resolve()),
+        history: () => requestJson("/api/v1/practice"),
+      },
     });
   }
   if (permissions.includes("analysis")) {

@@ -37,6 +37,30 @@ class LocalApiTest {
     }
 
     @Test
+    fun `practice time adds up per day and song, keeps takes once and stays after the project`() {
+        val api = LocalApi(store)
+        val send = { extra: JSONObject -> api.handle("POST", "/api/v1/practice", headers = body(JSONObject()
+            .put("project_id", "p-1").put("title", "Song").put("day", "2026-12-31").also { o -> extra.keys().forEach { o.put(it, extra.get(it)) } })).status }
+        assertEquals(204, send(JSONObject().put("playing", 30)))
+        assertEquals(204, send(JSONObject().put("playing", 12.5).put("recording", 17.5).put("title", "Song (live)")))
+        val take = JSONObject().put("at", "2027-01-01T10:00:00.000Z").put("part", "bass").put("on_time", 0.62).put("right_notes", JSONObject.NULL)
+        assertEquals(204, send(JSONObject().put("day", "2027-01-01").put("playing", 5).put("take", take)))
+        assertEquals(204, send(JSONObject().put("day", "2027-01-01").put("take", take))) // the same take again: once
+        val history = JSONObject(text(api.handle("GET", "/api/v1/practice")))
+        val days = history.getJSONArray("days")
+        assertEquals(2, days.length())
+        assertEquals("Song (live)", days.getJSONObject(0).getString("title"))
+        assertEquals(42.5, days.getJSONObject(0).getDouble("playing"))
+        assertEquals(17.5, days.getJSONObject(0).getDouble("recording"))
+        assertEquals(1, history.getJSONArray("takes").length())
+        assertTrue(history.getJSONArray("takes").getJSONObject(0).isNull("right_notes"))
+        for (bad in listOf(JSONObject().put("playing", -1), JSONObject().put("playing", 3601), JSONObject().put("day", "31.12.2026"),
+                JSONObject().put("project_id", "../x"), JSONObject().put("take", JSONObject().put("at", "now").put("part", "bass")),
+                JSONObject().put("take", JSONObject(take.toString()).put("on_time", 2))))
+            assertEquals(422, send(bad), bad.toString())
+    }
+
+    @Test
     fun `sets of songs keep their order and lose a deleted project`() {
         val a = "00000000-0000-0000-0000-00000000000a"; val b = "00000000-0000-0000-0000-00000000000b"
         project(a, "2026-01-01T00:00:00Z"); project(b, "2026-01-02T00:00:00Z")

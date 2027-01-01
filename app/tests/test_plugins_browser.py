@@ -57,6 +57,8 @@ def _serve(web, state, wav=None):
                 self.wfile.write(body or b"")
             elif path == "/api/v1/plugins":
                 self._json([self._plugin(plugin_id) for plugin_id in catalog])
+            elif path == "/api/v1/practice":
+                self._json(state.get("practice_history", {"days": [], "takes": []}))
             elif path == "/api/v1/projects":
                 self._json([{"project_id": "p1", "input_type": "search_query", "input_value": "Song", "source_id": "s",
                              "title": "Song", "created_at": "2026-11-14T10:00:00+00:00", "job_id": "j1", "job_status": "completed", "progress": 1}])
@@ -121,7 +123,11 @@ def _serve(web, state, wav=None):
                 self.end_headers()
                 return
             state["requests"].append(f"POST {self.path}")
-            if self.path.endswith("/error"):
+            if self.path == "/api/v1/practice":
+                state.setdefault("practice", []).append(body)
+                self.send_response(204)
+                self.end_headers()
+            elif self.path.endswith("/error"):
                 plugin_id = self.path.split("/")[-2]
                 state["installed"][plugin_id] = {"enabled": False, "error": body["message"]}
                 self._json(self._plugin(plugin_id))
@@ -1118,6 +1124,8 @@ def test_practice_judges_a_take_a_bar_and_the_takes():
             assert first["score"]["onTime"] == 1 and first["score"]["allPlayed"] == 1 and first["notes"] == "take-1-0-notes.json"
             assert len(json.loads(state["files"]["take-1-0-notes.json"])["notes"]) == 8
             assert page.locator(".practice-steady").count() == 0
+            sent = [entry["take"] for entry in state.get("practice", []) if entry.get("take")]
+            assert sent == [{"at": "2026-12-30T10:00:00Z", "part": "bass", "on_time": 1, "right_notes": 1, "all_played": 1}]
             # A tap on the take in bar 2 (2-4 s of the bars at 0, 2, 4)
             lane = page.locator(".practice-lane").bounding_box()
             page.mouse.click(lane["x"] + lane["width"] * 2.6 / 5, lane["y"] + lane["height"] / 2)
@@ -1215,6 +1223,60 @@ def test_song_sections_show_on_the_bars_jump_and_are_renamed(width):
             assert state["data"]["sections"] == {"names": {"1.90": "Pre-chorus"}}
             button.click()
             assert page.locator(".section-layer").is_hidden() and button.inner_text() == "Sections hidden"
+            assert errors == []
+            browser.close()
+    finally:
+        server.shutdown()
+
+
+def test_practice_counts_the_time_and_shows_the_progress():
+    """Version 33: the seconds the song plays are sent on a pause; the progress window shows the time per day or
+    week, the days in a row and the judged takes' numbers, for this song or all."""
+    sync_playwright = pytest.importorskip("playwright.sync_api").sync_playwright
+    import datetime
+    today = datetime.date.today()
+    day = lambda back: (today - datetime.timedelta(days=back)).isoformat()
+    take = lambda back, value, project="p1", title="Song": {"project_id": project, "at": f"{day(back)}T10:00:00Z", "day": day(back), "title": title,
+                                                            "part": "bass", "on_time": value, "right_notes": None, "all_played": 1}
+    state = {"installed": {"practice": {"enabled": True}}, "requests": [], "data": {"practice": {"stem": "bass"}},
+             "chords": {"status": "none", "progress": 0, "error": None, "result": None},
+             "practice_history": {"days": [{"day": day(back), "project_id": "p1", "title": "Song", "playing": 600, "recording": 120} for back in (0, 1, 2, 5)],
+                                  "takes": [take(5, 0.4), take(2, 0.6), take(1, 0.3, "p2", "Other"), take(0, 0.8)]}}
+    server = _serve(ROOT / "web", state, _plucks_wav())
+    try:
+        with sync_playwright() as playwright:
+            browser, launch_error = _launch_browser(playwright, ("--autoplay-policy=no-user-gesture-required",))
+            if browser is None:
+                pytest.skip(f"No browser: {launch_error}")
+            page = browser.new_page(viewport={"width": 1365, "height": 900})
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.goto(f"http://127.0.0.1:{server.server_port}", wait_until="load")
+            page.locator(".project-tab").first.click()
+            page.wait_for_function("activeTransport && activeTransport.duration > 0")
+            page.locator(".practice-lane").wait_for(state="attached")
+            page.keyboard.press("Space")
+            page.wait_for_timeout(2500)
+            page.keyboard.press("Space")
+            page.wait_for_timeout(1500)
+            sent = [entry for entry in state.get("practice", []) if not entry.get("take")]
+            assert len(sent) == 1 and sent[0]["project_id"] == "p1" and sent[0]["title"] == "Song" and sent[0]["day"] == today.isoformat()
+            assert 1 <= sent[0]["playing"] <= 4 and sent[0]["recording"] == 0
+            page.locator('[data-action="practice-progress"]').click()
+            dialog = page.locator(".practice-progress")
+            dialog.locator("svg.practice-chart").first.wait_for()
+            assert dialog.locator("h3").all_text_contents() == ["Practice time", "3 days in a row", "How your takes went"]
+            assert dialog.locator(".practice-chart").first.locator("g").count() == 30
+            assert dialog.locator(".practice-chart").first.locator("rect.practice-s1").count() == 4
+            dialog.get_by_role("button", name="Weeks").click()
+            assert dialog.locator(".practice-chart").first.locator("g").count() == 12
+            assert dialog.locator(".practice-calendar rect.practice-l2").count() == 4  # 12 min each
+            select = dialog.get_by_label("Song")
+            assert select.input_value() == "p1"  # this song's three takes
+            assert dialog.locator(".practice-chart").nth(1).locator("rect.practice-hit").count() == 3
+            assert dialog.locator(".practice-chart").nth(1).locator("polyline").count() == 2  # no right notes for the bass
+            select.select_option("")
+            assert dialog.locator(".practice-chart").nth(1).locator("rect.practice-hit").count() == 4
             assert errors == []
             browser.close()
     finally:

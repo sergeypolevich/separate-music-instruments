@@ -10,6 +10,7 @@ import { findClick, settle } from "../web/plugins/practice/tuner.mjs";
 import { drumBeats, judge, judgeTake, onsets } from "../web/plugins/practice/accuracy.mjs";
 import { readmeHtml } from "../web/readme.mjs";
 import { addToRuns, blockTimes, columnGrid, columnPeaks, limit, matchGain, noteName, processTake, resampled, samplesOf, spanScore, wavBytes, wavSamples, workOn } from "../web/plugins/practice/plugin.mjs";
+import { practiceBuckets, streak } from "../web/plugins/practice/progress.mjs";
 import { readBands, defaultBands, flat, xOfFrequency, frequencyOfX, yOfGain, gainOfY } from "../web/plugins/eq/plugin.mjs";
 import { applyEdits, keyOf, visibleLabels, LABEL_SPACE } from "../web/plugins/chords/plugin.mjs";
 import { TUNINGS, frequency, choice } from "../web/plugins/tuner/plugin.mjs";
@@ -450,4 +451,22 @@ test("practice: a take kept at another rate is brought to the stem's, on the sam
   assert.equal(up.length, 48000);
   for (const i of [0, 1234, 30000, 47000]) assert.ok(Math.abs(up[i] - Math.sin((2 * Math.PI * 110 * i) / 48000)) < 0.01, i);
   assert.equal(resampled(tone, 16000, 16000), tone);
+});
+
+test("practice time: 30 days or 12 weeks from Monday, oldest first, and the days in a row", () => {
+  const today = new Date(2027, 0, 6);  // a Wednesday
+  const days = [{ day: "2027-01-06", playing: 60, recording: 30 }, { day: "2027-01-04", playing: 120, recording: 0 },
+    { day: "2027-01-05", playing: 0, recording: 10 }, { day: "2027-01-03", playing: 5, recording: 0 }, { day: "2026-12-01", playing: 7, recording: 0 }];
+  const daily = practiceBuckets(days, false, today);
+  assert.equal(daily.length, 30);
+  assert.deepEqual(daily[29], { day: "2027-01-06", playing: 60, recording: 30 });
+  assert.equal(daily[0].day, "2026-12-08");
+  const weekly = practiceBuckets(days, true, today);
+  assert.equal(weekly.length, 12);
+  assert.deepEqual(weekly[11], { day: "2027-01-04", playing: 180, recording: 40 });  // Monday to today
+  assert.deepEqual(weekly[10], { day: "2026-12-28", playing: 5, recording: 0 });
+  assert.equal(weekly.reduce((sum, w) => sum + w.playing, 0), 192);
+  assert.equal(streak(days, today), 4);
+  assert.equal(streak(days, new Date(2027, 0, 7)), 4);  // nothing yet today: the run up to yesterday
+  assert.equal(streak(days, new Date(2027, 0, 8)), 0);
 });
