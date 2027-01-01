@@ -558,5 +558,6 @@
 "Invalid plugin id": "Ugyldig tilleggs-ID",
 "Invalid plugin file name": "Ugyldig filnavn for tillegg",
 "Plugin file could not be saved": "Tilleggsfilen kunne ikke lagres",
-"Plugin file could not be deleted": "Tilleggsfilen kunne ikke slettes"
+"Plugin file could not be deleted": "Tilleggsfilen kunne ikke slettes",
+"Download {tag}": "Last ned {tag}"
 }

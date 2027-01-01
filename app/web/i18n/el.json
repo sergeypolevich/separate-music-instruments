@@ -558,5 +558,6 @@
 "Right notes": "Σωστές νότες",
 "All played": "Παίχτηκαν όλες",
 "Two judged takes make a line": "Με δύο ελεγμένες λήψεις εμφανίζεται μια γραμμή",
-"Your takes' numbers over time: {count} takes": "Οι αριθμοί των λήψεών σας στον χρόνο: {count} λήψεις"
+"Your takes' numbers over time: {count} takes": "Οι αριθμοί των λήψεών σας στον χρόνο: {count} λήψεις",
+"Download {tag}": "Λήψη {tag}"
 }

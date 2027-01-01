@@ -558,5 +558,6 @@
 "Right notes": "Верни ноти",
 "All played": "Всичко изсвирено",
 "Two judged takes make a line": "Линията се появява след два проверени записа",
-"Your takes' numbers over time: {count} takes": "Стойностите на записите ви във времето: {count} записа"
+"Your takes' numbers over time: {count} takes": "Стойностите на записите ви във времето: {count} записа",
+"Download {tag}": "Изтегли {tag}"
 }

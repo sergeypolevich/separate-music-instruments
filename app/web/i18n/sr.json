@@ -563,5 +563,6 @@
 "Invalid plugin id": "Неважећи ID додатка",
 "Invalid plugin file name": "Неважећи назив датотеке додатка",
 "Plugin file could not be saved": "Датотека додатка није могла да се сачува",
-"Plugin file could not be deleted": "Датотека додатка није могла да се обрише"
+"Plugin file could not be deleted": "Датотека додатка није могла да се обрише",
+"Download {tag}": "Преузми {tag}"
 }

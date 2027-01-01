@@ -558,5 +558,6 @@
 "Right notes": "Richtige Töne",
 "All played": "Alles gespielt",
 "Two judged takes make a line": "Ab zwei geprüften Aufnahmen entsteht eine Linie",
-"Your takes' numbers over time: {count} takes": "Die Werte deiner Aufnahmen im Verlauf: {count} Aufnahmen"
+"Your takes' numbers over time: {count} takes": "Die Werte deiner Aufnahmen im Verlauf: {count} Aufnahmen",
+"Download {tag}": "{tag} herunterladen"
 }

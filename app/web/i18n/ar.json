@@ -578,5 +578,6 @@
 "Right notes": "نغمات صحيحة",
 "All played": "عُزف الكل",
 "Two judged takes make a line": "يظهر خط بعد تسجيلين مفحوصين",
-"Your takes' numbers over time: {count} takes": "أرقام تسجيلاتك عبر الزمن: {count} تسجيلات"
+"Your takes' numbers over time: {count} takes": "أرقام تسجيلاتك عبر الزمن: {count} تسجيلات",
+"Download {tag}": "تنزيل {tag}"
 }

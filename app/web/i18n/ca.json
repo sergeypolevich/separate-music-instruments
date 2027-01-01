@@ -563,5 +563,6 @@
 "Right notes": "Notes correctes",
 "All played": "Tot tocat",
 "Two judged takes make a line": "Amb dues preses comprovades apareix una línia",
-"Your takes' numbers over time: {count} takes": "Els números de les teves preses al llarg del temps: {count} preses"
+"Your takes' numbers over time: {count} takes": "Els números de les teves preses al llarg del temps: {count} preses",
+"Download {tag}": "Baixa {tag}"
 }

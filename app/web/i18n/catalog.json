@@ -1543,50 +1543,56 @@
     {
      "id": "e4",
      "widget": "Text",
-     "text": "Update to {tag}",
+     "text": "Download {tag}",
      "index": 4
     },
     {
      "id": "e5",
      "widget": "Text",
-     "text": "Install “{name}”?",
+     "text": "Update to {tag}",
      "index": 5
     },
     {
      "id": "e6",
      "widget": "Text",
-     "text": "The app will restart by itself. A running download or separation continues after the restart (a separation starts over). Your songs and settings are not affected.",
+     "text": "Install “{name}”?",
      "index": 6
     },
     {
      "id": "e7",
      "widget": "Text",
-     "text": "Install",
+     "text": "The app will restart by itself. A running download or separation continues after the restart (a separation starts over). Your songs and settings are not affected.",
      "index": 7
     },
     {
      "id": "e8",
      "widget": "Text",
-     "text": "Downloading…",
+     "text": "Install",
      "index": 8
     },
     {
      "id": "e9",
      "widget": "Text",
-     "text": "Downloading the update…",
+     "text": "Downloading…",
      "index": 9
     },
     {
      "id": "e10",
      "widget": "Text",
-     "text": "Restarting…",
+     "text": "Downloading the update…",
      "index": 10
     },
     {
      "id": "e11",
      "widget": "Text",
-     "text": "The app is restarting with the new version. If it needs new libraries, this takes a few minutes: the progress shows in the Einspila window.",
+     "text": "Restarting…",
      "index": 11
+    },
+    {
+     "id": "e12",
+     "widget": "Text",
+     "text": "The app is restarting with the new version. If it needs new libraries, this takes a few minutes: the progress shows in the Einspila window.",
+     "index": 12
     }
    ]
   },

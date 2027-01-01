@@ -563,5 +563,6 @@
 "Right notes": "תווים נכונים",
 "All played": "הכול נוגן",
 "Two judged takes make a line": "שתי הקלטות שנבדקו יוצרות קו",
-"Your takes' numbers over time: {count} takes": "המספרים של ההקלטות שלך לאורך זמן: {count} הקלטות"
+"Your takes' numbers over time: {count} takes": "המספרים של ההקלטות שלך לאורך זמן: {count} הקלטות",
+"Download {tag}": "הורדת {tag}"
 }

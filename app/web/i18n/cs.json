@@ -568,5 +568,6 @@
 "Right notes": "Správné tóny",
 "All played": "Vše zahráno",
 "Two judged takes make a line": "Čára se objeví po dvou zkontrolovaných nahrávkách",
-"Your takes' numbers over time: {count} takes": "Hodnoty vašich nahrávek v čase: nahrávek {count}"
+"Your takes' numbers over time: {count} takes": "Hodnoty vašich nahrávek v čase: nahrávek {count}",
+"Download {tag}": "Stáhnout {tag}"
 }

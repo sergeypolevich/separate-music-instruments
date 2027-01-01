@@ -568,5 +568,6 @@
 "Right notes": "Правильні ноти",
 "All played": "Зіграно",
 "Two judged takes make a line": "Лінія з'явиться після двох перевірених дублів",
-"Your takes' numbers over time: {count} takes": "Цифри ваших дублів у часі: дублів — {count}"
+"Your takes' numbers over time: {count} takes": "Цифри ваших дублів у часі: дублів — {count}",
+"Download {tag}": "Завантажити {tag}"
 }

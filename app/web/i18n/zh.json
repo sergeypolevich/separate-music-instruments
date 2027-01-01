@@ -555,5 +555,6 @@
 "Invalid plugin id": "插件 ID 无效",
 "Invalid plugin file name": "插件文件名无效",
 "Plugin file could not be saved": "无法保存插件文件",
-"Plugin file could not be deleted": "无法删除插件文件"
+"Plugin file could not be deleted": "无法删除插件文件",
+"Download {tag}": "下载 {tag}"
 }

@@ -558,5 +558,6 @@
 "Invalid plugin id": "Неважечки ID на приклучок",
 "Invalid plugin file name": "Неважечко име на датотека на приклучок",
 "Plugin file could not be saved": "Датотеката на приклучокот не можеше да се зачува",
-"Plugin file could not be deleted": "Датотеката на приклучокот не можеше да се избрише"
+"Plugin file could not be deleted": "Датотеката на приклучокот не можеше да се избрише",
+"Download {tag}": "Преземи {tag}"
 }

@@ -558,5 +558,6 @@
 "Right notes": "सही सुर",
 "All played": "सब बजाया",
 "Two judged takes make a line": "दो जाँची गई रिकॉर्डिंग से एक रेखा बनती है",
-"Your takes' numbers over time: {count} takes": "समय के साथ आपकी रिकॉर्डिंग के आँकड़े: {count} रिकॉर्डिंग"
+"Your takes' numbers over time: {count} takes": "समय के साथ आपकी रिकॉर्डिंग के आँकड़े: {count} रिकॉर्डिंग",
+"Download {tag}": "{tag} डाउनलोड करें"
 }

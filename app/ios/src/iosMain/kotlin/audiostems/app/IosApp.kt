@@ -79,7 +79,7 @@ class IosApp(
         bodies = { id -> File(this.temp, "bodies/$id").takeIf { BODY_ID.matches(id) && it.isFile } },
         exported = { File(exports, it).exists() }, saveExport = ::saveExport, sources = Sources.read, catalog = ::plugins, analyses = analyses,
         temp = this.temp, models = { File(this.data, "models").listFiles { it.isFile }.orEmpty().sumOf { it.length() } }, version = version,
-        sendReport = ::sendReport, memory = { memory }, platform = "ios", exportFolder = "Einspila")
+        sendReport = ::sendReport, releases = ::releases, memory = { memory }, platform = "ios", exportFolder = "Einspila")
 
     init {
         OrtEnvironment.native = runtime
@@ -188,6 +188,22 @@ class IosApp(
         }
         // the translations say where Android keeps it; here it is the app's own folder in Files
         phone.message(translate("Saved to Music/Einspila: {name}").replace("Music/Einspila", "Einspila").replace("{name}", name))
+    }
+
+    /** As Android's: the GitHub release list (at most 2 MB), read when the user checks for updates. */
+    private fun releases(): String {
+        val connection: HttpURLConnection = URL(LocalApi.RELEASES_URL).openConnection()
+        connection.readTimeout = 10_000
+        connection.setRequestProperty("Accept", "application/vnd.github+json")
+        connection.setRequestProperty("User-Agent", "Einspila-Updater")
+        try {
+            if (connection.responseCode !in 200..299) throw IOException("GitHub answered ${connection.responseCode}")
+            val bytes = connection.inputStream.use { it.readBytes() }
+            if (bytes.size > 2 * 1024 * 1024) throw IOException("the release list is too large")
+            return bytes.decodeToString()
+        } finally {
+            connection.disconnect()
+        }
     }
 
     /** As Android's: one POST to the author's receiver (PRIVACY.md); an answer other than 2xx throws. */

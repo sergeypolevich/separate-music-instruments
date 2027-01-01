@@ -2802,7 +2802,15 @@ function renderReleases(result) {
     link.rel = "noopener noreferrer";
     link.textContent = t("Open on GitHub");
     card.append(title, published, notes, link);
-    if (index === 0) {
+    // A phone cannot replace itself: the browser downloads the release's APK and Android asks to install it.
+    if (index === 0 && onPhone && release.apk) {
+      const download = document.createElement("a");
+      download.className = "primary-button";
+      download.href = release.apk;
+      download.dataset.action = "download-update";
+      download.textContent = t("Download {tag}", { tag: release.tag_name });
+      card.append(download);
+    } else if (index === 0 && !onPhone) {
       const apply = document.createElement("button");
       apply.type = "button";
       apply.className = "primary-button";

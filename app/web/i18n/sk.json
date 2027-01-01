@@ -568,5 +568,6 @@
 "Invalid plugin id": "Neplatné ID doplnku",
 "Invalid plugin file name": "Neplatný názov súboru doplnku",
 "Plugin file could not be saved": "Súbor doplnku sa nepodarilo uložiť",
-"Plugin file could not be deleted": "Súbor doplnku sa nepodarilo vymazať"
+"Plugin file could not be deleted": "Súbor doplnku sa nepodarilo vymazať",
+"Download {tag}": "Stiahnuť {tag}"
 }

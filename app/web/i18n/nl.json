@@ -558,5 +558,6 @@
 "Invalid plugin id": "Ongeldige plug-in-ID",
 "Invalid plugin file name": "Ongeldige bestandsnaam van plug-in",
 "Plugin file could not be saved": "Plug-inbestand kon niet worden opgeslagen",
-"Plugin file could not be deleted": "Plug-inbestand kon niet worden verwijderd"
+"Plugin file could not be deleted": "Plug-inbestand kon niet worden verwijderd",
+"Download {tag}": "{tag} downloaden"
 }

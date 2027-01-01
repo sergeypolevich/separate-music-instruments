@@ -30,6 +30,7 @@ class Answer(val status: Int, val mime: String, val body: InputStream, val heade
  * - [temp] is the app's cache (request bodies, decoded copies), cleaned with the storage; [models] the size of the
  *   downloaded separation weights.
  * - [sendReport] posts a report the user chose to send (the desktop's receiver); it throws when not accepted.
+ * - [releases] reads the GitHub release list (the desktop's updates._RELEASES_URL) when the user checks for updates.
  * - [platform] is what a report says; [exportFolder] where [saveExport] keeps the files, as the page shows it.
  * - [memory]: the phone's total memory in bytes, which decides whether «Improve quality» can run here.
  * - [skipsToRangeStart]: Android's WebView skips to a range's start in the body itself, so the body of a ranged
@@ -51,6 +52,7 @@ class LocalApi(
     private val models: () -> Long = { 0L },
     private val version: String = "1",
     private val sendReport: (JSONObject) -> Unit = { throw java.io.IOException("no receiver") },
+    private val releases: () -> String = { throw java.io.IOException("no release list") },
     private val memory: () -> Long = { Long.MAX_VALUE },
     private val platform: String = "android",
     private val exportFolder: String = "Music/Einspila", // Exports.FOLDER
@@ -83,6 +85,7 @@ class LocalApi(
             method == "GET" && parts.size == 3 && parts[0] == "projects" && parts[2] == "report" -> store.read(parts[1])
                 ?.let { errorReport(it) ?: error(409, "not_failed", "This project has not failed") } ?: missing("Project not found")
             method == "POST" && path == "/api/v1/reports" -> postReport(body())
+            method == "GET" && path == "/api/v1/updates" -> updates()
             method == "POST" && path == "/api/v1/client-log" -> empty()
             method == "POST" && path == "/api/v1/uploads" -> upload(header("X-Filename"))
             method == "PUT" && path == "/api/v1/projects/order" -> {
@@ -434,6 +437,34 @@ class LocalApi(
         return Answer(202, JSON, analyses.state(id, kind).toString().byteInputStream())
     }
 
+    /** The desktop's updates check: the releases newer than this version, newest first, each with its Android APK
+     *  when it has one. Nothing is installed here: the page links the APK, the browser downloads it, Android asks. */
+    private fun updates(): Answer {
+        val list = try { JSONArray(releases()) } catch (e: Exception) {
+            return error(503, "update_check_failed", "Could not retrieve release information from GitHub")
+        }
+        val here = releaseNumber(version) ?: listOf(0)
+        val newer = (0 until list.length()).mapNotNull { list.optJSONObject(it) }.mapNotNull { item ->
+            val tag = item.optString("tag_name")
+            val number = releaseNumber(tag)
+            if (item.optBoolean("draft") || item.optBoolean("prerelease") || number == null || compare(number, here) <= 0) return@mapNotNull null
+            if (item.optString("html_url") != "$RELEASES/tag/$tag") return@mapNotNull null // not from the trusted project
+            val assets = item.optJSONArray("assets") ?: JSONArray()
+            val apk = (0 until assets.length()).mapNotNull { assets.optJSONObject(it) }
+                .firstOrNull { it.optString("name") == APK }?.optString("browser_download_url")
+                ?.takeIf { it == "$RELEASES/download/$tag/$APK" }
+            number to JSONObject().put("tag_name", tag).put("name", item.optString("name").take(200))
+                .put("notes", item.optString("body").take(20_000)).put("url", "$RELEASES/tag/$tag")
+                .put("published_at", item.optString("published_at").take(40)).put("apk", apk ?: JSONObject.NULL)
+        }.sortedWith { a, b -> compare(b.first, a.first) }.map { it.second }
+        return json(JSONObject().put("current", version).put("mode", platform).put("releases", JSONArray(newer)))
+    }
+
+    private fun releaseNumber(tag: String) = Regex("v?(\\d+(?:\\.\\d+)?)").matchEntire(tag)?.groupValues?.get(1)?.split(".")?.map { it.toInt() }
+
+    private fun compare(a: List<Int>, b: List<Int>): Int =
+        (0 until maxOf(a.size, b.size)).map { (a.getOrNull(it) ?: -1).compareTo(b.getOrNull(it) ?: -1) }.firstOrNull { it != 0 } ?: 0
+
     // Reports (the desktop's version 25): exactly what the page shows, sent only when the user presses «Send».
     private val answered = File(store.root, "answers.json")
 
@@ -644,6 +675,9 @@ class LocalApi(
         JSONObject().put("error", JSONObject().put("code", code).put("message", message)).toString().byteInputStream())
 
     companion object {
+        const val RELEASES_URL = "https://api.github.com/repos/sergeypolevich/separate-music-instruments/releases?per_page=10"
+        private const val RELEASES = "https://github.com/sergeypolevich/separate-music-instruments/releases" // updates._RELEASE_PAGE_PREFIX
+        private const val APK = "Einspila-Android.apk" // a release's signed APK (none until the author's key exists: docs/ANDROID_STORE.md)
         /** analytics.clean_text: the given words (a title, a link; 3 characters or more) left out, secrets redacted,
          *  at most 500 characters. A phone's paths hold no user name, so there is no home folder to hide. */
         fun cleanText(text: String, also: List<String>): String {

@@ -558,5 +558,6 @@
 "Right notes": "Notas correctas",
 "All played": "Todo tocado",
 "Two judged takes make a line": "Con dúas tomas comprobadas aparece unha liña",
-"Your takes' numbers over time: {count} takes": "Os números das túas tomas ao longo do tempo: {count} tomas"
+"Your takes' numbers over time: {count} takes": "Os números das túas tomas ao longo do tempo: {count} tomas",
+"Download {tag}": "Descargar {tag}"
 }

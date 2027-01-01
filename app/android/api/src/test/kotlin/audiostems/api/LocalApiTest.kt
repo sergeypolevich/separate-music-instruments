@@ -37,6 +37,26 @@ class LocalApiTest {
     }
 
     @Test
+    fun `updates list the newer releases newest first, each with its APK only from the project, and a failed check says so`() {
+        val page = "https://github.com/sergeypolevich/separate-music-instruments/releases"
+        fun release(tag: String, url: String = "$page/tag/$tag", apk: String? = null, draft: Boolean = false) = JSONObject()
+            .put("tag_name", tag).put("name", "Version $tag").put("body", "notes").put("html_url", url).put("draft", draft)
+            .put("published_at", "2027-01-01T00:00:00Z").put("assets", JSONArray().apply {
+                if (apk != null) put(JSONObject().put("name", "Einspila-Android.apk").put("browser_download_url", apk))
+            })
+        val list = JSONArray().put(release("v32")).put(release("v33")).put(release("v33.1"))
+            .put(release("v34", apk = "$page/download/v34/Einspila-Android.apk"))
+            .put(release("v35", apk = "https://example.com/Einspila-Android.apk")).put(release("v36", draft = true))
+            .put(release("v37", url = "https://github.com/someone/else/releases/tag/v37"))
+        val answer = JSONObject(text(LocalApi(store, version = "33", releases = { list.toString() }).handle("GET", "/api/v1/updates")))
+        val newer = answer.getJSONArray("releases").let { r -> (0 until r.length()).map(r::getJSONObject) }
+        assertEquals(listOf("v35", "v34", "v33.1"), newer.map { it.getString("tag_name") })
+        assertEquals(listOf(null, "$page/download/v34/Einspila-Android.apk", null), newer.map { it.opt("apk").takeIf { a -> a != JSONObject.NULL } })
+        assertEquals("33", answer.getString("current"))
+        assertEquals(503, LocalApi(store).handle("GET", "/api/v1/updates").status)
+    }
+
+    @Test
     fun `practice time adds up per day and song, keeps takes once and stays after the project`() {
         val api = LocalApi(store)
         val send = { extra: JSONObject -> api.handle("POST", "/api/v1/practice", headers = body(JSONObject()

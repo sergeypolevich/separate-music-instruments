@@ -558,5 +558,6 @@
 "Invalid plugin id": "ID e pavlefshme e shtojcës",
 "Invalid plugin file name": "Emër i pavlefshëm i skedarit të shtojcës",
 "Plugin file could not be saved": "Skedari i shtojcës nuk mund të ruhej",
-"Plugin file could not be deleted": "Skedari i shtojcës nuk mund të fshihej"
+"Plugin file could not be deleted": "Skedari i shtojcës nuk mund të fshihej",
+"Download {tag}": "Shkarko {tag}"
 }

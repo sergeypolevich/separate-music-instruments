@@ -59,6 +59,8 @@ def _serve(web, state, wav=None):
                 self._json([self._plugin(plugin_id) for plugin_id in catalog])
             elif path == "/api/v1/practice":
                 self._json(state.get("practice_history", {"days": [], "takes": []}))
+            elif path == "/api/v1/updates":
+                self._json(state["updates"])
             elif path == "/api/v1/projects":
                 self._json([{"project_id": "p1", "input_type": "search_query", "input_value": "Song", "source_id": "s",
                              "title": "Song", "created_at": "2026-11-14T10:00:00+00:00", "job_id": "j1", "job_status": "completed", "progress": 1}])
@@ -1412,5 +1414,38 @@ def test_the_tracks_controls_stay_off_the_waveforms_with_plugins(plugins):
             assert column.bounding_box()["width"] < min(wide, 97)
             browser.close()
         assert not found, found
+    finally:
+        server.shutdown()
+
+
+def test_a_phone_links_the_newest_release_apk_instead_of_installing_it():
+    """Version 33: Settings → Updates on a phone lists the newer releases; the newest one's APK is a link the browser
+    downloads (Android asks to install it); a release without one has no button, and nothing installs by itself."""
+    sync_playwright = pytest.importorskip("playwright.sync_api").sync_playwright
+    apk = "https://github.com/sergeypolevich/separate-music-instruments/releases/download/v34/Einspila-Android.apk"
+    release = lambda tag, link: {"tag_name": tag, "name": f"Version {tag[1:]}", "notes": "Fix", "published_at": "2027-01-01T00:00:00Z",
+                                 "url": f"https://github.com/sergeypolevich/separate-music-instruments/releases/tag/{tag}", "apk": link}
+    state = {"installed": {}, "requests": [], "data": {}, "chords": {"status": "none", "progress": 0, "error": None, "result": None},
+             "updates": {"current": "33", "mode": "android", "releases": [release("v34", apk), release("v33.1", None)]}}
+    server = _serve(ROOT / "web", state)
+    try:
+        with sync_playwright() as playwright:
+            browser, launch_error = _launch_browser(playwright)
+            if browser is None:
+                pytest.skip(f"No browser: {launch_error}")
+            page = browser.new_page(viewport={"width": 390, "height": 844})
+            page.add_init_script('window.audioStemsPlatform = "android"')
+            page.goto(f"http://127.0.0.1:{server.server_port}/#settings")
+            page.locator("#check-updates").click()
+            download = page.locator('[data-action="download-update"]')
+            download.wait_for()
+            assert download.text_content() == "Download v34" and download.get_attribute("href") == apk
+            assert page.locator(".release-card").count() == 2 and download.count() == 1
+            assert page.locator('[data-action="install-update"]').count() == 0
+            state["updates"]["releases"] = [release("v33.1", None)]
+            page.locator("#check-updates").click()
+            page.wait_for_function("document.querySelector('.release-card h3')?.textContent === 'Version 33.1'")
+            assert download.count() == 0 and page.locator('[data-action="install-update"]').count() == 0
+            browser.close()
     finally:
         server.shutdown()

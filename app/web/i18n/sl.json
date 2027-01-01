@@ -568,5 +568,6 @@
 "Invalid plugin id": "Neveljaven ID vtičnika",
 "Invalid plugin file name": "Neveljavno ime datoteke vtičnika",
 "Plugin file could not be saved": "Datoteke vtičnika ni bilo mogoče shraniti",
-"Plugin file could not be deleted": "Datoteke vtičnika ni bilo mogoče izbrisati"
+"Plugin file could not be deleted": "Datoteke vtičnika ni bilo mogoče izbrisati",
+"Download {tag}": "Prenesi {tag}"
 }

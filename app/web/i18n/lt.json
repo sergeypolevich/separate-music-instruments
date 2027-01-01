@@ -568,5 +568,6 @@
 "Invalid plugin id": "Netinkamas įskiepio ID",
 "Invalid plugin file name": "Netinkamas įskiepio failo pavadinimas",
 "Plugin file could not be saved": "Įskiepio failo išsaugoti nepavyko",
-"Plugin file could not be deleted": "Įskiepio failo ištrinti nepavyko"
+"Plugin file could not be deleted": "Įskiepio failo ištrinti nepavyko",
+"Download {tag}": "Atsisiųsti {tag}"
 }

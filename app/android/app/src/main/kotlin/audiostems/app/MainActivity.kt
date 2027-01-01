@@ -54,7 +54,7 @@ class MainActivity : Activity() {
                 .also { f -> runCatching { decode(file, f) }.onFailure { f.delete(); throw it } } }, Projects.log(this),
                 { signal, progress -> BeatThis(assets.open("beat_this.onnx").use { it.readBytes() }).use { it.logits(signal, progress) } },
                 { spect, frames, progress -> AllInOne.logits(spect, frames, AllInOne.MODELS.map { name -> { assets.open(name).use { it.readBytes() } } }, progress) }),
-            version = BuildConfig.VERSION_CODE.toString(), sendReport = ::sendReport,
+            version = BuildConfig.VERSION_CODE.toString(), sendReport = ::sendReport, releases = ::releases,
             temp = cacheDir, models = { getExternalFilesDir(null)!!.listFiles { f -> f.isFile }!!.sumOf { it.length() } },
             saveExport = { wav, rate, name ->
                 Exports.save(this, wav, rate, name)
@@ -65,6 +65,29 @@ class MainActivity : Activity() {
 
     private fun totalMemory() = getSystemService(android.app.ActivityManager::class.java)
         .let { android.app.ActivityManager.MemoryInfo().also(it::getMemoryInfo).totalMem }
+    /** The desktop's GitHubReleaseClient: the release list (at most 2 MB), read when the user checks for updates. */
+    private fun releases(): String {
+        val connection = java.net.URL(LocalApi.RELEASES_URL).openConnection() as java.net.HttpURLConnection
+        try {
+            connection.connectTimeout = 10_000; connection.readTimeout = 10_000
+            connection.setRequestProperty("Accept", "application/vnd.github+json")
+            connection.setRequestProperty("User-Agent", "Einspila-Updater")
+            if (connection.responseCode !in 200..299) throw java.io.IOException("GitHub answered ${connection.responseCode}")
+            val out = java.io.ByteArrayOutputStream()
+            connection.inputStream.use { input ->
+                val buffer = ByteArray(65536)
+                while (true) {
+                    val read = input.read(buffer).takeIf { it >= 0 } ?: break
+                    out.write(buffer, 0, read)
+                    if (out.size() > 2 * 1024 * 1024) throw java.io.IOException("the release list is too large")
+                }
+            }
+            return out.toString("UTF-8")
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     /** The desktop's send_report: one POST to the author's receiver (PRIVACY.md); an answer other than 2xx throws. */
     private fun sendReport(report: org.json.JSONObject) {
         val connection = java.net.URL(REPORT_URL).openConnection() as java.net.HttpURLConnection
@@ -147,7 +170,13 @@ class MainActivity : Activity() {
                 }
             }
 
-            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = request.url.host != HOST
+            // GitHub's pages (a release's notes, its APK) open in the browser, which downloads the APK; others stay closed
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                val url = request.url
+                if (url.host == HOST) return false
+                if (url.scheme == "https" && url.host == "github.com") runCatching { startActivity(Intent(Intent.ACTION_VIEW, url)) }
+                return true
+            }
         }
         // Android 15 draws the app under the status and navigation bars: keep the page clear of them.
         // A WebView does not draw with its own padding, so a frame around it takes it.
