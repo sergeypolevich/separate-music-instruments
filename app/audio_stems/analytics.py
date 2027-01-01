@@ -19,7 +19,7 @@ from urllib.request import Request, urlopen
 from uuid import uuid4
 
 from .config import _RECORD_FIELDS, _redact, _redacted
-from .updates import _REPOSITORY
+from .updates import _REPOSITORY, _SOURCE_REPOSITORY
 
 logger = logging.getLogger("audio_stems.analytics")
 
@@ -133,16 +133,19 @@ def collect_github_stats(db: sqlite3.Connection, get_json: Callable[[str], objec
     """Today's GitHub numbers into the github_* tables, once a day (False when today's are already there)."""
     if db.execute("SELECT 1 FROM github_downloads WHERE date = ?", (today,)).fetchone():
         return False
-    base = f"/repos/{_REPOSITORY}"
-    releases = get_json(f"{base}/releases?per_page=100")
+    base = f"/repos/{_SOURCE_REPOSITORY}"
+    downloads: dict[tuple[str, str], int] = {}  # a release is in both repositories: its counts add up
+    for repository in (_SOURCE_REPOSITORY, _REPOSITORY):
+        for release in get_json(f"/repos/{repository}/releases?per_page=100"):
+            for asset in release.get("assets", []):
+                key = (release["tag_name"], asset["name"])
+                downloads[key] = downloads.get(key, 0) + int(asset["download_count"])
     traffic = {kind: get_json(f"{base}/traffic/{kind}") for kind in ("views", "clones")}
     referrers = get_json(f"{base}/traffic/popular/referrers")
     db.execute("BEGIN")
     try:
-        for release in releases:
-            for asset in release.get("assets", []):
-                db.execute("INSERT OR REPLACE INTO github_downloads VALUES (?, ?, ?, ?)",
-                           (today, release["tag_name"], asset["name"], int(asset["download_count"])))
+        for (tag, name), count in downloads.items():
+            db.execute("INSERT OR REPLACE INTO github_downloads VALUES (?, ?, ?, ?)", (today, tag, name, count))
         for kind, answer in traffic.items():
             for day in answer.get(kind, []):  # the last day is still counting: replaced by the next start's
                 db.execute("INSERT OR REPLACE INTO github_traffic VALUES (?, ?, ?, ?)",

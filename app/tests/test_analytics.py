@@ -89,6 +89,8 @@ _GITHUB = {
 def _fake_github(asked):
     def open_url(request, timeout):
         asked.append((request.full_url, request.get_header("Authorization")))
+        if "/einspila/" in request.full_url:  # the downloads repository: the same release copied there
+            return _Answer([{"tag_name": "v24", "assets": [{"name": "Audio-Stems-Windows.zip", "download_count": 3}]}])
         return _Answer(_GITHUB[request.full_url.split("/separate-music-instruments/")[1]])
     return open_url
 
@@ -105,18 +107,18 @@ def test_github_numbers_are_collected_once_a_day(tmp_path):
     path = tmp_path / "analytics.db"
     collect_github_stats_now(path, run=_token, open_url=_fake_github(asked), today="20261125")
     collect_github_stats_now(path, run=_token, open_url=_fake_github(asked), today="20261125")  # again: skipped
-    assert len(asked) == 4 and all(header == "Bearer gho_secret" for _, header in asked)
+    assert len(asked) == 5 and all(header == "Bearer gho_secret" for _, header in asked)
     db = sqlite3.connect(path)
     try:
         assert sorted(db.execute("SELECT * FROM github_downloads").fetchall()) == [
-            ("20261125", "v24", "Audio-Stems-Windows.zip", 7), ("20261125", "v24", "Audio-Stems-macOS.zip", 2)]
+            ("20261125", "v24", "Audio-Stems-Windows.zip", 10), ("20261125", "v24", "Audio-Stems-macOS.zip", 2)]
         assert sorted(db.execute("SELECT * FROM github_traffic").fetchall()) == [
             ("20261123", "views", 10, 6), ("20261124", "clones", 153, 51), ("20261124", "views", 3, 1)]
         assert db.execute("SELECT * FROM github_referrers").fetchall() == [("20261125", "github.com", 4, 2)]
     finally:
         db.close()
     collect_github_stats_now(path, run=_token, open_url=_fake_github(asked), today="20261126")
-    assert len(asked) == 8  # the next day collects again
+    assert len(asked) == 10  # the next day collects again
 
 
 def test_github_numbers_without_a_token_or_with_a_failure_are_skipped(tmp_path, caplog):

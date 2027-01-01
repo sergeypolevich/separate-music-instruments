@@ -675,8 +675,8 @@ class LocalApi(
         JSONObject().put("error", JSONObject().put("code", code).put("message", message)).toString().byteInputStream())
 
     companion object {
-        const val RELEASES_URL = "https://api.github.com/repos/sergeypolevich/separate-music-instruments/releases?per_page=10"
-        private const val RELEASES = "https://github.com/sergeypolevich/separate-music-instruments/releases" // updates._RELEASE_PAGE_PREFIX
+        const val RELEASES_URL = "https://api.github.com/repos/sergeypolevich/einspila/releases?per_page=10"
+        private const val RELEASES = "https://github.com/sergeypolevich/einspila/releases" // updates._RELEASE_PAGE_PREFIX
         private const val APK = "Einspila-Android.apk" // a release's signed APK (none until the author's key exists: docs/ANDROID_STORE.md)
         /** analytics.clean_text: the given words (a title, a link; 3 characters or more) left out, secrets redacted,
          *  at most 500 characters. A phone's paths hold no user name, so there is no home folder to hide. */

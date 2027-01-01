@@ -62,7 +62,7 @@ Paid ways not taken: an OV/EV certificate (about $200–400 a year), Azure Artif
 
 ## How the desktop apps are built
 
-Both keep the desktop as it is: the launcher installs Python and the locked libraries on the first start (with uv, 2–3 GB, a few minutes), then opens the page in the browser; updates come from GitHub Releases as now. The code lives in a folder the user can write to, so the in-app updater keeps working:
+Both keep the desktop as it is: the launcher installs Python and the locked libraries on the first start (with uv, 2–3 GB, a few minutes), then opens the page in the browser; updates come from GitHub Releases: since version 34 from the downloads repository `sergeypolevich/einspila` (a copy of this repository's releases, made by its workflow **Mirror releases**), before it from this repository. The code lives in a folder the user can write to, so the in-app updater keeps working:
 
 - **Windows**: the installer copies the release's files to `%LOCALAPPDATA%\Programs\Einspila` (no administrator rights), adds «Einspila» to the Start menu (and the desktop if chosen) and an uninstaller. The shortcut runs `Start Windows.bat` in its window, which shows the first start's progress. Uninstalling removes the program and its Python environment, never `~/Einspila` (the songs, the database, the logs).
 - **macOS**: `Einspila.app` carries the release's files; its small launcher copies them to `~/Library/Application Support/Einspila` when that copy is missing or older than the app, then opens `Start MacOS.command` there in Terminal (the first start's progress). The signed bundle itself never changes, so its signature stays valid; the in-app updater updates the copy.

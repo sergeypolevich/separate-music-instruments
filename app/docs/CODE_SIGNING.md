@@ -4,7 +4,7 @@ Free code signing provided by [SignPath.io](https://about.signpath.io), certific
 
 ## What is signed
 
-The Windows installer `Einspila-Setup.exe` attached to the [GitHub Releases](https://github.com/sergeypolevich/separate-music-instruments/releases) of this repository. It is built by the `installer` job of `.github/workflows/release.yml` from the tagged source, on GitHub's runners, and only that build is submitted for signing. Nothing built on a personal computer is signed.
+The Windows installer `Einspila-Setup.exe` attached to the [GitHub Releases](https://github.com/sergeypolevich/separate-music-instruments/releases) of this repository and copied unchanged to the downloads repository [sergeypolevich/einspila](https://github.com/sergeypolevich/einspila/releases). It is built by the `installer` job of `.github/workflows/release.yml` from the tagged source, on GitHub's runners, and only that build is submitted for signing. Nothing built on a personal computer is signed.
 
 ## Roles
 

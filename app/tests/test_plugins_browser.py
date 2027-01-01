@@ -1422,9 +1422,9 @@ def test_a_phone_links_the_newest_release_apk_instead_of_installing_it():
     """Version 33: Settings → Updates on a phone lists the newer releases; the newest one's APK is a link the browser
     downloads (Android asks to install it); a release without one has no button, and nothing installs by itself."""
     sync_playwright = pytest.importorskip("playwright.sync_api").sync_playwright
-    apk = "https://github.com/sergeypolevich/separate-music-instruments/releases/download/v34/Einspila-Android.apk"
+    apk = "https://github.com/sergeypolevich/einspila/releases/download/v34/Einspila-Android.apk"
     release = lambda tag, link: {"tag_name": tag, "name": f"Version {tag[1:]}", "notes": "Fix", "published_at": "2027-01-01T00:00:00Z",
-                                 "url": f"https://github.com/sergeypolevich/separate-music-instruments/releases/tag/{tag}", "apk": link}
+                                 "url": f"https://github.com/sergeypolevich/einspila/releases/tag/{tag}", "apk": link}
     state = {"installed": {}, "requests": [], "data": {}, "chords": {"status": "none", "progress": 0, "error": None, "result": None},
              "updates": {"current": "33", "mode": "android", "releases": [release("v34", apk), release("v33.1", None)]}}
     server = _serve(ROOT / "web", state)

@@ -20,7 +20,8 @@ from urllib.request import Request, urlopen
 import zipfile
 
 
-_REPOSITORY = "sergeypolevich/separate-music-instruments"
+_REPOSITORY = "sergeypolevich/einspila"  # downloads only; versions up to 33 read the source repository, which keeps its releases
+_SOURCE_REPOSITORY = "sergeypolevich/separate-music-instruments"
 _RELEASES_URL = f"https://api.github.com/repos/{_REPOSITORY}/releases?per_page=10"
 _RELEASE_PAGE_PREFIX = f"https://github.com/{_REPOSITORY}/releases/tag/"
 _ARCHIVE_URL = f"https://github.com/{_REPOSITORY}/releases/download/"

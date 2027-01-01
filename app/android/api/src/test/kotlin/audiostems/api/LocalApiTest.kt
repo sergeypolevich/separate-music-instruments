@@ -38,7 +38,7 @@ class LocalApiTest {
 
     @Test
     fun `updates list the newer releases newest first, each with its APK only from the project, and a failed check says so`() {
-        val page = "https://github.com/sergeypolevich/separate-music-instruments/releases"
+        val page = "https://github.com/sergeypolevich/einspila/releases"
         fun release(tag: String, url: String = "$page/tag/$tag", apk: String? = null, draft: Boolean = false) = JSONObject()
             .put("tag_name", tag).put("name", "Version $tag").put("body", "notes").put("html_url", url).put("draft", draft)
             .put("published_at", "2027-01-01T00:00:00Z").put("assets", JSONArray().apply {

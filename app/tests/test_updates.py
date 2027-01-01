@@ -47,7 +47,7 @@ def release(tag="v2.1.0", *, prerelease=False):
         "tag_name": tag,
         "name": f"Release {tag}",
         "body": "Bug fixes and improvements",
-        "html_url": f"https://github.com/sergeypolevich/separate-music-instruments/releases/tag/{tag}",
+        "html_url": f"https://github.com/sergeypolevich/einspila/releases/tag/{tag}",
         "published_at": "2026-10-01T10:00:00Z",
         "draft": False,
         "prerelease": prerelease,
@@ -97,7 +97,7 @@ def test_github_release_client_uses_fixed_project_and_filters_drafts_and_prerele
     assert [item.tag_name for item in result] == ["v2.1.0"]
     assert result[0].notes == "Bug fixes and improvements"
     request, timeout = calls[0]
-    assert request.full_url == "https://api.github.com/repos/sergeypolevich/separate-music-instruments/releases?per_page=10"
+    assert request.full_url == "https://api.github.com/repos/sergeypolevich/einspila/releases?per_page=10"
     assert request.get_header("User-agent")
     assert timeout > 0
 
@@ -209,7 +209,7 @@ def test_a_zip_copy_downloads_its_systems_release_file_without_the_mac_resource_
     (root / "Start MacOS.command").write_text("#!/bin/sh old")
     updater = Updater(root, staging, open_url=github([release("v18")], release_zip(), asked=asked), version=lambda: "17")
     assert updater.apply("v18") == "staged"
-    assert asked == ["https://github.com/sergeypolevich/separate-music-instruments/releases/download/v18/Einspila-macOS.zip"]
+    assert asked == ["https://github.com/sergeypolevich/einspila/releases/download/v18/Einspila-macOS.zip"]
     assert apply_staged_update(root, staging) == "v18"
     assert not (root / "Audio Stems").exists() and not (root / "__MACOSX").exists()
 
