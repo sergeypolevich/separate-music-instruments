@@ -133,7 +133,7 @@ def build_catalog(web: Path = WEB) -> dict:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         block = f"plugin: {manifest_path.parent.name}"
         entries += [(block, "Title", manifest["name"], None), (block, "Description", manifest["description"], None)]
-        for script in sorted(manifest_path.parent.glob("*.mjs"), key=lambda path: path.name != "plugin.mjs"):
+        for script in sorted(manifest_path.parent.glob("*.mjs"), key=lambda path: (path.name != "plugin.mjs", path.name)):  # glob order differs by file system
             entries += [(block, widget, text, one) for _top, widget, text, one
                         in script_texts(script.read_text(encoding="utf-8"))]
     for module in sorted((web.parent / "audio_stems").glob("*.py")):
