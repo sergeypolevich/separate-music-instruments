@@ -24,7 +24,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate, Phone {
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
 
         let bundle = Bundle.main.resourceURL!
-        let version = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
+        // the release number (app/VERSION); CFBundleVersion is only the build number an upload needs
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
         app = IosApp(phone: self, runtime: OrtBridge(), web: bundle.appendingPathComponent("web").path, networks: bundle.appendingPathComponent("assets").path,
                      data: data.path, temp: temp.path, exports: files.urls(for: .documentDirectory, in: .userDomainMask)[0].path,
                      languages: Locale.preferredLanguages.joined(separator: ","), memory: Int64(ProcessInfo.processInfo.physicalMemory), version: version)

@@ -117,7 +117,8 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: app/ios
         run: |
-          xcodebuild build -quiet -project AudioStems.xcodeproj -scheme AudioStems -configuration Release -destination generic/platform=iOS -derivedDataPath build/xcode CODE_SIGNING_ALLOWED=NO
+          xcodebuild build -quiet -project AudioStems.xcodeproj -scheme AudioStems -configuration Release -destination generic/platform=iOS -derivedDataPath build/xcode CODE_SIGNING_ALLOWED=NO \
+            MARKETING_VERSION="$(tr -d '[:space:]' < ../VERSION)"
           plutil -lint build/xcode/Build/Products/Release-iphoneos/AudioStems.app/PrivacyInfo.xcprivacy  # the App Store's privacy manifest
           mkdir -p build/ipa/Payload
           cp -R build/xcode/Build/Products/Release-iphoneos/AudioStems.app build/ipa/Payload/
