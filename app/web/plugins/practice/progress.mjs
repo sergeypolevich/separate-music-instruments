@@ -78,9 +78,10 @@ export async function openProgress(ctx, add) {
   let weeks = false;
   const drawTime = () => {
     const buckets = practiceBuckets(history.days, weeks), w = 600, h = 150, top = 24, base = 128;
+    const total = minutes(buckets.reduce((sum, b) => sum + b.playing + b.recording, 0));
     const most = Math.max(60, ...buckets.map((b) => b.playing + b.recording)), slot = w / buckets.length;
     const svg = node("svg", { viewBox: `0 0 ${w} ${h}`, class: "practice-chart", role: "img",
-      "aria-label": ctx.t("Practice time per {unit}: {total} min in all", { unit: weeks ? ctx.t("week") : ctx.t("day"), total: minutes(buckets.reduce((s, b) => s + b.playing + b.recording, 0)) }) });
+      "aria-label": (weeks ? ctx.t("Practice time per week: {total} min in all", { total }) : ctx.t("Practice time per day: {total} min in all", { total })) });
     node("line", { x1: 0, x2: w, y1: base, y2: base, class: "practice-axis" }, svg);
     node("text", { x: 0, y: 18, class: "practice-tick" }, svg).textContent = ctx.t("{count} min", { count: minutes(most) });
     buckets.forEach((b, k) => {
@@ -110,7 +111,7 @@ export async function openProgress(ctx, add) {
 
   // Days: 12 weeks of squares, Monday on top, darker for more minutes.
   const days = streak(history.days);
-  h3(days ? ctx.t("{count} days in a row", { count: days }) : ctx.t("No practice today yet"));
+  h3(days ? ctx.tn(days, "{count} day in a row", "{count} days in a row") : ctx.t("No practice today yet"));
   const perDay = new Map();
   for (const entry of history.days) perDay.set(entry.day, (perDay.get(entry.day) || 0) + entry.playing + entry.recording);
   const first = monday(new Date());
