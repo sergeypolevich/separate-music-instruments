@@ -137,6 +137,54 @@ jobs:
           path: ${{ runner.temp }}/screenshots
           if-no-files-found: ignore
 
+  # The native app (app/native, docs/NATIVE.md): the Compose UI as a framework, the audio core as a static library
+  native:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.konan
+            ~/.gradle/caches
+          key: konan-native-${{ hashFiles('app/native/app/build.gradle.kts') }}
+          restore-keys: konan-
+      - name: The UI's framework, the audio core and the Xcode project
+        working-directory: app/native/ios
+        run: |
+          sh ../../android/gradlew -p ../app --no-daemon linkReleaseFrameworkIosSimulatorArm64
+          for sdk in iphonesimulator; do
+            cmake -S ../audio -B build/cmake-$sdk -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=$sdk -DCMAKE_OSX_ARCHITECTURES=arm64 \
+              -DCMAKE_OSX_DEPLOYMENT_TARGET=16.0 -DCMAKE_BUILD_TYPE=Release
+            cmake --build build/cmake-$sdk --target einspila_audio -j 4
+            mkdir -p build/audio-$sdk && cp build/cmake-$sdk/libeinspila_audio.a build/audio-$sdk/
+          done
+          brew install xcodegen
+          xcodegen
+      - name: The app in a simulator
+        working-directory: app/native/ios
+        env:
+          TEST_RUNNER_SCREENSHOTS: ${{ runner.temp }}/screenshots
+        run: |
+          mkdir -p "$TEST_RUNNER_SCREENSHOTS"
+          device=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS-26' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          set -o pipefail
+          xcodebuild test -project EinspilaNative.xcodeproj -scheme EinspilaNative -destination "id=$device" -derivedDataPath build/xcode 2>&1 |
+            grep -vE '^(    (cd|export|builtin|/Applications)|$|(Copy|Process|Compile|Emit|Swift|Write|Create|Register|Touch|Validate|Generate|Extract|Link|Ld|CpResource))'
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: native-screenshots
+          path: ${{ runner.temp }}/screenshots
+          if-no-files-found: ignore
+
   testflight:
     if: ${{ inputs.testflight }}
     needs: beats

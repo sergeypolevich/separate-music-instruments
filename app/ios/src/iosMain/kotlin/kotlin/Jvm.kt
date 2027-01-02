@@ -17,6 +17,7 @@ object System {
     fun nanoTime(): Long = start.elapsedNow().inWholeNanoseconds
     fun currentTimeMillis(): Long = (NSDate().timeIntervalSince1970 * 1000).toLong()
     fun getenv(name: String): String? = platform.posix.getenv(name)?.toKString()
+    fun getProperty(name: String): String? = if (name == "os.name") "iOS" else null
     fun arraycopy(from: FloatArray, at: Int, to: FloatArray, toAt: Int, count: Int) { from.copyInto(to, toAt, at, at + count) }
 }
 

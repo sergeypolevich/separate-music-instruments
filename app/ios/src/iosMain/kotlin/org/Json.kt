@@ -67,6 +67,10 @@ private fun StringBuilder.value(value: Any, indent: Int, depth: Int) {
     }
 }
 
+class JSONTokener(private val text: String) {
+    fun nextValue(): Any = Reader(text).whole()
+}
+
 private class Reader(private val text: String) {
     private var at = 0
 

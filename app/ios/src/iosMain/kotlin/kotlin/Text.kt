@@ -14,15 +14,16 @@ fun String.toByteArray(): ByteArray = encodeToByteArray()
 fun ByteArray.toString(@Suppress("UNUSED_PARAMETER") charset: Charsets.Charset): String = decodeToString()
 fun String.byteInputStream(): InputStream = ByteArrayInputStream(encodeToByteArray())
 
-private val FORMAT = Regex("%(?:\\.(\\d+)f|0(\\d)x|s|d)")
+private val FORMAT = Regex("%(?:\\.(\\d+)f|0(\\d)[xd]|s|d)")
 
-/** %.Nf, %0Nx (a byte without its sign), %s and %d. */
+/** %.Nf, %0Nx (a byte without its sign), %0Nd, %s and %d. */
 fun String.format(vararg values: Any?): String {
     var next = 0
     return FORMAT.replace(this) { found ->
         val value = values[next++]
         when {
             found.value.endsWith("x") -> (if (value is Byte) value.toInt() and 0xff else (value as Number).toInt()).toString(16).padStart(found.groupValues[2].toInt(), '0')
+            found.groupValues[2].isNotEmpty() -> (value as Number).toLong().toString().padStart(found.groupValues[2].toInt(), '0')
             found.value.endsWith("f") -> {
                 val digits = found.groupValues[1].toInt()
                 var scale = 1L

@@ -1,0 +1,53 @@
+# The native app for iPhone and iPad (docs/NATIVE.md): the Compose UI of ../app as a framework, the audio core of ../audio
+# as a static library. Made by XcodeGen (`xcodegen` here; the .xcodeproj is not in git). Before a build:
+# ../../android/gradlew -p ../app linkReleaseFrameworkIosSimulatorArm64 (or …IosArm64) and the core by CMake into
+# build/audio-<sdk> (.github/workflows/ios.yml, job native).
+name: EinspilaNative
+options:
+  bundleIdPrefix: com.einspila
+  deploymentTarget: { iOS: "16.0" }
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1"
+    CURRENT_PROJECT_VERSION: "1"
+    EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64
+    FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]: $(SRCROOT)/../app/build/bin/iosArm64/releaseFramework
+    FRAMEWORK_SEARCH_PATHS[sdk=iphonesimulator*]: $(SRCROOT)/../app/build/bin/iosSimulatorArm64/releaseFramework
+    LIBRARY_SEARCH_PATHS[sdk=iphoneos*]: $(SRCROOT)/build/audio-iphoneos
+    LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]: $(SRCROOT)/build/audio-iphonesimulator
+targets:
+  EinspilaNative:
+    type: application
+    platform: iOS
+    sources: [app]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.einspila.preview # next to the current app, not over it
+        OTHER_LDFLAGS: $(inherited) -framework EinspilaKit -leinspila_audio -lc++ -lsqlite3 -framework AVFoundation -framework AudioToolbox -framework CoreAudio
+        TARGETED_DEVICE_FAMILY: "1,2"
+    info:
+      path: app/Info.plist
+      properties:
+        CFBundleDisplayName: Einspila
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        CADisableMinimumFrameDurationOnPhone: true # Compose draws at the screen's own rate (120 Hz where there is one)
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIBackgroundModes: [audio]
+  EinspilaNativeTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [tests]
+    dependencies: [{ target: EinspilaNative }]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  EinspilaNative:
+    build: { targets: { EinspilaNative: all, EinspilaNativeTests: [test] } }
+    test:
+      config: Release
+      targets: [EinspilaNativeTests]

@@ -15,6 +15,21 @@ val core = "../../android" // the phones' Kotlin core, the same files (docs/NATI
 kotlin {
     jvm("desktop")
     androidTarget { compilerOptions { jvmTarget = JvmTarget.JVM_17 } }
+    // iPhone and iPad: the same UI (src/ui) and core; the audio core through cinterop, linked by the Xcode app (../ios)
+    listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
+        target.compilations.getByName("main") {
+            cinterops.create("einspila_audio") { definitionFile = file("../audio/einspila_audio.def"); includeDirs("../audio/include") }
+            compileTaskProvider.configure {
+                compilerOptions {
+                    freeCompilerArgs.add("-Xallow-kotlin-package") // ../../ios/src/iosMain/kotlin/kotlin: what Kotlin/JVM has unimported
+                    optIn.addAll("kotlin.experimental.ExperimentalObjCRefinement", "kotlin.time.ExperimentalTime", "kotlinx.cinterop.ExperimentalForeignApi",
+                        "kotlinx.cinterop.BetaInteropApi", "kotlin.experimental.ExperimentalNativeApi", "kotlin.native.runtime.NativeRuntimeApi",
+                        "kotlin.concurrent.atomics.ExperimentalAtomicApi")
+                }
+            }
+        }
+        target.binaries.framework { baseName = "EinspilaKit"; isStatic = true }
+    }
 
     sourceSets {
         commonMain.dependencies {
@@ -23,11 +38,13 @@ kotlin {
             implementation(compose.material3)
         }
         // the desktop and Android reach the audio core the same way, through JNI
+        // the UI and the core for every platform: not a shared source set, as they use java.* (iOS: ../../ios's stand-ins)
+        val shared = listOfNotNull("src/ui/kotlin", "$core/engine/src/main/kotlin", "$core/api/src/main/kotlin",
+            "$core/app/src/${if (youtube) "youtube" else "noyoutube"}/kotlin", // Sources.kt
+            "$core/youtube/src/main/kotlin".takeIf { youtube })
         val jniMain by creating {
             dependsOn(commonMain.get())
-            kotlin.srcDirs("$core/engine/src/main/kotlin", "$core/api/src/main/kotlin")
-            kotlin.srcDir("$core/app/src/${if (youtube) "youtube" else "noyoutube"}/kotlin") // Sources.kt
-            if (youtube) kotlin.srcDir("$core/youtube/src/main/kotlin")
+            kotlin.srcDirs(shared)
         }
         named("desktopMain") {
             dependsOn(jniMain)
@@ -41,6 +58,10 @@ kotlin {
             implementation(compose.desktop.uiTestJUnit4)
             implementation(compose.desktop.currentOs)
             implementation(kotlin("test"))
+        }
+        iosMain {
+            kotlin.srcDirs(shared)
+            kotlin.srcDirs(listOf("java", "org", "ai", "kotlin").map { "../../ios/src/iosMain/kotlin/$it" })
         }
         androidMain {
             dependsOn(jniMain)

@@ -19,7 +19,12 @@ FetchContent_Declare(linear URL https://github.com/Signalsmith-Audio/linear/arch
     URL_HASH SHA256=2cb10d84b96c626255ab46c4aa4c80f64ae532be487063cff6a08903c1445a56 SOURCE_SUBDIR none)  # MIT
 FetchContent_MakeAvailable(miniaudio stretch linear)
 
-add_library(einspila_audio SHARED src/engine.cpp)
+if(IOS)  # linked into the Xcode app with the Kotlin framework (../ios); the app sets the audio session itself
+    add_library(einspila_audio STATIC src/engine.cpp)
+    target_compile_definitions(einspila_audio PRIVATE MA_NO_AVFOUNDATION)
+else()
+    add_library(einspila_audio SHARED src/engine.cpp)
+endif()
 target_include_directories(einspila_audio PRIVATE include ${miniaudio_SOURCE_DIR} ${stretch_SOURCE_DIR}/include ${linear_SOURCE_DIR}/include)
 if(ANDROID)  # the NDK's sysroot has jni.h
     target_sources(einspila_audio PRIVATE src/jni.cpp)

@@ -1,0 +1,3 @@
+# The audio core's C API for Kotlin/Native (iOS); the library itself is linked by the Xcode app.
+headers = einspila_audio.h
+package = einspila_audio

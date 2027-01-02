@@ -4,3 +4,4 @@ resources/
 .cxx/
 .kotlin/
 local.properties
+ios/*.xcodeproj/
