@@ -135,6 +135,37 @@ def free_port():
         return listener.getsockname()[1]
 
 
+def scenario(page, results: dict, phase, opened: float) -> None:
+    """The steps every platform is measured on, from a page that is loading (`opened`: when it started)."""
+    page.wait_for_selector(".project-tab", timeout=60000)
+    try:  # the first start asks whether to tell the author it works: no
+        page.locator("#confirm-dialog button", has_text="No, thanks").click(timeout=5000)
+    except Exception:
+        pass
+    if len(page.query_selector_all("#playback-panel audio")) < 6:
+        page.click(".project-tab")
+    page.wait_for_function("(() => { const a = [...document.querySelectorAll('#playback-panel audio')];"
+                           " return a.length === 6 && a.every((x) => x.readyState >= 3); })()", timeout=120000)
+    results["open_ready_s"] = round(time.time() - opened, 2)
+    phase("opened_idle", 15)
+    pressed = time.time()
+    page.keyboard.press("Space")
+    page.wait_for_function("(() => { const a = document.querySelector('#playback-panel audio');"
+                           " return !a.paused && a.currentTime > 0.05; })()", timeout=30000)
+    results["first_sound_s"] = round(time.time() - pressed, 2)
+    phase("play_100", 60)
+    changed = time.time()
+    page.evaluate("(() => { const s = document.querySelector('[data-control=speed]'); s.value = '75';"
+                  " s.dispatchEvent(new Event('input', { bubbles: true })); })()")
+    page.wait_for_function("document.querySelector('.footer-speed').dataset.engine === 'stretch'", timeout=300000)
+    results["speed_ready_s"] = round(time.time() - changed, 2)
+    phase("play_75", 60)
+    page.keyboard.press("Space")
+    phase("paused", 30)
+    results["latency"] = page.evaluate("window.__contexts.map((c) => ({ rate: c.sampleRate,"
+                                       " base_ms: Math.round(c.baseLatency * 1000), output_ms: Math.round((c.outputLatency || 0) * 1000) }))")
+
+
 def main(out: Path) -> None:
     scratch = Path(tempfile.mkdtemp(prefix="einspila-measure-"))
     results = {"system": f"{platform.system()} {platform.release()}", "machine": platform.machine(),
@@ -174,17 +205,6 @@ def main(out: Path) -> None:
             page.add_init_script(HOOK)
             opened = time.time()
             page.goto(base + "/")
-            page.wait_for_selector(".project-tab", timeout=60000)
-            try:  # the first start asks whether to tell the author it works: no
-                page.locator("#confirm-dialog button", has_text="No, thanks").click(timeout=5000)
-            except Exception:
-                pass
-            if len(page.query_selector_all("#playback-panel audio")) < 6:
-                page.click(".project-tab")
-            page.wait_for_function("(() => { const a = [...document.querySelectorAll('#playback-panel audio')];"
-                                   " return a.length === 6 && a.every((x) => x.readyState >= 3); })()", timeout=120000)
-            results["open_ready_s"] = round(time.time() - opened, 2)
-            results["start_to_ready_s"] = round(time.time() - started, 2)
 
             def phase(name, seconds):
                 cpu, start = cpu_seconds(), time.time()
@@ -192,23 +212,8 @@ def main(out: Path) -> None:
                 end = time.time()
                 results[name] = {**sampler.window(start, end), "cpu_percent": round((cpu_seconds() - cpu) / (end - start) * 100)}
 
-            phase("opened_idle", 15)
-            pressed = time.time()
-            page.keyboard.press("Space")
-            page.wait_for_function("(() => { const a = document.querySelector('#playback-panel audio');"
-                                   " return !a.paused && a.currentTime > 0.05; })()", timeout=30000)
-            results["first_sound_s"] = round(time.time() - pressed, 2)
-            phase("play_100", 60)
-            changed = time.time()
-            page.evaluate("(() => { const s = document.querySelector('[data-control=speed]'); s.value = '75';"
-                          " s.dispatchEvent(new Event('input', { bubbles: true })); })()")
-            page.wait_for_function("document.querySelector('.footer-speed').dataset.engine === 'stretch'", timeout=300000)
-            results["speed_ready_s"] = round(time.time() - changed, 2)
-            phase("play_75", 60)
-            page.keyboard.press("Space")
-            phase("paused", 30)
-            results["latency"] = page.evaluate("window.__contexts.map((c) => ({ rate: c.sampleRate,"
-                                               " base_ms: Math.round(c.baseLatency * 1000), output_ms: Math.round((c.outputLatency || 0) * 1000) }))")
+            scenario(page, results, phase, opened)
+            results["start_to_ready_s"] = round(results["open_ready_s"] + opened - started, 2)
             browser.close()
         sampler.stop = True
     finally:

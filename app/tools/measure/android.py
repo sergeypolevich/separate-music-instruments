@@ -1,0 +1,155 @@
+"""The page's resources in the Android app (WebView) on an emulator: the same project and steps as page.py.
+
+A finished six-stem project is put straight into the app's project folder (no separation), the app is started,
+its WebView is driven through DevTools (debug builds allow it). Memory: PSS of the app's process and the WebView's
+renderer (Android 8+ runs it apart), summed, once a second; CPU: their /proc times per phase. Needs `adb root`
+(a google_apis emulator image) and the debug APK installed.
+
+Usage: python tools/measure/android.py <out.json>"""
+import json
+import re
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import uuid
+from pathlib import Path
+
+import numpy as np
+import soundfile
+from playwright.sync_api import sync_playwright
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from page import HOOK, SIX, TITLE, scenario, stems  # noqa: E402
+
+PACKAGE = "com.einspila.app"
+PROJECTS = f"/sdcard/Android/data/{PACKAGE}/files/projects"
+
+
+def adb(*arguments: str) -> str:
+    return subprocess.run(["adb", *arguments], check=True, capture_output=True, text=True).stdout
+
+
+def peaks(path: Path, asset: str, points: int) -> dict:
+    """The waveform file the app's worker writes next to a stem (Worker.waveform), from numpy."""
+    audio, rate = soundfile.read(path, dtype="float32")
+    level = np.abs(audio).max(axis=1)
+    buckets = np.array_split(level, points)
+    return {"asset_id": asset, "sample_rate": rate, "channels": 2, "frame_count": len(level),
+            "duration_seconds": len(level) / rate, "start_seconds": 0.0,
+            "levels": [float(min(1.0, b.max())) for b in buckets]}
+
+
+def seed(folder: Path) -> str:
+    project_id = str(uuid.uuid4())
+    project = folder / project_id
+    project.mkdir()
+    stems(project)
+    source = (project / "vocals.flac").read_bytes()
+    (project / "source.flac").write_bytes(source)
+    assets = [{"asset_id": str(uuid.uuid4()), "asset_type": "source_audio", "stem_name": None, "media_format": "flac",
+               "byte_size": len(source), "available": True}]
+    for name in SIX:
+        asset = str(uuid.uuid4())
+        (project / f"{name}.flac").rename(project / f"{asset}.flac")
+        for points in (1024, 8192):
+            (project / f"{asset}.{points}.json").write_text(json.dumps(peaks(project / f"{asset}.flac", asset, points)))
+        assets.append({"asset_id": asset, "asset_type": "stem", "stem_name": name, "media_format": "flac",
+                       "byte_size": (project / f"{asset}.flac").stat().st_size, "available": True})
+    (project / "project.json").write_text(json.dumps({
+        "project_id": project_id, "batch_id": str(uuid.uuid4()), "input_type": "local_file",
+        "input_value": "0000000000000000.flac/Measure song.flac", "source_id": None, "title": TITLE, "name": None,
+        "created_at": "2027-01-01T00:00:00Z", "start_seconds": 0.0, "shared_bytes": 0, "progress": 1.0,
+        "source": "source.flac", "disk_bytes": sum(a["byte_size"] for a in assets), "assets": assets,
+        "job": {"job_id": str(uuid.uuid4()), "status": "completed", "current_stage": "separation", "retry_count": 0,
+                "error_summary": None, "input_value": "0000000000000000.flac/Measure song.flac",
+                "separation_options": {"model_name": "bs_roformer_sw", "device": "cpu"}}}, indent=1))
+    return project_id
+
+
+class Sampler(threading.Thread):
+    """PSS (kB) and CPU ticks of the app's processes: the app and WebView's sandboxed renderer."""
+
+    SCRIPT = ("for p in $(pidof " + PACKAGE + ") $(pgrep -f sandboxed_process); do echo PID $p; "
+              "grep -E '^Pss:' /proc/$p/smaps_rollup; cat /proc/$p/stat; done")
+
+    def __init__(self):
+        super().__init__(daemon=True)
+        self.samples, self.stop = [], False
+
+    def read(self):
+        memory, ticks = 0, 0
+        for line in adb("shell", self.SCRIPT).splitlines():
+            if line.startswith("Pss:"):
+                memory += int(line.split()[1]) * 1024
+            elif ")" in line:
+                fields = line.rsplit(")", 1)[1].split()
+                ticks += int(fields[11]) + int(fields[12])  # utime and stime, fields 14 and 15 of /proc/pid/stat
+        return memory, ticks
+
+    def run(self):
+        while not self.stop:
+            try:
+                memory, _ticks = self.read()
+                self.samples.append({"t": time.time(), "total": memory})
+            except subprocess.CalledProcessError:
+                pass
+            time.sleep(1)
+
+    def window(self, start, end):
+        rows = [r["total"] for r in self.samples if start <= r["t"] <= end]
+        return {"peak_mb": round(max(rows) / 1e6), "mean_mb": round(sum(rows) / len(rows) / 1e6)}
+
+
+def main(out: Path) -> None:
+    adb("root")
+    time.sleep(3)
+    results = {"device": adb("shell", "getprop", "ro.product.model").strip(),
+               "android": adb("shell", "getprop", "ro.build.version.release").strip(),
+               "ram_mb": int(re.search(r"MemTotal:\s+(\d+)", adb("shell", "cat", "/proc/meminfo"))[1]) // 1024}
+    with tempfile.TemporaryDirectory() as scratch:
+        project_id = seed(Path(scratch))
+        adb("shell", "am", "force-stop", PACKAGE)
+        adb("shell", "mkdir", "-p", PROJECTS)
+        adb("push", str(Path(scratch) / project_id), f"{PROJECTS}/{project_id}")
+    # the stems were written by adb: hand them to the app's user
+    owner = adb("shell", "stat", "-c", "%u:%g", f"/sdcard/Android/data/{PACKAGE}/files").strip()
+    adb("shell", "chown", "-R", owner, f"{PROJECTS}/{project_id}")
+    adb("shell", "restorecon", "-R", f"{PROJECTS}/{project_id}")
+    launched = adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/audiostems.app.MainActivity")
+    results["activity_start_ms"] = int(re.search(r"TotalTime: (\d+)", launched)[1])
+    pid = ""
+    for _ in range(60):
+        pid = adb("shell", "pidof", PACKAGE).strip()
+        if pid and f"webview_devtools_remote_{pid}" in adb("shell", "cat", "/proc/net/unix"):
+            break
+        time.sleep(1)
+    adb("forward", "tcp:9222", f"localabstract:webview_devtools_remote_{pid}")
+    sampler = Sampler()
+    sampler.start()
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.connect_over_cdp("http://127.0.0.1:9222")
+        page = browser.contexts[0].pages[0]
+        results["webview"] = browser.version
+        page.add_init_script(HOOK)
+        opened = time.time()
+        page.reload()
+
+        def phase(name, seconds):
+            _memory, ticks = sampler.read()
+            start = time.time()
+            time.sleep(seconds)
+            end = time.time()
+            _memory, after = sampler.read()
+            results[name] = {**sampler.window(start, end), "cpu_percent": round((after - ticks) / (end - start))}  # 100 ticks a second
+
+        scenario(page, results, phase, opened)
+    sampler.stop = True
+    adb("shell", "am", "force-stop", PACKAGE)
+    out.write_text(json.dumps(results, indent=2), encoding="utf-8")
+    print(json.dumps(results, indent=2))
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]))

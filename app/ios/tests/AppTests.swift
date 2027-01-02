@@ -114,6 +114,85 @@ final class AppTests: XCTestCase {
         try await js("document.cookie = 'audio-stems-language=en; path=/'")
     }
 
+    /// The page's resources for tools/measure (MEASURE=1 only): the six-stem project of tools/measure/page.py put in
+    /// the app's folder, then the same steps; each phase prints «MEASURE <name> <start> <end>» for ios_sampler.py.
+    func testMeasurePlayback() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["MEASURE"] == "1", "only for tools/measure")
+        try await wait(60, "the page", "return document.readyState === 'complete' && !!document.querySelector('#search-trigger')")
+        try? await js("document.querySelector('#confirm-cancel').click()") // «Tell the author it works?»
+        let id = UUID().uuidString.lowercased(), rate = 44100, frames = 240 * rate
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("AudioStems/projects/\(id)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        var assets: [[String: Any]] = []
+        for (n, name) in ["vocals", "drums", "bass", "guitar", "piano", "other"].enumerated() {
+            let asset = UUID().uuidString.lowercased()
+            var samples = [Int16](repeating: 0, count: frames * 2), peaks = [Double](repeating: 0, count: 8192), seed = UInt64(n + 1)
+            for i in 0..<frames {
+                let t = Double(i) / Double(rate), beat = (t * 2).truncatingRemainder(dividingBy: 1)
+                seed = seed &* 6364136223846793005 &+ 1442695040888963407
+                let noise = Double(Int64(bitPattern: seed) >> 11) / Double(1 << 52)
+                let v = 0.3 * sin(2 * .pi * 110 * Double(n + 1) * t) * (0.6 + 0.4 * sin(t * Double(n + 1))) + 0.2 * noise * exp(-beat * Double(8 + n * 4))
+                let clipped = max(-1, min(1, v))
+                samples[2 * i] = Int16(clipped * 32767); samples[2 * i + 1] = samples[2 * i]
+                peaks[i * 8192 / frames] = max(peaks[i * 8192 / frames], abs(clipped))
+            }
+            let wav = FileManager.default.temporaryDirectory.appendingPathComponent("\(asset).wav"), flac = dir.appendingPathComponent("\(asset).flac")
+            var data = Data(count: 44)
+            samples.withUnsafeBytes { data.append(contentsOf: $0) }
+            try data.write(to: wav)
+            try Audio.encodeFlac(wav, to: flac, rate: rate)
+            try FileManager.default.removeItem(at: wav)
+            for points in [1024, 8192] {
+                let levels = stride(from: 0, to: 8192, by: 8192 / points).map { peaks[$0..<($0 + 8192 / points)].max()! }
+                let waveform: [String: Any] = ["asset_id": asset, "sample_rate": rate, "channels": 2, "frame_count": frames,
+                                               "duration_seconds": Double(frames) / Double(rate), "start_seconds": 0.0, "levels": levels]
+                try JSONSerialization.data(withJSONObject: waveform).write(to: dir.appendingPathComponent("\(asset).\(points).json"))
+            }
+            let size = (try FileManager.default.attributesOfItem(atPath: flac.path)[.size] as! NSNumber).intValue
+            assets.append(["asset_id": asset, "asset_type": "stem", "stem_name": name, "media_format": "flac", "byte_size": size, "available": true])
+        }
+        let first = assets[0]["asset_id"] as! String
+        try FileManager.default.copyItem(at: dir.appendingPathComponent("\(first).flac"), to: dir.appendingPathComponent("source.flac"))
+        assets.insert(["asset_id": UUID().uuidString.lowercased(), "asset_type": "source_audio", "stem_name": NSNull(), "media_format": "flac",
+                       "byte_size": assets[0]["byte_size"]!, "available": true], at: 0)
+        let input = "0000000000000000.flac/Measure song.flac"
+        let project: [String: Any] = [
+            "project_id": id, "batch_id": UUID().uuidString.lowercased(), "input_type": "local_file", "input_value": input, "source_id": NSNull(),
+            "title": "Measure song", "name": NSNull(), "created_at": "2027-01-01T00:00:00Z", "start_seconds": 0.0, "shared_bytes": 0, "progress": 1.0,
+            "source": "source.flac", "disk_bytes": assets.map { $0["byte_size"] as! Int }.reduce(0, +), "assets": assets,
+            "job": ["job_id": UUID().uuidString.lowercased(), "status": "completed", "current_stage": "separation", "retry_count": 0,
+                    "error_summary": NSNull(), "input_value": input, "separation_options": ["model_name": "bs_roformer_sw", "device": "cpu"]]]
+        try JSONSerialization.data(withJSONObject: project).write(to: dir.appendingPathComponent("project.json"))
+
+        func mark(_ name: String, _ start: Date, _ end: Date = Date()) { print("MEASURE \(name) \(start.timeIntervalSince1970) \(end.timeIntervalSince1970)") }
+        func phase(_ name: String, _ seconds: UInt64) async throws {
+            let start = Date()
+            try await Task.sleep(nanoseconds: seconds * 1_000_000_000)
+            mark(name, start)
+        }
+        try await Task.sleep(nanoseconds: 10_000_000_000)  // the stems' buffers written above are given back
+        let opened = Date()
+        try await js("location.reload()")
+        try await wait(60, "the project tab", "return !!document.querySelector('.project-tab')")
+        try await js("if (!document.querySelector('[data-action=toggle]')) document.querySelector('.project-tab').click()")
+        try await wait(300, "the decoded stems", "return !!document.querySelector('[data-action=toggle]') && !!document.querySelector('[data-engine=stretch]')")
+        mark("open_ready", opened)
+        try await phase("opened_idle", 15)
+        let before = try await js("return document.querySelector('#detail-time').textContent") as? String
+        try await js("document.querySelector('[data-action=toggle]').click()")
+        try await phase("play_100", 60)
+        let after = try await js("return document.querySelector('#detail-time').textContent") as? String
+        XCTAssertNotEqual(before, after)
+        let changed = Date()
+        try await js("const s = document.querySelector('[data-control=speed]'); s.value = '75'; s.dispatchEvent(new Event('input', { bubbles: true }))")
+        try await wait(60, "75 %", "return document.querySelector('.footer-speed').dataset.engine === 'stretch'")
+        mark("speed_ready", changed)
+        try await phase("play_75", 60)
+        try await js("document.querySelector('[data-action=toggle]').click()")
+        try await phase("paused", 30)
+        await picture("measured")
+    }
+
     /// The system's codecs: a FLAC of a 16-bit WAV holds its samples, and decodes to them.
     func testFlacKeepsTheSamples() throws {
         let folder = FileManager.default.temporaryDirectory
