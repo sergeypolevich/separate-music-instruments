@@ -8,7 +8,7 @@ import java.io.File
 import java.net.URLEncoder
 
 /** The page's /api/v1 called in the process: the same routes, shapes and messages the page used (LocalApi). */
-class Backend(val api: LocalApi) {
+class Backend(val api: LocalApi, val prefs: Prefs) {
     class Failed(val status: Int, message: String) : Exception(message)
 
     /** The answer's JSON (an object or an array), or [Failed] with the server's message. */

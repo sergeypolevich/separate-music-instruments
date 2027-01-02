@@ -56,6 +56,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.BiasAlignment
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.TextStyle
 import audiostems.audio.NativeAudio
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -71,9 +84,10 @@ private val LEFT = 190.dp
 private class Stem(val name: String, val assetId: String, val path: String)
 
 /** A finished project: its stems in the audio core, a row each (name, S, M, volume 0–200 %, the waveform), the
- *  transport, the speed and the delete button, as app.js setupProjectPlayback lays them out. */
+ *  transport, the speed and the delete button, as app.js setupProjectPlayback lays them out. [register] hands the
+ *  window its hotkeys' targets (null when the player goes). */
 @Composable
-fun Mixer(backend: Backend, projectId: String, deleted: () -> Unit) {
+fun Mixer(backend: Backend, projectId: String, register: (Controls?) -> Unit, changed: () -> Unit) {
     val detail by produceState<JSONObject?>(null, projectId) { value = withContext(Dispatchers.IO) { runCatching { backend.project(projectId) }.onFailure { it.printStackTrace() }.getOrNull() } }
     val project = detail ?: return
     val stems = remember(project) {
@@ -84,29 +98,36 @@ fun Mixer(backend: Backend, projectId: String, deleted: () -> Unit) {
             .mapNotNull { a -> backend.file(a.getString("asset_id"))?.takeIf { it.isFile }?.let { Stem(a.getString("stem_name"), a.getString("asset_id"), it.path) } }
     }
     if (stems.isEmpty()) return
-    key(projectId) { Player(backend, project, stems, deleted) }
+    key(projectId) { Player(backend, project, stems, register, changed) }
 }
 
+/** The page's fader snap (playback.mjs snapFaderPercent): 95–105 % is 100 %. */
+fun snap(value: Float) = if (value in .95f..1.05f) 1f else value
+
 @Composable
-private fun Player(backend: Backend, project: JSONObject, stems: List<Stem>, deleted: () -> Unit) {
+private fun Player(backend: Backend, project: JSONObject, stems: List<Stem>, register: (Controls?) -> Unit, changed: () -> Unit) {
     val palette = LocalPalette.current
+    val projectId = project.getString("project_id")
     val player = remember { NativeAudio.open(stems.map { it.path }.toTypedArray()) }
-    DisposableEffect(player) { onDispose { NativeAudio.close(player) } }
+    DisposableEffect(player) { onDispose { register(null); NativeAudio.close(player) } }
     val duration = remember { NativeAudio.duration(player) }
     val volumes = remember { mutableStateListOf(*Array(stems.size) { 1f }) }
     val solo = remember { mutableStateListOf(*Array(stems.size) { false }) }
     val muted = remember { mutableStateListOf(*Array(stems.size) { false }) }
-    var master by remember { mutableStateOf(1f) }
+    val masterKey = "master-volume:$projectId"  // remembered for each project, as the page's audio-stems-master-volume
+    var master by remember { mutableStateOf(backend.prefs.float(masterKey, 1f)) }
     var playing by remember { mutableStateOf(false) }
     var speed by remember { mutableStateOf(100f) }
+    var selected by remember { mutableStateOf(0) }
     var asking by remember { mutableStateOf(false) }
     val position = remember { mutableDoubleStateOf(0.0) }
     val seconds by remember { derivedStateOf { position.doubleValue.toInt() } }
+    val anySolo = solo.any { it }
+    fun heard(i: Int) = !muted[i] && (!anySolo || solo[i])
 
     // what is heard: the volume, then M, then S (any solo silences the rest), then the master
     LaunchedEffect(volumes.toList(), solo.toList(), muted.toList(), master) {
-        val anySolo = solo.any { it }
-        stems.indices.forEach { i -> NativeAudio.setGain(player, i, if (muted[i] || (anySolo && !solo[i])) 0f else volumes[i] * master) }
+        stems.indices.forEach { i -> NativeAudio.setGain(player, i, if (heard(i)) volumes[i] * master else 0f) }
     }
     LaunchedEffect(playing) {
         // 30 times a second, a new value only when the playhead moves 1/4096 of the song
@@ -125,36 +146,59 @@ private fun Player(backend: Backend, project: JSONObject, stems: List<Stem>, del
         NativeAudio.seek(player, to.coerceIn(0.0, duration))
         position.doubleValue = NativeAudio.position(player)
     }
+    fun setMaster(value: Float) { master = value.coerceIn(0f, 2f); backend.prefs.put(masterKey, master.toDouble()) }
+    fun setSpeed(value: Float) { if (value != speed) { speed = value; NativeAudio.setRate(player, value / 100.0) } }
+    LaunchedEffect(Unit) {
+        register(object : Controls {
+            override fun toggle() = toggle()
+            override fun seekBy(seconds: Double) = seek(NativeAudio.position(player) + seconds)
+            override fun seekTo(seconds: Double) = seek(seconds)
+            override fun toStartAndPause() { if (playing) toggle(); seek(0.0) }
+            override fun nudgeMaster(percent: Int) = setMaster(Math.round(master * 100 + percent) / 100f)
+            override fun nudgeGain(percent: Int) { volumes[selected] = snap((Math.round(volumes[selected] * 100 + percent) / 100f).coerceIn(0f, 2f)) }
+            override fun press(solo: Boolean) { if (solo) solo(selected) else mute(selected) }
+            override fun select(stem: String) { stems.indexOfFirst { it.name == stem }.takeIf { it >= 0 }?.let { selected = it } }
+            override fun cycle(step: Int) { selected = (selected + step + stems.size) % stems.size }
+            private fun solo(i: Int) { solo[i] = !solo[i] }
+            private fun mute(i: Int) { muted[i] = !muted[i] }
+        })
+    }
 
     Column(Modifier.fillMaxSize().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.width(LEFT)) {
                 Icon(Icons.speaker, "Master volume", Modifier.size(16.dp), tint = palette.muted)
-                Fader(master, 0f..2f, "Master volume") { master = it }
+                Fader(master, 0f..2f, "Master volume") { setMaster(snap(it)) }
             }
             Spacer(Modifier.width(12.dp))
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SquareButton(if (playing) Icons.pause else Icons.play, if (playing) "Pause" else "Play", size = 52) { toggle() }
-                SquareButton(Icons.start, "To the start", size = 52) { seek(0.0) }
+                SquareButton(Icons.start, "Stop and go to the start", size = 52) { if (playing) toggle(); seek(0.0) }
                 Spacer(Modifier.width(8.dp))
-                Text(projectName(project), Modifier.weight(1f), color = palette.text, fontSize = 24.sp, fontWeight = FontWeight.Bold,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text("%d:%02d / %d:%02d".format(seconds / 60, seconds % 60, duration.toInt() / 60, duration.toInt() % 60), color = palette.text, fontSize = 15.sp)
+                Title(projectName(project), Modifier.weight(1f)) { name ->
+                    runCatching { backend.call("PATCH", "projects/$projectId", JSONObject().put("name", name)) }
+                    changed()
+                }
+                Text("%d:%02d / %d:%02d".format(seconds / 60, seconds % 60, duration.toInt() / 60, duration.toInt() % 60), color = palette.text,
+                    fontSize = 15.sp, fontWeight = FontWeight.Light)
             }
         }
         Column(Modifier.fillMaxWidth()) {
             stems.forEachIndexed { i, stem ->
+                val label = LABELS[stem.name] ?: stem.name
                 Row(Modifier.fillMaxWidth().height(65.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.width(LEFT).padding(end = 12.dp)) {
+                    // the selected track (Tab, V, D…) has a bar on its left
+                    Box(Modifier.width(3.dp).fillMaxHeight().padding(vertical = 4.dp).background(if (i == selected) palette.accent else Color.Transparent))
+                    Column(Modifier.width(LEFT - 3.dp).padding(start = 6.dp, end = 12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Icon(STEM_ICONS[stem.name] ?: Icons.other, null, Modifier.size(16.dp), tint = palette.textSoft)
-                            Text(LABELS[stem.name] ?: stem.name, Modifier.weight(1f), color = palette.text, fontSize = 14.sp)
-                            Toggle("S", solo[i], palette.solo) { solo[i] = !solo[i] }
-                            Toggle("M", muted[i], palette.mute) { muted[i] = !muted[i] }
+                            Text(label, Modifier.weight(1f), color = palette.text, fontSize = 14.sp)
+                            Toggle("S", solo[i], palette.solo, "Solo $label") { solo[i] = !solo[i]; selected = i }
+                            Toggle("M", muted[i], palette.mute, "Mute $label") { muted[i] = !muted[i]; selected = i }
                         }
-                        Fader(volumes[i], 0f..2f, "${LABELS[stem.name] ?: stem.name} volume") { volumes[i] = it }
+                        Fader(volumes[i], 0f..2f, "$label volume") { volumes[i] = snap(it); selected = i }
                     }
-                    Lane(backend, stem.assetId, position, duration, Modifier.weight(1f).fillMaxHeight()) { seek(it) }
+                    Lane(backend, stem.assetId, position, duration, if (heard(i)) 1f else .2f, Modifier.weight(1f).fillMaxHeight()) { seek(it) }
                 }
                 Box(Modifier.fillMaxWidth().height(1.dp).background(palette.lineSoft))
             }
@@ -162,10 +206,7 @@ private fun Player(backend: Backend, project: JSONObject, stems: List<Stem>, del
         Row(verticalAlignment = Alignment.CenterVertically) {
             Spacer(Modifier.weight(1f))
             Icon(Icons.snail, "Slower", Modifier.size(20.dp), tint = palette.muted)
-            Column(Modifier.width(260.dp).padding(horizontal = 8.dp)) {
-                Text("${speed.toInt()} %", Modifier.align(Alignment.CenterHorizontally), color = palette.muted, fontSize = 10.sp)
-                Fader(speed, 25f..150f, "Speed", step = 5f) { if (it != speed) { speed = it; NativeAudio.setRate(player, it / 100.0) } }
-            }
+            SpeedFader(speed, Modifier.width(260.dp).padding(horizontal = 8.dp)) { setSpeed(it) }
             Icon(Icons.rabbit, "Faster", Modifier.size(20.dp), tint = palette.muted)
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -177,15 +218,59 @@ private fun Player(backend: Backend, project: JSONObject, stems: List<Stem>, del
         }
     }
     if (asking) AlertDialog(onDismissRequest = { asking = false }, containerColor = palette.panel,
-        title = { Text("Delete this project?", color = palette.text) },
-        text = { Text("«${projectName(project)}» and its files (${formatBytes(project.optLong("disk_bytes"))}) will be deleted.", color = palette.muted) },
+        title = { Text("Delete the project?", color = palette.text) },
+        text = { Text("This frees ${formatBytes(project.optLong("disk_bytes"))}.", color = palette.muted) },
         confirmButton = { TextButton(onClick = {
             asking = false
-            NativeAudio.pause(player)
-            runCatching { backend.call("DELETE", "projects/${project.getString("project_id")}") }
-            deleted()
+            if (playing) toggle()
+            runCatching { backend.call("DELETE", "projects/$projectId") }
+            changed()
         }) { Text("Delete", color = palette.danger) } },
         dismissButton = { TextButton(onClick = { asking = false }) { Text("Cancel", color = palette.text) } })
+}
+
+/** The title, edited in place (app.js editName): a click puts the cursor in it; leaving it or Enter saves, Esc
+ *  keeps the old one; an empty name shows the source's title again (the server does that). */
+@Composable
+private fun Title(name: String, modifier: Modifier, save: (String) -> Unit) {
+    val palette = LocalPalette.current
+    var text by remember(name) { mutableStateOf(name) }
+    var editing by remember { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
+    BasicTextField(text, { text = it.replace("\n", "") }, modifier.onFocusChanged {
+            if (it.isFocused) editing = true
+            else if (editing) { editing = false; if (text.trim() != name) save(text.trim()) }
+        }.onPreviewKeyEvent {
+            when {
+                it.type != KeyEventType.KeyDown -> false
+                it.key == Key.Enter || it.key == Key.NumPadEnter -> { focus.clearFocus(); true }
+                it.key == Key.Escape -> { text = name; editing = false; focus.clearFocus(); true }
+                else -> false
+            }
+        },
+        textStyle = TextStyle(color = palette.text, fontSize = 24.sp, fontWeight = FontWeight.Bold), maxLines = 2,
+        cursorBrush = SolidColor(palette.text))
+}
+
+/** The speed (25–150 % in 5 % steps) with 25 %, 100 % and 150 % over it and a tick at each value, 100 % longer;
+ *  a double click is 100 %. */
+@Composable
+private fun SpeedFader(speed: Float, modifier: Modifier, change: (Float) -> Unit) {
+    val palette = LocalPalette.current
+    Column(modifier.pointerInput(Unit) { detectTapGestures(onDoubleTap = { change(100f) }) }) {
+        Box(Modifier.fillMaxWidth().height(12.dp)) {
+            for ((value, align) in listOf(25f to 0f, 100f to 3f / 5f, 150f to 1f)) Text("${value.toInt()}%",
+                Modifier.align(BiasAlignment(align * 2 - 1, 0f)), color = palette.muted, fontSize = 9.sp)
+        }
+        Fader(speed, 25f..150f, "Speed", step = 5f, change = change)
+        Canvas(Modifier.fillMaxWidth().height(6.dp)) {
+            val thumb = 6.dp.toPx()
+            for (k in 0..25) {
+                val x = thumb + k / 25f * (size.width - 2 * thumb)
+                drawLine(palette.line, Offset(x, 0f), Offset(x, if (k == 15) size.height else size.height / 2), 1f)
+            }
+        }
+    }
 }
 
 fun formatBytes(bytes: Long): String = when {
@@ -222,18 +307,19 @@ fun Fader(value: Float, range: ClosedFloatingPointRange<Float>, label: String, s
 }
 
 @Composable
-private fun Toggle(text: String, on: Boolean, color: Color, click: () -> Unit) {
+private fun Toggle(text: String, on: Boolean, color: Color, label: String, click: () -> Unit) {
     val palette = LocalPalette.current
     Box(Modifier.size(24.dp).clip(RoundedCornerShape(5.dp)).background(if (on) color else palette.panel)
-        .border(1.dp, if (on) color else palette.lineStrong, RoundedCornerShape(5.dp)).clickable(onClick = click), contentAlignment = Alignment.Center) {
-        Text(text, color = if (on) Color.Black else palette.textSoft, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        .border(1.dp, if (on) color else palette.lineStrong, RoundedCornerShape(5.dp)).clickable(onClick = click)
+        .semantics { contentDescription = label; toggleableState = ToggleableState(on) }, contentAlignment = Alignment.Center) {
+        Text(text, color = if (on) Color.White else palette.textSoft, fontSize = 11.sp, fontWeight = FontWeight.Bold)
     }
 }
 
 /** A stem's waveform (the peak envelope and its mirror, as app.js waveformPath) in its own layer, the grid, and the
  *  playhead over it; a tap seeks there. */
 @Composable
-private fun Lane(backend: Backend, assetId: String, position: androidx.compose.runtime.DoubleState, duration: Double, modifier: Modifier, seek: (Double) -> Unit) {
+private fun Lane(backend: Backend, assetId: String, position: androidx.compose.runtime.DoubleState, duration: Double, alpha: Float, modifier: Modifier, seek: (Double) -> Unit) {
     val palette = LocalPalette.current
     val levels by produceState<FloatArray?>(null, assetId) { value = withContext(Dispatchers.IO) { backend.levels(assetId) } }
     Box(modifier.background(palette.waveformBg).pointerInput(duration) { detectTapGestures { seek(it.x / size.width * duration) } }) {
@@ -249,7 +335,7 @@ private fun Lane(backend: Backend, assetId: String, position: androidx.compose.r
             }
             onDrawBehind {
                 for (k in 1 until 10) drawLine(palette.lineSoft, Offset(size.width * k / 10, -8.dp.toPx()), Offset(size.width * k / 10, size.height + 8.dp.toPx()))
-                drawPath(path, palette.accent)
+                drawPath(path, palette.accent, alpha = alpha)  // a track silenced by S or M is 80 % more transparent
             }
         })
         Canvas(Modifier.fillMaxSize()) {

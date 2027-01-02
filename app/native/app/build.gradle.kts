@@ -35,6 +35,11 @@ kotlin {
                 implementation("org.json:json:20250517") // Android has it built in
             }
         }
+        named("desktopTest").dependencies {
+            implementation(compose.desktop.uiTestJUnit4)
+            implementation(compose.desktop.currentOs)
+            implementation(kotlin("test"))
+        }
         androidMain {
             dependsOn(jniMain)
             dependencies {
@@ -62,6 +67,11 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+}
+
+// the UI tests play through the audio core built into resources/<os>-<arch>/ (not in git)
+tasks.named<Test>("desktopTest") {
+    systemProperty("java.library.path", file("resources").listFiles().orEmpty().joinToString(File.pathSeparator))
 }
 
 compose.desktop {

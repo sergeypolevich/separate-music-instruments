@@ -9,6 +9,7 @@ import audiostems.api.ProjectStore
 import audiostems.ui.App
 import audiostems.ui.Backend
 import audiostems.ui.EinspilaApp
+import audiostems.ui.Prefs
 import audiostems.ui.Themed
 import audiostems.ui.night
 import audiostems.ui.stemFiles
@@ -22,7 +23,7 @@ fun main(args: Array<String>) {
     application {
         Window(onCloseRequest = ::exitApplication, title = "Einspila", state = rememberWindowState(width = 1400.dp, height = 900.dp)) {
             if (home != null) {
-                val backend = Backend(LocalApi(ProjectStore(File(home, "projects"))))
+                val backend = Backend(LocalApi(ProjectStore(File(home, "projects"))), Prefs(File(home, "settings.json")))
                 Themed(night()) { EinspilaApp(backend) }
             } else {
                 val folder = File(args.firstOrNull { !it.startsWith("--") } ?: error("usage: --home <folder> | <stems folder> [--measure] [--mute]"))

@@ -38,6 +38,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.focusable
+import androidx.compose.runtime.key
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -52,6 +66,9 @@ fun EinspilaApp(backend: Backend) {
     var projects by remember { mutableStateOf(emptyList<JSONObject>()) }
     var selected by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableStateOf(0) }
+    var controls by remember { mutableStateOf<Controls?>(null) }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
     LaunchedEffect(reload) {
         // as the page: poll every 2 s while a job runs, else once
         do {
@@ -61,7 +78,14 @@ fun EinspilaApp(backend: Backend) {
             if (busy) delay(2000)
         } while (busy)
     }
-    Box(Modifier.fillMaxSize().background(palette.bg)
+    fun open(step: Int?, index: Int?) {
+        val ids = projects.map { it.getString("project_id") }
+        if (ids.isEmpty()) return
+        val current = ids.indexOf(selected)
+        val target = index ?: if (current < 0) (if (step!! > 0) 0 else ids.size - 1) else (current + step!! + ids.size) % ids.size
+        ids.getOrNull(target)?.let { selected = it }
+    }
+    Box(Modifier.fillMaxSize().focusRequester(focus).focusable().onKeyEvent { hotkey(it, controls, ::open) }.background(palette.bg)
         .background(Brush.radialGradient(listOf(palette.accent.copy(alpha = .16f), palette.bg.copy(alpha = 0f)), radius = 900f))) {
         Column(Modifier.fillMaxSize()) {
             Header()
@@ -70,12 +94,50 @@ fun EinspilaApp(backend: Backend) {
             Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp)) {
                 when {
                     project == null -> Empty()
-                    project.getString("job_status") == "completed" -> Mixer(backend, project.getString("project_id")) { reload++ }
+                    // key: each project gets its own player and mixer state
+                    project.getString("job_status") == "completed" -> key(selected) { Mixer(backend, project.getString("project_id"), { controls = it }) { reload++ } }
                     else -> Progress(project)
                 }
             }
         }
     }
+}
+
+/** The page's hotkeys (app.js keydown): a text field takes its own keys first, so they never reach here from one. */
+private fun hotkey(event: KeyEvent, controls: Controls?, open: (Int?, Int?) -> Unit): Boolean {
+    if (event.type != KeyEventType.KeyDown || event.isCtrlPressed || event.isMetaPressed || event.isAltPressed) return false
+    val digits = listOf(Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.Seven, Key.Eight, Key.Nine)
+    val pad = listOf(Key.NumPad1, Key.NumPad2, Key.NumPad3, Key.NumPad4, Key.NumPad5, Key.NumPad6, Key.NumPad7, Key.NumPad8, Key.NumPad9)
+    val digit = digits.indexOf(event.key).takeIf { it >= 0 } ?: pad.indexOf(event.key).takeIf { it >= 0 }
+    when {
+        digit != null -> { open(null, digit); return true }
+        event.key == Key.Q -> { open(-1, null); return true }
+        event.key == Key.W -> { open(1, null); return true }
+    }
+    val c = controls ?: return false
+    val action: (() -> Unit)? = when (event.key) {
+        Key.Spacebar, Key.Enter, Key.NumPadEnter -> c::toggle
+        Key.DirectionLeft -> { { c.seekBy(-5.0) } }
+        Key.DirectionRight -> { { c.seekBy(5.0) } }
+        Key.MoveHome -> { { c.seekTo(0.0) } }
+        Key.Backspace -> c::toStartAndPause
+        Key.DirectionUp -> { { c.nudgeMaster(5) } }
+        Key.DirectionDown -> { { c.nudgeMaster(-5) } }
+        Key.Tab -> { { c.cycle(if (event.isShiftPressed) -1 else 1) } }
+        Key.S -> { { c.press(solo = true) } }
+        Key.M -> { { c.press(solo = false) } }
+        Key.V -> { { c.select("vocals") } }
+        Key.D -> { { c.select("drums") } }
+        Key.B -> { { c.select("bass") } }
+        Key.G -> { { c.select("guitar") } }
+        Key.P -> { { c.select("piano") } }
+        Key.O -> { { c.select("other") } }
+        Key.Equals, Key.Plus, Key.NumPadAdd -> { { c.nudgeGain(10) } }
+        Key.Minus, Key.NumPadSubtract -> { { c.nudgeGain(-10) } }
+        else -> null
+    }
+    action?.invoke()
+    return action != null
 }
 
 @Composable
