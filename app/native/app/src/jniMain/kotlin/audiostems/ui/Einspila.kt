@@ -115,7 +115,7 @@ private fun Window(backend: Backend, pick: (() -> List<File>)?, dropped: List<Fi
                     project == null -> Empty()
                     // key: each project gets its own player and mixer state
                     project.getString("job_status") == "completed" -> key(selected) { Mixer(backend, project.getString("project_id"), { controls = it }) { reload++ } }
-                    else -> Progress(project)
+                    else -> Progress(backend, project) { reload++ }
                 }
             }
         }
@@ -260,14 +260,26 @@ private fun Empty() {
 }
 
 
+/** A project being downloaded or separated (app.js renderJobProgress): the stage, share and time left over the bar,
+ *  ✕ beside it; a failed or cancelled one shows its status. */
 @Composable
-private fun Progress(p: JSONObject) {
+private fun Progress(backend: Backend, p: JSONObject, changed: () -> Unit) {
     val palette = LocalPalette.current
+    val cancel = cancelling(backend, changed)
     Column(Modifier.fillMaxWidth().padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(projectName(p), color = palette.text, fontSize = 26.sp, fontWeight = FontWeight.Bold)
         val status = p.getString("job_status")
-        Text(STATES[status] ?: status, color = if (status == "failed") palette.danger else palette.muted, fontSize = 14.sp)
-        if (status in ACTIVE) LinearProgressIndicator(progress = { p.optDouble("progress", 0.0).toFloat() }, Modifier.fillMaxWidth(),
-            color = palette.accent, trackColor = palette.line)
+        if (status !in ACTIVE) return@Column Text(STATES[status] ?: status, color = if (status == "failed") palette.danger else palette.muted, fontSize = 14.sp)
+        val percent = Math.round(p.optDouble("progress", 0.0) * 100)
+        val eta = (p.opt("eta_seconds") as? Number)?.toDouble()?.let {
+            if (status == "separating") " · ${minutes(it)} left" else " · separation will take ${minutes(it)}"
+        }.orEmpty()
+        Text("${STATES[status] ?: status} · $percent%$eta", color = palette.muted, fontSize = 13.sp)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            LinearProgressIndicator(progress = { percent / 100f }, Modifier.weight(1f), color = palette.accent, trackColor = palette.line)
+            SquareButton(Icons.close, "Cancel", 30) {
+                cancel(JSONObject().put("kind", "job").put("job_id", p.getString("job_id")).put("title", projectName(p)).put("status", status))
+            }
+        }
     }
 }

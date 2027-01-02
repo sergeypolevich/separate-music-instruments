@@ -70,7 +70,6 @@ fun Queue(backend: Backend, version: Int, changed: () -> Unit) {
     val scope = rememberCoroutineScope()
     var items by remember { mutableStateOf(emptyList<JSONObject>()) }
     var open by remember { mutableStateOf(false) }
-    var asking by remember { mutableStateOf<JSONObject?>(null) }
     var refresh by remember { mutableStateOf(0) }
     LaunchedEffect(refresh, version) {  // version: the projects were reloaded (a song added)
         while (true) {
@@ -79,15 +78,7 @@ fun Queue(backend: Backend, version: Int, changed: () -> Unit) {
             delay(if (items.isEmpty()) 10_000 else 2_000)
         }
     }
-    fun cancel(item: JSONObject) = scope.launch {
-        withContext(Dispatchers.IO) {
-            runCatching {
-                if (item.getString("kind") == "upgrade") backend.call("DELETE", "projects/${item.getString("project_id")}/upgrade")
-                else backend.call("POST", "jobs/${item.getString("job_id")}/cancel")
-            }
-        }
-        refresh++; changed()
-    }
+    val cancel = cancelling(backend) { refresh++; changed() }
     if (items.isEmpty()) return
     val current = items.firstOrNull { it.getString("status") in WORKING && it.optDouble("progress", 0.0) > 0 }
     val label = "Queue: ${items.size} task" + if (items.size == 1) "" else "s"
@@ -108,20 +99,38 @@ fun Queue(backend: Backend, version: Int, changed: () -> Unit) {
         if (open) Popup(alignment = Alignment.TopEnd, offset = IntOffset(0, with(LocalDensity.current) { 42.dp.roundToPx() }), onDismissRequest = { open = false }, properties = PopupProperties(focusable = true)) {
             Column(Modifier.width(380.dp).clip(RoundedCornerShape(12.dp)).background(palette.panel)
                 .border(1.dp, palette.lineStrong, RoundedCornerShape(12.dp)).padding(6.dp)) {
-                for (item in items) QueueRow(item) { if (item.getString("status") in WORKING) asking = item else cancel(item) }
+                for (item in items) QueueRow(item) { cancel(item) }
             }
         }
+    }
+}
+
+/** Cancels a queue item (kind, job_id or project_id, title, status), as app.js cancelTask: one that runs loses its
+ *  progress, so that one asks first. [done] after the cancel. */
+@Composable
+fun cancelling(backend: Backend, done: () -> Unit): (JSONObject) -> Unit {
+    val palette = LocalPalette.current
+    val scope = rememberCoroutineScope()
+    var asking by remember { mutableStateOf<JSONObject?>(null) }
+    fun cancel(item: JSONObject) = scope.launch {
+        withContext(Dispatchers.IO) {
+            runCatching {
+                if (item.getString("kind") == "upgrade") backend.call("DELETE", "projects/${item.getString("project_id")}/upgrade")
+                else backend.call("POST", "jobs/${item.getString("job_id")}/cancel")
+            }
+        }
+        done()
     }
     asking?.let { item ->
         val title = item.getString("title")
         val what = if (item.getString("kind") == "upgrade") "the quality improvement of “$title”" else "“$title”"
-        // a task that runs loses its progress when cancelled, so that one asks first (app.js cancelTask)
         AlertDialog(onDismissRequest = { asking = null }, containerColor = palette.panel,
             title = { Text("Cancel $what?", color = palette.text) },
             text = { Text("What is already done will be lost.", color = palette.muted) },
             confirmButton = { TextButton(onClick = { asking = null; cancel(item) }) { Text("Cancel task", color = palette.danger) } },
             dismissButton = { TextButton(onClick = { asking = null }) { Text("Cancel", color = palette.textSoft) } })
     }
+    return { item -> if (item.getString("status") in WORKING) asking = item else cancel(item) }
 }
 
 @Composable
