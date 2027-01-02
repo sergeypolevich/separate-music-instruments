@@ -30,6 +30,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.centerLeft
 import androidx.compose.ui.test.center
 import androidx.compose.ui.test.performTextInput
@@ -160,5 +161,17 @@ class EinspilaAppTest {
         javax.imageio.ImageIO.write(onRoot().captureToImage().toAwtImage(), "png", File("build/screenshots/practice.png"))
         onRoot().performKeyInput { pressKey(Key.Escape) }
         waitUntil(timeoutMillis = 5_000) { onAllNodesWithContentDescription("Loop", useUnmergedTree = true).fetchSemanticsNodes().isEmpty() }
+
+        // the Vocal's EQ: its 800 Hz point dragged up is kept in the project's plugins/eq.json and lights the button
+        onNodeWithContentDescription("Equalizer: Vocal").performClick()
+        onNodeWithContentDescription("Equalizer curve").performTouchInput {
+            val x = (xOfFrequency(800.0) * width).toFloat()
+            swipe(androidx.compose.ui.geometry.Offset(x, height / 2f), androidx.compose.ui.geometry.Offset(x, height / 4f))
+        }
+        onRoot().performKeyInput { pressKey(Key.Escape) }
+        onNodeWithContentDescription("Equalizer: Vocal").assert(SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, ToggleableState.On))
+        fun gain() = File(home, "projects").listFiles()!!.map { File(it, "plugins/eq.json") }.first { it.isFile }
+            .let { JSONObject(it.readText()).getJSONObject("stems").getJSONArray("vocals").getJSONObject(2).getDouble("gain") }
+        waitUntil(timeoutMillis = 5_000) { runCatching { gain() > 3 }.getOrDefault(false) }  // kept 0.4 s after the last change
     }
 }

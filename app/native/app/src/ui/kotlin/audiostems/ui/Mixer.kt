@@ -136,6 +136,11 @@ private fun Player(backend: Backend, project: JSONObject, stems: List<Stem>, reg
     var draft by remember { mutableStateOf<Pair<Double, Double>?>(null) }  // a loop being dragged
     var counting by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    // each stem's EQ (the page's EQ plugin, built in): its bands and switch, kept in the project's plugins/eq.json
+    val eq = remember { EqData(backend.api.store.dir(projectId)?.let { java.io.File(it, "plugins/eq.json") }) }
+    val eqBands = remember { mutableStateListOf(*stems.map { eq.bands(it.name) }.toTypedArray()) }
+    val eqOff = remember { mutableStateListOf(*stems.map { eq.off(it.name) }.toTypedArray()) }
+    var editing by remember { mutableStateOf<Int?>(null) }
     val anySolo = solo.any { it }
     fun heard(i: Int) = !muted[i] && (!anySolo || solo[i])
 
@@ -204,6 +209,13 @@ private fun Player(backend: Backend, project: JSONObject, stems: List<Stem>, reg
     }
     LaunchedEffect(metronomeOn, beats) { NativeAudio.setBeats(player, if (metronomeOn) beats.orEmpty().toDoubleArray() else DoubleArray(0)) }
     LaunchedEffect(metronomeVolume) { NativeAudio.setClickGain(player, metronomeGain(metronomeVolume)) }
+    LaunchedEffect(eqBands.toList(), eqOff.toList()) { stems.indices.forEach { NativeAudio.setEq(player, it, coreBands(eqBands[it], eqOff[it])) } }
+    var eqChanged by remember { mutableStateOf(false) }  // nothing is written until the user changes something
+    LaunchedEffect(eqBands.toList(), eqOff.toList()) {  // kept a moment after the last change, as the plugin's save timer
+        if (!eqChanged) return@LaunchedEffect
+        delay(400)
+        withContext(Dispatchers.IO) { stems.indices.forEach { eq.save(stems[it].name, eqBands[it], eqOff[it]) } }
+    }
     LaunchedEffect(loop) { NativeAudio.setLoop(player, loop?.first ?: 0.0, loop?.second ?: 0.0) }
     fun seek(to: Double) {
         NativeAudio.seek(player, to.coerceIn(0.0, duration))
@@ -260,6 +272,7 @@ private fun Player(backend: Backend, project: JSONObject, stems: List<Stem>, reg
                             Text(label, Modifier.weight(1f), color = palette.text, fontSize = 14.sp)
                             Toggle("S", solo[i], palette.solo, "Solo $label") { solo[i] = !solo[i]; selected = i }
                             Toggle("M", muted[i], palette.mute, "Mute $label") { muted[i] = !muted[i]; selected = i }
+                            Toggle("EQ", !eqOff[i] && !flat(eqBands[i]), palette.accent, "Equalizer: $label", width = 30) { editing = i; selected = i }
                         }
                         Fader(volumes[i], 0f..2f, "$label volume") { volumes[i] = snap(it); selected = i }
                     }
@@ -301,6 +314,9 @@ private fun Player(backend: Backend, project: JSONObject, stems: List<Stem>, reg
             Icon(Icons.trash, "Delete project", Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)).border(1.dp, palette.danger.copy(alpha = .6f), RoundedCornerShape(8.dp))
                 .clickable { asking = true }.padding(7.dp), tint = palette.danger)
         }
+    }
+    editing?.let { i ->
+        EqDialog(LABELS[stems[i].name] ?: stems[i].name, eqBands[i], eqOff[i], { bands, off -> eqBands[i] = bands; eqOff[i] = off; eqChanged = true }) { editing = null }
     }
     if (asking) AlertDialog(onDismissRequest = { asking = false }, containerColor = palette.panel,
         title = { Text("Delete the project?", color = palette.text) },
@@ -392,9 +408,9 @@ fun Fader(value: Float, range: ClosedFloatingPointRange<Float>, label: String, s
 }
 
 @Composable
-private fun Toggle(text: String, on: Boolean, color: Color, label: String, click: () -> Unit) {
+private fun Toggle(text: String, on: Boolean, color: Color, label: String, width: Int = 24, click: () -> Unit) {
     val palette = LocalPalette.current
-    Box(Modifier.size(24.dp).clip(RoundedCornerShape(5.dp)).background(if (on) color else palette.panel)
+    Box(Modifier.size(width.dp, 24.dp).clip(RoundedCornerShape(5.dp)).background(if (on) color else palette.panel)
         .border(1.dp, if (on) color else palette.lineStrong, RoundedCornerShape(5.dp)).clickable(onClick = click)
         .semantics { contentDescription = label; toggleableState = ToggleableState(on) }, contentAlignment = Alignment.Center) {
         Text(text, color = if (on) Color.White else palette.textSoft, fontSize = 11.sp, fontWeight = FontWeight.Bold)
