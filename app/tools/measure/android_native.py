@@ -64,7 +64,7 @@ def main(out: Path) -> None:
             def threads():
                 time.sleep(20)
                 pid = adb("shell", "pidof", PACKAGE).strip()
-                results["threads_play_100"] = adb("shell", "top", "-H", "-b", "-n", "2", "-d", "5", "-p", pid).splitlines()[-25:]
+                results["threads_play_100"] = adb("shell", "top", "-H", "-b", "-n", "2", "-d", "5", "-p", pid).split("Tasks:")[-1].splitlines()[:20]  # the second look, busiest first
             threading.Thread(target=threads, daemon=True).start()
         if name == "open_ready":
             results["start_to_ready_s"] = round(end - start, 2)
