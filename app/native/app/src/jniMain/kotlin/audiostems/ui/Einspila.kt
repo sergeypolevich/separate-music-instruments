@@ -108,7 +108,7 @@ private fun Window(backend: Backend, pick: (() -> List<File>)?, dropped: List<Fi
         .background(Brush.radialGradient(listOf(palette.accent.copy(alpha = if (look.night) .16f else 0f /* the day theme has no glow */), palette.bg.copy(alpha = 0f)), radius = 900f))) {
         Column(Modifier.fillMaxSize()) {
             Header(search = { adding = true }, help = { dialog = "help" }, settings = { dialog = "settings" }) { Queue(backend, reload) { reload++ } }
-            Tabs(projects, selected) { selected = it }
+            Tabs(projects, selected, { selected = it }) { AllProjects(backend, projects, selected, { selected = it }) { reload++ } }
             val project = projects.firstOrNull { it.getString("project_id") == selected }
             Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp)) {
                 when {
@@ -225,7 +225,7 @@ fun projectName(p: JSONObject): String = p.optString("name").takeIf { !p.isNull(
     ?: p.optString("title").takeIf { it.isNotBlank() } ?: p.optString("input_value")
 
 @Composable
-private fun Tabs(projects: List<JSONObject>, selected: String?, select: (String) -> Unit) {
+private fun Tabs(projects: List<JSONObject>, selected: String?, select: (String) -> Unit, all: @Composable () -> Unit) {
     val palette = LocalPalette.current
     Row(Modifier.fillMaxWidth().padding(16.dp, 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         SquareButton(Icons.sets, "Song sets") {}
@@ -245,7 +245,7 @@ private fun Tabs(projects: List<JSONObject>, selected: String?, select: (String)
                 }
             }
         }
-        SquareButton(Icons.menu, "All projects") {}
+        if (projects.isNotEmpty()) all()
     }
 }
 

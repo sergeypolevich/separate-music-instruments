@@ -63,8 +63,9 @@ class EinspilaAppTest {
     }
 
     @Test
-    fun `Space plays and pauses, S solos the selected track, 2 opens the second tab`() = runComposeUiTest {
-        setContent { EinspilaApp(backend()) }
+    fun `Space plays and pauses, S solos the selected track, a deleted project leaves, the other opens`() = runComposeUiTest {
+        val backend = backend()
+        setContent { EinspilaApp(backend) }
         waitUntil(timeoutMillis = 10_000) { runCatching { onNodeWithContentDescription("Play").assertExists() }.isSuccess }
         onRoot().performKeyInput { pressKey(Key.Spacebar) }
         waitUntil(timeoutMillis = 5_000) { runCatching { onNodeWithContentDescription("Pause").assertExists() }.isSuccess }
@@ -75,7 +76,13 @@ class EinspilaAppTest {
         onNodeWithContentDescription("Solo Drums").assert(SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, ToggleableState.On))
         onNodeWithContentDescription("Solo Vocal").assert(SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, ToggleableState.Off))
 
-        onRoot().performKeyInput { pressKey(Key.Two) }
+        // All projects: the first opens from the list, the second is deleted after the question
+        onNodeWithContentDescription("All projects").performClick()
+        onNodeWithContentDescription("Delete: First song").performClick()
+        waitUntil(timeoutMillis = 5_000) { runCatching { onNodeWithText("Delete the project?").assertExists() }.isSuccess }
+        onNodeWithText("Delete").performClick()
+        waitUntil(timeoutMillis = 10_000) { backend.projects().none { it.getString("title") == "First song" } }
+        // the open project was deleted: the other opens
         // the title field of the opened project, not its tab
         waitUntil(timeoutMillis = 10_000) { runCatching { onNode(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("Second song"))).assertExists() }.isSuccess }
         onNodeWithContentDescription("Solo Drums").assert(SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, ToggleableState.Off))
