@@ -99,6 +99,7 @@ class LocalApi(
             method == "POST" && path == "/api/v1/batches" && sources != null -> createBatch(body(), sources)
             method == "POST" && parts.size == 3 && parts[0] == "jobs" && parts[2] == "cancel" -> cancel(parts[1])
             parts.size == 2 && parts[0] == "projects" -> project(method, parts[1], body)
+            parts.size == 3 && parts[0] == "projects" && parts[2] in setOf("separate", "upgrade") && method != "GET" && store.read(parts[1])?.optBoolean("linked") == true -> linked()
             method == "POST" && parts.size == 3 && parts[0] == "projects" && parts[2] == "separate" -> separateAgain(parts[1])
             method == "POST" && parts.size == 3 && parts[0] == "projects" && parts[2] == "exports" ->
                 header("X-Body-File")?.let(bodies).let { body -> try { export(parts[1], query, body) } finally { body?.delete() } }
@@ -108,7 +109,8 @@ class LocalApi(
             method == "GET" && parts.size == 3 && parts[0] == "assets" && parts[2] == "waveform" -> {
                 val points = query["points"] ?: "1024"
                 if (points != "1024" && points != "8192") return invalid()
-                val file = store.asset(parts[1])?.second?.let { File(it.parentFile, "${parts[1]}.$points.json") }
+                // next to the project's project.json (a linked project's stem lives elsewhere)
+                val file = store.asset(parts[1])?.first?.let { store.dir(it.getString("project_id")) }?.let { File(it, "${parts[1]}.$points.json") }
                 if (file != null && file.isFile) Answer(200, JSON, file.inputStream()) else missing("Asset not found")
             }
             else -> missing("Not found")
@@ -156,6 +158,7 @@ class LocalApi(
 
     private fun project(method: String, id: String, body: () -> JSONObject): Answer {
         val project = store.read(id) ?: return missing("Project not found")
+        if (method != "GET" && project.optBoolean("linked")) return linked()
         return when (method) {
             "GET" -> json(project.put("upgrade", upgradeState(project)))
             "PATCH" -> {
@@ -168,6 +171,10 @@ class LocalApi(
             else -> missing("Not found")
         }
     }
+
+    /** A project of the desktop's library shown over its own files (the native app, docs/NATIVE.md): it changes
+     *  there until the library moves to the native layout. */
+    private fun linked() = error(409, "project_linked", "This project is in the browser version's library: change it there until the move")
 
     // «Improve quality» (the desktop's upgrade): the song separated again by BS-RoFormer SW into six stems, the job
     // in the project's `upgrade_job` (status queued, running, done or failed; progress, error, started_at).

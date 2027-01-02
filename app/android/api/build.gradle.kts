@@ -1,3 +1,5 @@
+import java.time.Duration
+
 // The local API the page talks to, in plain Kotlin: no Android classes, so it is tested on the desktop JVM.
 plugins {
     kotlin("jvm")
@@ -20,7 +22,9 @@ dependencies {
 }
 
 tasks.test {
+    timeout.set(Duration.ofMinutes(3))  // about 4x a normal run: a hang stops, not waits
     useJUnitPlatform()
+    systemProperty("junit.jupiter.execution.timeout.default", "60 s")  // one test: the slowest takes a few seconds
     systemProperty("web", rootDir.resolve("../web").absolutePath)
     systemProperty("i18nPy", rootDir.resolve("../audio_stems/i18n.py").absolutePath)
 }

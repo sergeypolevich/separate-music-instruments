@@ -26,6 +26,7 @@ import java.awt.dnd.DnDConstants
 import java.awt.dnd.DropTarget
 import java.awt.dnd.DropTargetDropEvent
 import java.io.File
+import kotlin.concurrent.thread
 
 /** The system's «Open» dialog, several audio files at once (the page's file input). */
 private fun pickFiles(owner: Frame): List<File> = FileDialog(owner, "Open audio file", FileDialog.LOAD).run {
@@ -34,18 +35,27 @@ private fun pickFiles(owner: Frame): List<File> = FileDialog(owner, "Open audio 
     files.toList()
 }
 
-/** `--home <folder>`: the app over the projects in <folder>/projects (shortcut: the phones' store until the desktop's
- *  own reads ~/Einspila, version 36); `<stems folder> [--measure] [--mute]`: the playback prototype tools/measure runs. */
+/** No arguments: the app over ~/Einspila/Native, with the desktop's library (~/Einspila) shown over its own files
+ *  (Library). `--home <folder>`: over <folder> alone (tests, screenshots). `<stems folder> [--measure] [--mute]`:
+ *  the playback prototype tools/measure runs. */
 fun main(args: Array<String>) {
-    val home = args.indexOf("--home").takeIf { it >= 0 }?.let { File(args[it + 1]) }
+    val given = args.indexOf("--home").takeIf { it >= 0 }?.let { File(args[it + 1]) }
+    val prototype = if (given == null) args.firstOrNull { !it.startsWith("--") } else null
+    val home = given ?: File(System.getProperty("user.home"), "Einspila/Native")
     val started = ProcessHandle.current().info().startInstant().get().toEpochMilli() / 1000.0
     application {
         Window(onCloseRequest = ::exitApplication, title = "Einspila", state = rememberWindowState(width = 1400.dp, height = 900.dp)) {
-            if (home != null) {
+            if (prototype == null) {
+                var revision by remember { mutableStateOf(0) }
                 val backend = remember {
                     val store = ProjectStore(File(home, "projects"))
                     // shortcut: without the Python app (audio_stems and its .venv) projects wait queued; an installer brings it (version 41)
-                    val worker = DesktopWorker.find(File(System.getProperty("user.dir")))?.let { DesktopWorker(store, it).also(DesktopWorker::start) }
+                    val app = DesktopWorker.find(File(System.getProperty("user.dir")))
+                    val worker = app?.let { DesktopWorker(store, it).also(DesktopWorker::start) }
+                    if (given == null && app != null) thread(isDaemon = true, name = "library") {
+                        runCatching { Library.import(store, app) }.onFailure { System.err.println("library: ${it.stackTraceToString()}") }
+                        revision++
+                    }
                     Backend(Prefs(File(home, "settings.json"))) { picked -> LocalApi(store, picked = picked, sources = Sources.read, queued = { worker?.wake() }) }
                 }
                 var dropped by remember { mutableStateOf(emptyList<File>()) }
@@ -60,9 +70,9 @@ fun main(args: Array<String>) {
                     }
                     onDispose { window.dropTarget = null }
                 }
-                EinspilaApp(backend, pick = { pickFiles(window) }, dropped = dropped)
+                EinspilaApp(backend, pick = { pickFiles(window) }, dropped = dropped, revision = revision)
             } else {
-                val folder = File(args.firstOrNull { !it.startsWith("--") } ?: error("usage: --home <folder> | <stems folder> [--measure] [--mute]"))
+                val folder = File(prototype)
                 App(stemFiles(folder), "--measure" in args, "--mute" in args, started, ::exitApplication)
             }
         }

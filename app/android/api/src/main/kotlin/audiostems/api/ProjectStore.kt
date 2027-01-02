@@ -77,8 +77,10 @@ class ProjectStore(val root: File) {
                 val asset = assets.getJSONObject(i)
                 if (asset.getString("asset_id") != assetId) continue
                 val dir = dir(project.getString("project_id"))!!
-                val file = if (asset.getString("asset_type") == "source_audio") File(dir, project.getString("source"))
-                else File(dir, "$assetId.${asset.getString("media_format")}")
+                // a linked project's files stay where the desktop's library keeps them (the native app's import)
+                val file = asset.optString("path").takeIf { project.optBoolean("linked") && it.isNotEmpty() }?.let(::File)
+                    ?: if (asset.getString("asset_type") == "source_audio") File(dir, project.getString("source"))
+                    else File(dir, "$assetId.${asset.getString("media_format")}")
                 return project to file
             }
         }

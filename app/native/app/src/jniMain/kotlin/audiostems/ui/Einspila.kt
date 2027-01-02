@@ -61,15 +61,16 @@ import java.io.File
 private val ACTIVE = setOf("queued", "searching", "downloading", "downloaded", "separating")
 
 /** The whole window, as app/web/index.html lays it out: the header, the project tabs and the open project.
- *  [pick] is the platform's file chooser; [dropped], files dropped into the window, open the add dialog to upload. */
+ *  [pick] is the platform's file chooser; [dropped], files dropped into the window, open the add dialog to upload;
+ *  a new [revision] reads the projects again. */
 @Composable
-fun EinspilaApp(backend: Backend, pick: (() -> List<File>)? = null, dropped: List<File> = emptyList()) {
+fun EinspilaApp(backend: Backend, pick: (() -> List<File>)? = null, dropped: List<File> = emptyList(), revision: Int = 0) {
     var look by remember { mutableStateOf(Look.read(backend.prefs)) }
-    Themed(look.palette) { Window(backend, pick, dropped, look) { look = it } }
+    Themed(look.palette) { Window(backend, pick, dropped, revision, look) { look = it } }
 }
 
 @Composable
-private fun Window(backend: Backend, pick: (() -> List<File>)?, dropped: List<File>, look: Look, changeLook: (Look) -> Unit) {
+private fun Window(backend: Backend, pick: (() -> List<File>)?, dropped: List<File>, revision: Int, look: Look, changeLook: (Look) -> Unit) {
     val palette = LocalPalette.current
     var projects by remember { mutableStateOf(emptyList<JSONObject>()) }
     var selected by remember { mutableStateOf<String?>(null) }
@@ -81,7 +82,7 @@ private fun Window(backend: Backend, pick: (() -> List<File>)?, dropped: List<Fi
     LaunchedEffect(dropped) { if (dropped.isNotEmpty()) adding = true }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
-    LaunchedEffect(reload) {
+    LaunchedEffect(reload, revision) {  // revision: the store changed outside the window (the library's import)
         // as the page: poll every 2 s while a job runs, else once
         do {
             projects = withContext(Dispatchers.IO) { runCatching { backend.projects() }.getOrDefault(projects) }

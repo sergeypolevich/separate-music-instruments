@@ -1,3 +1,5 @@
+import java.time.Duration
+
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -74,6 +76,7 @@ android {
 
 // the UI tests play through the audio core built into resources/<os>-<arch>/ (not in git)
 tasks.named<Test>("desktopTest") {
+    timeout.set(Duration.ofMinutes(2))  // about 4x a normal run (30 s of tests): a hang stops, not waits
     systemProperty("java.library.path", file("resources").listFiles().orEmpty().joinToString(File.pathSeparator))
 }
 
