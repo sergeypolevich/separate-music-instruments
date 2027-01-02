@@ -1,5 +1,6 @@
 package audiostems.ui
 
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -213,12 +214,17 @@ fun TopIcon(icon: ImageVector, label: String, onClick: () -> Unit) {
 
 /** A square button of the page (.icon-button): a quiet border, the icon in the middle. */
 @Composable
-fun SquareButton(icon: ImageVector, label: String, size: Int = 36, active: Boolean = false, onClick: () -> Unit) {
+fun SquareButton(icon: ImageVector, label: String, size: Int = 36, active: Boolean = false, text: String? = null, onClick: () -> Unit) {
     val palette = LocalPalette.current
     Box(Modifier.size(size.dp).clip(RoundedCornerShape(10.dp)).background(if (active) palette.accent.copy(alpha = .18f) else palette.panel)
         .border(1.dp, if (active) palette.accent else palette.line, RoundedCornerShape(10.dp)).clickable(onClick = onClick),
         contentAlignment = Alignment.Center) {
-        Icon(icon, label, Modifier.size((size * .5f).dp), tint = palette.text)
+        Box(Modifier.size((size * .5f).dp)) {
+            Icon(icon, label, Modifier.fillMaxSize(), tint = palette.text)
+            // the icon's <text> (the count-in's «4», left out by tools/native_icons.py), centred at x 6.5 of 24
+            if (text != null) Text(text, Modifier.align(BiasAlignment(6.5f / 12 - 1, 0.15f)), color = palette.text,
+                fontSize = (size * .5f * 14 / 24).sp, fontWeight = FontWeight.Bold, lineHeight = (size * .5f * 14 / 24).sp)
+        }
     }
 }
 

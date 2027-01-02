@@ -26,6 +26,8 @@ import java.util.UUID
 import kotlin.math.sin
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.centerLeft
@@ -153,6 +155,9 @@ class EinspilaAppTest {
         onNodeWithContentDescription("Vocal waveform").performTouchInput { swipeRight(centerLeft.x + width * .2f, center.x + width * .1f) }
         // a band over every stem's waveform
         waitUntil(timeoutMillis = 5_000) { onAllNodesWithContentDescription("Loop", useUnmergedTree = true).fetchSemanticsNodes().size == 4 }
+        // the picture, to look at (build/screenshots; not checked)
+        File("build/screenshots").mkdirs()
+        javax.imageio.ImageIO.write(onRoot().captureToImage().toAwtImage(), "png", File("build/screenshots/practice.png"))
         onRoot().performKeyInput { pressKey(Key.Escape) }
         waitUntil(timeoutMillis = 5_000) { onAllNodesWithContentDescription("Loop", useUnmergedTree = true).fetchSemanticsNodes().isEmpty() }
     }

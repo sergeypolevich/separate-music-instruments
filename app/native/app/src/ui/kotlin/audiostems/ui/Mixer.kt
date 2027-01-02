@@ -237,7 +237,7 @@ private fun Player(backend: Backend, project: JSONObject, stems: List<Stem>, reg
             Spacer(Modifier.width(12.dp))
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SquareButton(if (playing) Icons.pause else Icons.play, if (playing) "Pause" else "Play", size = 52) { toggle() }
-                SquareButton(Icons.countin, "Count-in and play", size = 52, active = counting) { countIn() }
+                SquareButton(Icons.countin, "Count-in and play", size = 52, active = counting, text = "4") { countIn() }
                 SquareButton(Icons.start, "Stop and go to the start", size = 52) { if (playing) toggle(); seek(0.0) }
                 Spacer(Modifier.width(8.dp))
                 Title(projectName(project), Modifier.weight(1f)) { name ->

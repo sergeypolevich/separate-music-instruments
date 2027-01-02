@@ -29,7 +29,7 @@ def test_export_lists_separated_projects_with_files_and_waveforms_and_writes_not
                    "VALUES ('a1', 'jp1', 'stem', 'vocals', 'Stems/Song/vocals.flac', 'flac', ?, ?)", (stem.stat().st_size, NOW))
         db.execute("INSERT INTO media_assets (id, job_id, asset_type, stem_name, storage_key, media_format, byte_size, created_at) "
                    "VALUES ('a2', 'jp1', 'stem', 'drums', '../outside.flac', 'flac', 1, ?)", (NOW,))
-        for kind, status in (("beats", "done"), ("chords", "running")):
+        for kind, status in (("beats", "done"), ("chords", "running"), ("upgrade", "done")):
             db.execute("INSERT INTO analyses (project_id, kind, status, request_json, result_json, updated_at) VALUES ('p1', ?, ?, '{}', ?, ?)",
                        (kind, status, '{"beats": [0.5, 1.0]}' if status == "done" else None, NOW))
     before = database.read_bytes()
@@ -42,7 +42,7 @@ def test_export_lists_separated_projects_with_files_and_waveforms_and_writes_not
     assert (project["name"], project["start_seconds"], project["model_name"]) == ("Mine", 0.5, "hdemucs_mmi")
     [asset] = project["assets"]  # a key outside the storage root is left out
     assert asset["path"] == str(stem) and asset["available"]
-    assert project["analyses"] == {"beats": {"beats": [0.5, 1.0]}}  # only finished ones
+    assert project["analyses"] == {"beats": {"beats": [0.5, 1.0]}}  # only finished ones, and no upgrade
     assert len(asset["waveforms"]["1024"]["levels"]) <= 1024 and len(asset["waveforms"]["8192"]["levels"]) <= 8192
     json.dumps(projects)
 
