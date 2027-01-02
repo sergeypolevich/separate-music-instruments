@@ -35,13 +35,13 @@ private fun pickFiles(owner: Frame): List<File> = FileDialog(owner, "Open audio 
     files.toList()
 }
 
-/** No arguments: the app over ~/Einspila/Native, with the desktop's library (~/Einspila) shown over its own files
+/** No arguments: the app over <data home>/Native, with the desktop's library (Library.dataHome) shown over its own files
  *  (Library). `--home <folder>`: over <folder> alone (tests, screenshots). `<stems folder> [--measure] [--mute]`:
  *  the playback prototype tools/measure runs. */
 fun main(args: Array<String>) {
     val given = args.indexOf("--home").takeIf { it >= 0 }?.let { File(args[it + 1]) }
     val prototype = if (given == null) args.firstOrNull { !it.startsWith("--") } else null
-    val home = given ?: File(System.getProperty("user.home"), "Einspila/Native")
+    val home = given ?: File(Library.dataHome(File(System.getProperty("user.home"))), "Native")
     val started = ProcessHandle.current().info().startInstant().get().toEpochMilli() / 1000.0
     application {
         Window(onCloseRequest = ::exitApplication, title = "Einspila", state = rememberWindowState(width = 1400.dp, height = 900.dp)) {

@@ -39,4 +39,14 @@ class LibraryTest {
         assertTrue(stem.isFile)  // the library's file is never touched
         assertTrue(store.read(own) != null)
     }
+
+    @Test
+    fun `the data home stays the old folder until the launcher renames it`() {
+        val user = Files.createTempDirectory("einspila-user").toFile()
+        assertEquals(File(user, "Einspila"), Library.dataHome(user))
+        File(user, "Audio Stems").mkdir()
+        assertEquals(File(user, "Audio Stems"), Library.dataHome(user))
+        File(user, "Einspila").mkdir()
+        assertEquals(File(user, "Einspila"), Library.dataHome(user))
+    }
 }

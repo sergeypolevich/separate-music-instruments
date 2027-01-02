@@ -41,3 +41,19 @@ def test_export_lists_separated_projects_with_files_and_waveforms_and_writes_not
     assert asset["path"] == str(stem) and asset["available"]
     assert len(asset["waveforms"]["1024"]["levels"]) <= 1024 and len(asset["waveforms"]["8192"]["levels"]) <= 8192
     json.dumps(projects)
+
+
+def test_export_skips_the_waveforms_the_native_app_keeps(tmp_path):
+    database = tmp_path / "audio_stems.db"
+    repository = SqliteMetadataStore(database)
+    stem = tmp_path / "Music" / "v.flac"
+    stem.parent.mkdir()
+    soundfile.write(stem, np.zeros((4410, 2), dtype=np.float32), 44100, subtype="PCM_16")
+    with repository._connection() as db:
+        db.execute("INSERT INTO clients VALUES ('local', 'Local', ?)", (NOW,))
+        db.execute("INSERT INTO batches (id, owner_id, submission_method, status, created_at, updated_at) VALUES ('b', 'local', 'web', 'completed', ?, ?)", (NOW, NOW))
+        db.execute("INSERT INTO projects (id, owner_id, input_type, input_value, created_at, updated_at) VALUES ('p', 'local', 'local_file', 'v.flac', ?, ?)", (NOW, NOW))
+        db.execute("INSERT INTO jobs (id, batch_id, project_id, owner_id, input_type, normalized_source, status, created_at, updated_at) VALUES ('j', 'b', 'p', 'local', 'local_file', 'v', 'completed', ?, ?)", (NOW, NOW))
+        db.execute("INSERT INTO media_assets (id, job_id, asset_type, stem_name, storage_key, media_format, byte_size, created_at) VALUES ('a', 'j', 'stem', 'vocals', 'v.flac', 'flac', 1, ?)", (NOW,))
+    [project] = export(database, LocalMediaStorage(tmp_path / "Music"), frozenset({"a"}))
+    assert "waveforms" not in project["assets"][0]

@@ -30,7 +30,8 @@ def _waveforms(stored: str | None, path: Path, start: float) -> dict[str, object
     return result
 
 
-def export(database: Path, storage: LocalMediaStorage) -> list[dict[str, object]]:
+def export(database: Path, storage: LocalMediaStorage, have: frozenset[str] = frozenset()) -> list[dict[str, object]]:
+    """[have]: assets whose waveforms the native app keeps already (a stem's file never changes under its id)."""
     connection = sqlite3.connect(f"{database.resolve().as_uri()}?mode=ro", uri=True)
     connection.row_factory = sqlite3.Row
     try:
@@ -50,7 +51,7 @@ def export(database: Path, storage: LocalMediaStorage) -> list[dict[str, object]
                 item = {"asset_id": asset["id"], "asset_type": asset["asset_type"], "stem_name": asset["stem_name"],
                         "media_format": asset["media_format"], "byte_size": asset["byte_size"], "path": str(path),
                         "available": path.is_file()}
-                if item["available"] and asset["asset_type"] == "stem":
+                if item["available"] and asset["asset_type"] == "stem" and asset["id"] not in have:
                     item["waveforms"] = _waveforms(asset["waveform_json"], path, start)
                 assets.append(item)
             options = json.loads(row["separation_options_json"]) if row["separation_options_json"] else {}
@@ -62,15 +63,17 @@ def export(database: Path, storage: LocalMediaStorage) -> list[dict[str, object]
         connection.close()
 
 
-def main() -> int:
+def main(argv: list[str] = ()) -> int:
+    """argv: the path of a file with the asset ids that need no waveform, one per line."""
     settings = Settings.load()
+    have = frozenset(Path(argv[0]).read_text(encoding="utf-8").split()) if argv else frozenset()
     database = Path(settings.database_url.removeprefix("sqlite:///"))
     if not database.is_file():
         print("[]")
         return 0
-    print(json.dumps(export(database, LocalMediaStorage(settings.storage_root, temp_root=settings.temp_root))))
+    print(json.dumps(export(database, LocalMediaStorage(settings.storage_root, temp_root=settings.temp_root), have)))
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

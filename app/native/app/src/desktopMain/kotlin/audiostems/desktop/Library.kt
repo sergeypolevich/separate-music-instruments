@@ -10,13 +10,29 @@ import java.io.File
  *  `linked` project over its own files (nothing is copied; its waveforms go next to its project.json). Projects that
  *  left the library leave; the native window's own ones stay. */
 object Library {
-    private const val SCRIPT = "import sys; sys.path.insert(0, sys.argv[1]); from audio_stems.library import main; sys.exit(main())"
+    private const val SCRIPT = "import sys; sys.path.insert(0, sys.argv[1]); from audio_stems.library import main; sys.exit(main(sys.argv[2:]))"
+
+    /** config.data_home: ~/Einspila, or ~/Audio Stems while the launcher has not renamed it (creating ~/Einspila
+     *  first would turn the desktop to an empty folder). */
+    fun dataHome(user: File): File {
+        val old = File(user, "Audio Stems")
+        val new = File(user, "Einspila")
+        return if (old.isDirectory && !new.exists()) old else new
+    }
 
     fun import(store: ProjectStore, app: File, python: File = DesktopWorker.python(app)) {
-        val process = ProcessBuilder(python.path, "-I", "-c", SCRIPT, app.path).redirectError(ProcessBuilder.Redirect.DISCARD).start()
-        val text = process.inputStream.bufferedReader().readText()
-        check(process.waitFor() == 0) { "the library could not be read" }
-        sync(store, JSONArray(text))
+        // waveforms kept from an earlier start are not computed again: a stem's file never changes under its id
+        val have = File.createTempFile("einspila-waveforms", ".txt")
+        try {
+            have.writeText(store.root.listFiles().orEmpty().flatMap { dir -> dir.list().orEmpty().filter { it.endsWith(".8192.json") } }
+                .map { it.removeSuffix(".8192.json") }.joinToString("\n"))
+            val process = ProcessBuilder(python.path, "-I", "-c", SCRIPT, app.path, have.path).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+            val text = process.inputStream.bufferedReader().readText()
+            check(process.waitFor() == 0) { "the library could not be read" }
+            sync(store, JSONArray(text))
+        } finally {
+            have.delete()
+        }
     }
 
     fun sync(store: ProjectStore, library: JSONArray) {
