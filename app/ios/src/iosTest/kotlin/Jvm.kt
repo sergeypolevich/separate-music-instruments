@@ -11,9 +11,6 @@ import platform.posix.utimes
 fun Math.scalb(value: Float, power: Int): Float = value * platform.posix.pow(2.0, power.toDouble()).toFloat()
 fun Math.getExponent(value: Float): Int = ((value.toRawBits() ushr 23) and 0xff) - 127
 
-/** -Dname=… of the Android build: here the environment variable NAME. */
-fun System.getProperty(name: String): String = getenv(name) ?: error("$name is not set")
-
 class JavaTestClass
 val <T : Any> kotlin.reflect.KClass<T>.java: JavaTestClass get() = JavaTestClass()
 fun JavaTestClass.getResource(name: String): File? = File(System.getProperty("testResources"), name.trimStart('/'))

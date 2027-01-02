@@ -17,7 +17,8 @@ object System {
     fun nanoTime(): Long = start.elapsedNow().inWholeNanoseconds
     fun currentTimeMillis(): Long = (NSDate().timeIntervalSince1970 * 1000).toLong()
     fun getenv(name: String): String? = platform.posix.getenv(name)?.toKString()
-    fun getProperty(name: String): String? = if (name == "os.name") "iOS" else null
+    /** os.name; else -Dname=… of the Android test build, here the environment variable NAME (the shared tests). */
+    fun getProperty(name: String): String = if (name == "os.name") "iOS" else getenv(name) ?: error("$name is not set")
     fun arraycopy(from: FloatArray, at: Int, to: FloatArray, toAt: Int, count: Int) { from.copyInto(to, toAt, at, at + count) }
 }
 

@@ -19,9 +19,9 @@ FetchContent_Declare(linear URL https://github.com/Signalsmith-Audio/linear/arch
     URL_HASH SHA256=2cb10d84b96c626255ab46c4aa4c80f64ae532be487063cff6a08903c1445a56 SOURCE_SUBDIR none)  # MIT
 FetchContent_MakeAvailable(miniaudio stretch linear)
 
-if(IOS)  # linked into the Xcode app with the Kotlin framework (../ios); the app sets the audio session itself
+if(IOS)  # linked into the Xcode app with the Kotlin framework (../ios)
     add_library(einspila_audio STATIC src/engine.cpp)
-    target_compile_definitions(einspila_audio PRIVATE MA_NO_AVFOUNDATION)
+    target_compile_options(einspila_audio PRIVATE -x objective-c++)  # miniaudio sets the audio session through AVFoundation
 else()
     add_library(einspila_audio SHARED src/engine.cpp)
 endif()
