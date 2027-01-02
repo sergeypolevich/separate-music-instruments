@@ -55,6 +55,12 @@ object Library {
                 bytes += a.optLong("byte_size")
                 assets.put(a)
             }
+            // Analyses reads <kind>.json: the desktop's finished beats (metronome, loops, count-in), chords, sections
+            p.optJSONObject("analyses")?.let { found ->
+                dir.mkdirs()
+                for (kind in found.keySet()) File(dir, "$kind.json").writeText(JSONObject().put("status", "done").put("progress", 1.0)
+                    .put("result", found.get(kind)).put("error", JSONObject.NULL).toString())
+            }
             val job = JSONObject().put("job_id", p.getString("job_id")).put("status", "completed").put("current_stage", "separation")
                 .put("retry_count", 0).put("error_summary", JSONObject.NULL).put("input_value", p.getString("input_value"))
                 .put("separation_options", JSONObject().put("model_name", p.opt("model_name") ?: JSONObject.NULL))

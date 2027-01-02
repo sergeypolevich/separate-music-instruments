@@ -55,9 +55,12 @@ def export(database: Path, storage: LocalMediaStorage, have: frozenset[str] = fr
                     item["waveforms"] = _waveforms(asset["waveform_json"], path, start)
                 assets.append(item)
             options = json.loads(row["separation_options_json"]) if row["separation_options_json"] else {}
+            # the finished beats, chords and sections: the metronome, loops and count-in use the same beats
+            analyses = {found["kind"]: json.loads(found["result_json"]) for found in connection.execute(
+                "SELECT kind, result_json FROM analyses WHERE project_id = ? AND status = 'done' AND result_json IS NOT NULL", (row["id"],))}
             projects.append({key: row[key] for key in ("input_type", "input_value", "source_id", "title", "name", "created_at")}
                             | {"project_id": row["id"], "job_id": row["job_id"], "start_seconds": start,
-                               "model_name": options.get("model_name"), "assets": assets})
+                               "model_name": options.get("model_name"), "assets": assets, "analyses": analyses})
         return projects
     finally:
         connection.close()

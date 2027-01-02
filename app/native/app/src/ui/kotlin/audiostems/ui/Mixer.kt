@@ -34,6 +34,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,6 +74,7 @@ import audiostems.audio.NativeAudio
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
@@ -122,6 +124,18 @@ private fun Player(backend: Backend, project: JSONObject, stems: List<Stem>, reg
     var asking by remember { mutableStateOf(false) }
     val position = remember { mutableDoubleStateOf(0.0) }
     val seconds by remember { derivedStateOf { position.doubleValue.toInt() } }
+    // practice (version 37): the beats in file time (null until found), the metronome, the loop, the count-in
+    val start = project.optDouble("start_seconds", 0.0)
+    var beats by remember { mutableStateOf<List<Double>?>(null) }
+    var tempo by remember { mutableStateOf(emptyList<Pair<Double, Double>>()) }
+    var rhythm by remember { mutableStateOf(true) }
+    var finding by remember { mutableStateOf<Double?>(null) }  // the beats' analysis running: its share done
+    var metronomeOn by remember { mutableStateOf(false) }
+    var metronomeVolume by remember { mutableStateOf(backend.prefs.float("metronome-volume", 50f)) }
+    var loop by remember { mutableStateOf<Pair<Double, Double>?>(null) }
+    var draft by remember { mutableStateOf<Pair<Double, Double>?>(null) }  // a loop being dragged
+    var counting by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     val anySolo = solo.any { it }
     fun heard(i: Int) = !muted[i] && (!anySolo || solo[i])
 
@@ -139,9 +153,58 @@ private fun Player(backend: Backend, project: JSONObject, stems: List<Stem>, reg
         }
     }
     fun toggle() {
+        if (counting) {  // Space or play during the count-in stops it
+            NativeAudio.pause(player)
+            NativeAudio.seek(player, NativeAudio.position(player))  // drops the clicks still to come
+            counting = false
+            playing = false
+            return
+        }
         if (playing) NativeAudio.pause(player) else NativeAudio.play(player)
         playing = !playing
     }
+    // The project's beats (GET, else POST and wait, as the page's loadBeats): none when no rhythm was found.
+    suspend fun loadBeats(): List<Double>? {
+        beats?.let { return it }
+        fun ask(method: String) = runCatching { backend.call(method, "projects/$projectId/beats") as JSONObject }.getOrNull()
+        var state = withContext(Dispatchers.IO) { ask("GET") } ?: return null
+        if (state.getString("status") in setOf("none", "failed")) state = withContext(Dispatchers.IO) { ask("POST") } ?: return null
+        while (state.getString("status") in setOf("queued", "running")) {
+            finding = state.optDouble("progress", 0.0)
+            delay(1000)
+            state = withContext(Dispatchers.IO) { ask("GET") } ?: break
+        }
+        finding = null
+        val result = state.optJSONObject("result")?.takeIf { state.getString("status") == "done" } ?: return null
+        val found = result.getJSONArray("beats").let { b -> (0 until b.length()).map(b::getDouble) }
+        tempo = result.optJSONArray("tempo")?.let { t -> (0 until t.length()).map { t.getJSONArray(it).getDouble(0) to t.getJSONArray(it).getDouble(1) } }.orEmpty()
+        rhythm = rhythmFound(result.optDouble("bpm", 0.0), found.size)
+        return (if (rhythm) found.map { it + start } else emptyList()).also { beats = it }
+    }
+    fun countIn() {
+        scope.launch {
+            if (counting) return@launch
+            if (playing) toggle()
+            val plan = loadBeats()?.let { countInPlan(it, NativeAudio.position(player), 4, speed / 100.0) }
+            if (plan == null) { toggle(); return@launch }  // no rhythm: plays at once
+            NativeAudio.countIn(player, plan.clicks.toDoubleArray(), plan.audioStart)
+            NativeAudio.play(player)
+            playing = true
+            counting = true
+            delay((plan.audioStart * 1000).toLong())
+            counting = false
+        }
+    }
+    fun setLoop(from: Double, to: Double) {
+        loop = snapLoop(from, to, beats.orEmpty())
+        if (beats == null) scope.launch {  // the first loop finds the beats, then snaps to them
+            val found = loadBeats()
+            if (found != null && loop != null) loop = snapLoop(from, to, found)
+        }
+    }
+    LaunchedEffect(metronomeOn, beats) { NativeAudio.setBeats(player, if (metronomeOn) beats.orEmpty().toDoubleArray() else DoubleArray(0)) }
+    LaunchedEffect(metronomeVolume) { NativeAudio.setClickGain(player, metronomeGain(metronomeVolume)) }
+    LaunchedEffect(loop) { NativeAudio.setLoop(player, loop?.first ?: 0.0, loop?.second ?: 0.0) }
     fun seek(to: Double) {
         NativeAudio.seek(player, to.coerceIn(0.0, duration))
         position.doubleValue = NativeAudio.position(player)
@@ -159,6 +222,7 @@ private fun Player(backend: Backend, project: JSONObject, stems: List<Stem>, reg
             override fun press(solo: Boolean) { if (solo) solo(selected) else mute(selected) }
             override fun select(stem: String) { stems.indexOfFirst { it.name == stem }.takeIf { it >= 0 }?.let { selected = it } }
             override fun cycle(step: Int) { selected = (selected + step + stems.size) % stems.size }
+            override fun clearLoop() { loop = null }
             private fun solo(i: Int) { solo[i] = !solo[i] }
             private fun mute(i: Int) { muted[i] = !muted[i] }
         })
@@ -173,6 +237,7 @@ private fun Player(backend: Backend, project: JSONObject, stems: List<Stem>, reg
             Spacer(Modifier.width(12.dp))
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SquareButton(if (playing) Icons.pause else Icons.play, if (playing) "Pause" else "Play", size = 52) { toggle() }
+                SquareButton(Icons.countin, "Count-in and play", size = 52, active = counting) { countIn() }
                 SquareButton(Icons.start, "Stop and go to the start", size = 52) { if (playing) toggle(); seek(0.0) }
                 Spacer(Modifier.width(8.dp))
                 Title(projectName(project), Modifier.weight(1f)) { name ->
@@ -198,12 +263,32 @@ private fun Player(backend: Backend, project: JSONObject, stems: List<Stem>, reg
                         }
                         Fader(volumes[i], 0f..2f, "$label volume") { volumes[i] = snap(it); selected = i }
                     }
-                    Lane(backend, stem.assetId, position, duration, if (heard(i)) 1f else .2f, Modifier.weight(1f).fillMaxHeight()) { seek(it) }
+                    Lane(backend, stem.assetId, position, duration, if (heard(i)) 1f else .2f, draft ?: loop, Modifier.weight(1f).fillMaxHeight()
+                        .semantics { contentDescription = "$label waveform" },
+                        drag = { from, to, done -> if (done) { draft = null; setLoop(from, to) } else draft = snapLoop(from, to, beats.orEmpty()) }) { at ->
+                        loop?.let { if (at < it.first || at >= it.second) loop = null }  // a click out of the loop drops it
+                        seek(at)
+                    }
                 }
                 Box(Modifier.fillMaxWidth().height(1.dp).background(palette.lineSoft))
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // the footer (app.js): the metronome, its volume and the tempo heard, then the speed
+            SquareButton(Icons.metronome, "Metronome", size = 32, active = metronomeOn) {
+                metronomeOn = !metronomeOn
+                if (metronomeOn && beats == null) scope.launch { loadBeats() }
+            }
+            Box(Modifier.width(110.dp)) {
+                Fader(metronomeVolume, 0f..100f, "Metronome volume", step = 1f) { metronomeVolume = it; backend.prefs.put("metronome-volume", it.toDouble()) }
+            }
+            val bpm = when {
+                finding != null -> "Finding the beats… ${Math.round(finding!! * 100)}%"
+                beats != null && !rhythm -> "No beat found"
+                beats != null -> formatBpm(tempoAt(tempo, position.doubleValue - start), speed / 100.0)
+                else -> ""
+            }
+            Text(bpm, color = palette.muted, fontSize = 12.sp)
             Spacer(Modifier.weight(1f))
             Icon(Icons.snail, "Slower", Modifier.size(20.dp), tint = palette.muted)
             SpeedFader(speed, Modifier.width(260.dp).padding(horizontal = 8.dp)) { setSpeed(it) }
@@ -319,10 +404,24 @@ private fun Toggle(text: String, on: Boolean, color: Color, label: String, click
 /** A stem's waveform (the peak envelope and its mirror, as app.js waveformPath) in its own layer, the grid, and the
  *  playhead over it; a tap seeks there. */
 @Composable
-private fun Lane(backend: Backend, assetId: String, position: androidx.compose.runtime.DoubleState, duration: Double, alpha: Float, modifier: Modifier, seek: (Double) -> Unit) {
+private fun Lane(backend: Backend, assetId: String, position: androidx.compose.runtime.DoubleState, duration: Double, alpha: Float,
+                 loop: Pair<Double, Double>?, modifier: Modifier, drag: (from: Double, to: Double, done: Boolean) -> Unit, seek: (Double) -> Unit) {
     val palette = LocalPalette.current
     val levels by produceState<FloatArray?>(null, assetId) { value = withContext(Dispatchers.IO) { backend.levels(assetId) } }
-    Box(modifier.background(palette.waveformBg).pointerInput(duration) { detectTapGestures { seek(it.x / size.width * duration) } }) {
+    Box(modifier.background(palette.waveformBg).pointerInput(duration) { detectTapGestures { seek(it.x / size.width * duration) } }
+        .pointerInput(duration) {  // a drag makes a loop (app.js: its ends on the nearest beats)
+            var from = 0.0
+            var to = 0.0
+            detectHorizontalDragGestures(
+                onDragStart = { from = it.x / size.width * duration; to = from },
+                onDragEnd = { drag(from, to, true) },
+                onDragCancel = { drag(from, from, true) },
+            ) { change, _ -> to = (change.position.x / size.width * duration).coerceIn(0.0, duration); drag(from, to, false) }
+        }) {
+        if (loop != null) Canvas(Modifier.fillMaxSize().semantics { contentDescription = "Loop" }) {  // the loop: a light band between its ends
+            val x = (loop.first / duration * size.width).toFloat()
+            drawRect(palette.accent.copy(alpha = .16f), Offset(x, 0f), Size(((loop.second - loop.first) / duration * size.width).toFloat(), size.height))
+        }
         Box(Modifier.fillMaxSize().padding(vertical = 8.dp).graphicsLayer().drawWithCache {
             val path = Path()
             val peaks = levels

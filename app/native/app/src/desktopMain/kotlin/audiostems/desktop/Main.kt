@@ -4,6 +4,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import audiostems.api.Analyses
 import audiostems.api.LocalApi
 import audiostems.app.Sources
 import audiostems.api.ProjectStore
@@ -49,6 +50,8 @@ fun main(args: Array<String>) {
                 var revision by remember { mutableStateOf(0) }
                 val backend = remember {
                     val store = ProjectStore(File(home, "projects"))
+                    // shortcut: beats of the library's projects only (Library); finding new ones comes with the Python analysis
+                    val analyses = Analyses(store)
                     // shortcut: without the Python app (audio_stems and its .venv) projects wait queued; an installer brings it (version 41)
                     val app = DesktopWorker.find(File(System.getProperty("user.dir")))
                     val worker = app?.let { DesktopWorker(store, it).also(DesktopWorker::start) }
@@ -56,7 +59,7 @@ fun main(args: Array<String>) {
                         runCatching { Library.import(store, app) }.onFailure { System.err.println("library: ${it.stackTraceToString()}") }
                         revision++
                     }
-                    Backend(Prefs(File(home, "settings.json"))) { picked -> LocalApi(store, picked = picked, sources = Sources.read, queued = { worker?.wake() }) }
+                    Backend(Prefs(File(home, "settings.json"))) { picked -> LocalApi(store, picked = picked, sources = Sources.read, queued = { worker?.wake() }, analyses = analyses) }
                 }
                 var dropped by remember { mutableStateOf(emptyList<File>()) }
                 DisposableEffect(window) {

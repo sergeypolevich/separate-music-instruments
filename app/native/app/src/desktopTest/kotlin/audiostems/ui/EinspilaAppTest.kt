@@ -6,6 +6,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -13,6 +14,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.runComposeUiTest
+import audiostems.api.Analyses
 import audiostems.api.LocalApi
 import audiostems.api.ProjectStore
 import audiostems.engine.WavWriter
@@ -24,6 +26,10 @@ import java.util.UUID
 import kotlin.math.sin
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.centerLeft
+import androidx.compose.ui.test.center
 import androidx.compose.ui.test.performTextInput
 import kotlin.test.assertEquals
 import kotlin.test.Test
@@ -50,6 +56,10 @@ class EinspilaAppTest {
             .put("job", JSONObject().put("job_id", UUID.randomUUID().toString()).put("status", "completed").put("current_stage", JSONObject.NULL)
                 .put("retry_count", 0).put("error_summary", JSONObject.NULL).put("input_value", "$title.wav"))
             .put("disk_bytes", 0).put("progress", 1.0).toString())
+        // the beats as the analysis leaves them (Analyses reads beats.json): ten, 120 BPM
+        File(dir, "beats.json").writeText(JSONObject().put("status", "done").put("progress", 1.0).put("error", JSONObject.NULL)
+            .put("result", JSONObject().put("beats", JSONArray(List(10) { it / 10.0 })).put("bpm", 120.0)
+                .put("tempo", JSONArray().put(JSONArray(listOf(0.0, 120.0))))).toString())
         return id
     }
 
@@ -59,7 +69,8 @@ class EinspilaAppTest {
         val root = File(home, "projects").apply { mkdirs() }
         project(root, "First song")
         project(root, "Second song")
-        return Backend(Prefs(File(home, "settings.json"))) { picked -> LocalApi(ProjectStore(root), picked = picked, sources = { "search_query" to it }) }
+        val store = ProjectStore(root)
+        return Backend(Prefs(File(home, "settings.json"))) { picked -> LocalApi(store, picked = picked, sources = { "search_query" to it }, analyses = Analyses(store)) }
     }
 
     @Test
@@ -130,5 +141,19 @@ class EinspilaAppTest {
         onNodeWithContentDescription("Cancel: Artist — Song").performClick()
         waitUntil(timeoutMillis = 10_000) { backend.projects().none { it.getString("title") == "Artist — Song" && it.getString("job_status") != "cancelled" } }
         waitUntil(timeoutMillis = 10_000) { runCatching { onNodeWithContentDescription("Queue: 1 task").assertExists() }.isSuccess }
+    }
+
+    @Test
+    fun `the metronome shows the song's tempo, a drag over a waveform makes a loop, Esc drops it`() = runComposeUiTest {
+        val backend = backend()
+        setContent { EinspilaApp(backend) }
+        waitUntil(timeoutMillis = 10_000) { runCatching { onNodeWithContentDescription("Metronome").assertExists() }.isSuccess }
+        onNodeWithContentDescription("Metronome").performClick()
+        waitUntil(timeoutMillis = 5_000) { runCatching { onNodeWithText("120 BPM").assertExists() }.isSuccess }
+        onNodeWithContentDescription("Vocal waveform").performTouchInput { swipeRight(centerLeft.x + width * .2f, center.x + width * .1f) }
+        // a band over every stem's waveform
+        waitUntil(timeoutMillis = 5_000) { onAllNodesWithContentDescription("Loop", useUnmergedTree = true).fetchSemanticsNodes().size == 4 }
+        onRoot().performKeyInput { pressKey(Key.Escape) }
+        waitUntil(timeoutMillis = 5_000) { onAllNodesWithContentDescription("Loop", useUnmergedTree = true).fetchSemanticsNodes().isEmpty() }
     }
 }

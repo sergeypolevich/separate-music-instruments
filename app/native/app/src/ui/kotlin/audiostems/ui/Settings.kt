@@ -135,7 +135,7 @@ private val HOTKEYS = listOf(
     "Solo the selected stem" to "S", "Mute the selected stem" to "M", "Selected stem volume +10% / −10%" to "+, −",
     "Master volume +5% / −5%" to "↑, ↓",
     "Open a file or find a song" to if (System.getProperty("os.name").orEmpty().startsWith("Mac")) "⌘F" else "Ctrl+F",
-    "New line in the search field" to "Shift+Enter", "Close the window" to "Esc",
+    "New line in the search field" to "Shift+Enter", "Clear loop" to "Esc", "Close the window" to "Esc",
 )
 
 @Composable

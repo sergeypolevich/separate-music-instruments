@@ -19,6 +19,15 @@ object NativeAudio {
     external fun position(handle: Long): Double
     external fun duration(handle: Long): Double
     external fun outputLatency(handle: Long): Double
+    /** A gapless loop in seconds; end <= start: none. */
+    external fun setLoop(handle: Long, start: Double, end: Double)
+    /** The song's beats in seconds (empty: no metronome). */
+    external fun setBeats(handle: Long, beats: DoubleArray)
+    external fun setClickGain(handle: Long, gain: Float)
+    /** Pauses and prepares a count-in for the next play: clicks and the stems' start in seconds after it. */
+    external fun countIn(handle: Long, clicks: DoubleArray, start: Double)
+    /** A stem's EQ: 4 floats a band (type 0 low shelf, 1 bell, 2 high shelf; Hz; dB; Q); empty: off. */
+    external fun setEq(handle: Long, stem: Int, bands: FloatArray)
 
     /** The peak of each of [points] equal parts of the file (0–1), or null when it cannot be read. */
     external fun peaks(path: String, points: Int): FloatArray?

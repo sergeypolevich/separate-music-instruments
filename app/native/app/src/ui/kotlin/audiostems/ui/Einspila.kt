@@ -152,6 +152,7 @@ private fun hotkey(event: KeyEvent, controls: Controls?, open: (Int?, Int?) -> U
         Key.DirectionUp -> { { c.nudgeMaster(5) } }
         Key.DirectionDown -> { { c.nudgeMaster(-5) } }
         Key.Tab -> { { c.cycle(if (event.isShiftPressed) -1 else 1) } }
+        Key.Escape -> c::clearLoop
         Key.S -> { { c.press(solo = true) } }
         Key.M -> { { c.press(solo = false) } }
         Key.V -> { { c.select("vocals") } }

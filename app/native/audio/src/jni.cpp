@@ -59,6 +59,30 @@ JNIEXPORT jdouble JNICALL Java_audiostems_audio_NativeAudio_position(JNIEnv *, j
 JNIEXPORT jdouble JNICALL Java_audiostems_audio_NativeAudio_duration(JNIEnv *, jobject, jlong h) { return ea_duration(player(h)); }
 JNIEXPORT jdouble JNICALL Java_audiostems_audio_NativeAudio_outputLatency(JNIEnv *, jobject, jlong h) { return ea_output_latency(player(h)); }
 
+JNIEXPORT void JNICALL Java_audiostems_audio_NativeAudio_setLoop(JNIEnv *, jobject, jlong h, jdouble a, jdouble b) { ea_set_loop(player(h), a, b); }
+JNIEXPORT void JNICALL Java_audiostems_audio_NativeAudio_setClickGain(JNIEnv *, jobject, jlong h, jfloat g) { ea_set_click_gain(player(h), g); }
+
+JNIEXPORT void JNICALL Java_audiostems_audio_NativeAudio_setBeats(JNIEnv *env, jobject, jlong h, jdoubleArray beats) {
+    jsize count = env->GetArrayLength(beats);
+    std::vector<double> values((size_t)count);
+    env->GetDoubleArrayRegion(beats, 0, count, values.data());
+    ea_set_beats(player(h), values.data(), (int)count);
+}
+
+JNIEXPORT void JNICALL Java_audiostems_audio_NativeAudio_countIn(JNIEnv *env, jobject, jlong h, jdoubleArray clicks, jdouble start) {
+    jsize count = env->GetArrayLength(clicks);
+    std::vector<double> values((size_t)count);
+    env->GetDoubleArrayRegion(clicks, 0, count, values.data());
+    ea_count_in(player(h), values.data(), (int)count, start);
+}
+
+JNIEXPORT void JNICALL Java_audiostems_audio_NativeAudio_setEq(JNIEnv *env, jobject, jlong h, jint stem, jfloatArray bands) {
+    jsize count = env->GetArrayLength(bands);
+    std::vector<float> values((size_t)count);
+    env->GetFloatArrayRegion(bands, 0, count, values.data());
+    ea_set_eq(player(h), stem, values.data(), (int)(count / 4));
+}
+
 JNIEXPORT jfloatArray JNICALL Java_audiostems_audio_NativeAudio_peaks(JNIEnv *env, jobject, jstring path, jint points) {
     std::vector<float> peaks((size_t)points);
     int count = ea_peaks(utf8(env, path).c_str(), points, peaks.data());

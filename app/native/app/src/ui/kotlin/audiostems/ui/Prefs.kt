@@ -31,4 +31,5 @@ interface Controls {
     fun press(solo: Boolean)
     fun select(stem: String)
     fun cycle(step: Int)
+    fun clearLoop()
 }

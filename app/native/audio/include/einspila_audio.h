@@ -30,6 +30,21 @@ EA_API double ea_position(ea_player *player);
 EA_API double ea_duration(ea_player *player);
 /* The output's buffering as the device reports it, in seconds. */
 EA_API double ea_output_latency(ea_player *player);
+/* A loop from `start` to `end` seconds, played gaplessly; end <= start: none. A position past its end moves into it. */
+EA_API void ea_set_loop(ea_player *player, double start, double end);
+/* The song's beats in seconds (sorted; count 0: no metronome): a click sounds on each beat as it is heard. */
+EA_API void ea_set_beats(ea_player *player, const double *seconds, int count);
+/* The clicks' volume, 0–2 (the metronome's and the count-in's; 0.5 is about as loud as a song). */
+EA_API void ea_set_click_gain(ea_player *player, float gain);
+/* Pauses and prepares a count-in for the next ea_play: clicks at `clicks` seconds after it, the stems from `start`
+ * seconds after it. A seek drops it. */
+EA_API void ea_count_in(ea_player *player, const double *clicks, int count, double start);
+/* One stem's EQ: `count` bands of 4 floats each: type (0 low shelf, 1 bell, 2 high shelf), frequency Hz, gain dB, Q
+ * (bells only), as Web Audio's BiquadFilterNode; bands at 0 dB are skipped, count 0 turns it off. */
+EA_API void ea_set_eq(ea_player *player, int stem, const float *bands, int count);
+/* Tests only: `frames` frames of what the device would play, into `out` (interleaved stereo), without a device
+ * (open with EINSPILA_AUDIO_NULL set, do not ea_play). */
+EA_API void ea_render(ea_player *player, float *out, int frames);
 
 /* The peak of each of `points` equal parts of a file (0–1, both channels), as the app's waveform files; the count
  * written, or -1 when the file cannot be read. */

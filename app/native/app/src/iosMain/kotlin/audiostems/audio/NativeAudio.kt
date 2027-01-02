@@ -24,6 +24,13 @@ object NativeAudio {
     fun position(handle: Long): Double = ea_position(player(handle))
     fun duration(handle: Long): Double = ea_duration(player(handle))
     fun outputLatency(handle: Long): Double = ea_output_latency(player(handle))
+    fun setLoop(handle: Long, start: Double, end: Double) = ea_set_loop(player(handle), start, end)
+    fun setBeats(handle: Long, beats: DoubleArray) = beats.usePinned { ea_set_beats(player(handle), if (beats.isEmpty()) null else it.addressOf(0), beats.size) }
+    fun setClickGain(handle: Long, gain: Float) = ea_set_click_gain(player(handle), gain)
+    fun countIn(handle: Long, clicks: DoubleArray, start: Double) =
+        clicks.usePinned { ea_count_in(player(handle), if (clicks.isEmpty()) null else it.addressOf(0), clicks.size, start) }
+    fun setEq(handle: Long, stem: Int, bands: FloatArray) =
+        bands.usePinned { ea_set_eq(player(handle), stem, if (bands.isEmpty()) null else it.addressOf(0), bands.size / 4) }
 
     /** The peak of each of [points] equal parts of the file (0–1), or null when it cannot be read. */
     fun peaks(path: String, points: Int): FloatArray? {
