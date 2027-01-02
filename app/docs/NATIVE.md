@@ -72,7 +72,9 @@ The same project (one 4-minute six-stem song) and steps everywhere (tools/measur
 | Paused | 1865 MB, 8–9 % | 244 MB, 0 % | 1159–1835 MB | 828 MB, 5 % | 352 MB, 37 % | 392 MB, 5 % |
 | Output latency | 48 ms (+11 base) | 30 ms | 16 ms (+5 base) | 144 ms (+99 base) | — | — |
 
-Separation on the Windows PC (Intel, 4 threads, CPU), 20 s of audio: PyTorch htdemucs 27.0 s (peak 1136 MB), PyTorch hdemucs_mmi with shifts 2 (the desktop's default) 20.3 s (peak 1790 MB), the phones' ONNX htdemucs on the JVM 33.3 s with ONNX Runtime 1.18 and 33.8 s with 1.32 (its phone options; ONNX Runtime's defaults: 36.7 s on 4 threads, 53.5 s on 8). Its stems match PyTorch's within 2e-3 (engine's SeparatorTest).
+The native prototype on the macOS CI runner (3 runs, RSS): start to ready 1.8–5.1 s, idle 209–211 MB and 2 %, playing at 100 % 219–222 MB and 8–9 %, switch to 75 % 0.04–0.14 s, at 75 % 222–237 MB and 5–6 %, paused 190–232 MB and 1 %, output latency 30 ms. On the Android emulator (one run, PSS): start to ready 2.1 s, 78–81 MB in every phase, switch to 75 % 0.1 s, output latency 90 ms, but 90–94 % CPU while playing (the page: 12 % and 29 %), which is looked into.
+
+Separation on the Windows PC (Intel, 4 threads, CPU), 20 s of audio: PyTorch htdemucs 27.0 s (peak 1136 MB), PyTorch hdemucs_mmi with shifts 2 (the desktop's default) 20.3 s (peak 1790 MB), the phones' ONNX htdemucs on the JVM 33.3 s with ONNX Runtime 1.18 and 33.8 s with 1.32 (its phone options; ONNX Runtime's defaults: 36.7 s on 4 threads, 53.5 s on 8). Its stems match PyTorch's within 2e-3 (engine's SeparatorTest). hdemucs_mmi's network alone (STFT outside, as for htdemucs; LocalState's boolean `torch.eye` made from a float one, as ONNX Runtime has no boolean EyeLike), one 40 s chunk: PyTorch 26.9 s, ONNX Runtime 1.31 30.7 s with the phone options and 31.7 s with its defaults, outputs equal within 2.3e-4.
 
 ## Decisions (the user, 2027-01-01)
 
@@ -99,6 +101,6 @@ Questions that came up after the start, answered by the agent as agreed, newest 
 - 2027-01-02: The prototype moves the playhead 30 times a second and redraws only when it moves 1/4096 of the song (finer than a 4K screen's pixel); redrawing every frame cost 26 % CPU instead of 12 %.
 - 2027-01-02: The JVM keeps its default collector (G1): `-XX:+UseSerialGC -Xmx512m` raised the prototype's private memory from about 245 to 430 MB.
 - 2027-01-02: Android's WebView is driven through raw DevTools (tools/measure/android.py, CdpPage): Playwright's connect_over_cdp refuses a WebView.
-- 2027-01-02: The desktop keeps PyTorch for separation, in a process started for a job and closed after it, until an ONNX export is at least as fast: ONNX Runtime ran htdemucs 25 % slower than PyTorch on this PC. Idle memory is what the user sees most, and a closed process holds none.
+- 2027-01-02: The desktop keeps PyTorch for separation, in a process started for a job and closed after it, until an ONNX export is at least as fast: ONNX Runtime ran htdemucs 25 % and hdemucs_mmi 14 % slower than PyTorch on this PC. Idle memory is what the user sees most, and a closed process holds none.
 - 2027-01-02: Compose Multiplatform 1.9.3, not 1.13: 1.13's Android libraries need Android Gradle plugin 9.1 and compileSdk 37, and AGP 9 no longer builds a Kotlin Multiplatform module as an Android app; the phones' build stays on AGP 8.13 until that move is made for both.
 - 2027-01-02: app/native is one Kotlin Multiplatform module: the interface and the JNI binding in a `jniMain` source set shared by the desktop and Android, a small entry point for each. The preview installs as com.einspila.preview next to the current app; the finished Android app keeps com.einspila.app and its key so it updates the installed one.
