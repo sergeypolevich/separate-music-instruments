@@ -75,9 +75,13 @@ def seed(root: Path) -> None:
 
 
 def memory(process: psutil.Process) -> int:
+    """Private bytes on Windows; on a Mac USS, or RSS where reading another process's USS is not allowed (no root)."""
     if sys.platform == "win32":
         return process.memory_info().private
-    return process.memory_full_info().uss
+    try:
+        return process.memory_full_info().uss
+    except psutil.AccessDenied:
+        return process.memory_info().rss
 
 
 class Sampler(threading.Thread):
@@ -168,7 +172,7 @@ def scenario(page, results: dict, phase, opened: float) -> None:
 
 def main(out: Path) -> None:
     scratch = Path(tempfile.mkdtemp(prefix="einspila-measure-"))
-    results = {"system": f"{platform.system()} {platform.release()}", "machine": platform.machine(),
+    results = {"memory": "private" if sys.platform == "win32" else "uss or rss", "system": f"{platform.system()} {platform.release()}", "machine": platform.machine(),
                "cpu": platform.processor(), "cores": psutil.cpu_count(), "ram_gb": round(psutil.virtual_memory().total / 2**30, 1)}
     processes = []
     try:

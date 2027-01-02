@@ -29,7 +29,10 @@ def sample(out: Path, stop: Path) -> None:
                 if not ours(process):
                     continue
                 try:
-                    memory += process.memory_full_info().uss
+                    try:
+                        memory += process.memory_full_info().uss
+                    except psutil.AccessDenied:  # no root: RSS
+                        memory += process.memory_info().rss
                     times = process.cpu_times()
                     cpu += times.user + times.system
                 except psutil.Error:
