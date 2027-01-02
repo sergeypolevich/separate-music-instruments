@@ -160,6 +160,7 @@ jobs:
         working-directory: app/native/ios
         run: |
           sh ../../android/gradlew -p ../app --no-daemon linkReleaseFrameworkIosSimulatorArm64
+          grep -n "MainViewController\|NativeAudio\|MainKt" ../app/build/bin/iosSimulatorArm64/releaseFramework/EinspilaKit.framework/Headers/EinspilaKit.h | head -20 || true
           for sdk in iphonesimulator; do
             cmake -S ../audio -B build/cmake-$sdk -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=$sdk -DCMAKE_OSX_ARCHITECTURES=arm64 \
               -DCMAKE_OSX_DEPLOYMENT_TARGET=16.0 -DCMAKE_BUILD_TYPE=Release
