@@ -64,7 +64,7 @@ class EinspilaAppTest {
 
     @Test
     fun `Space plays and pauses, S solos the selected track, 2 opens the second tab`() = runComposeUiTest {
-        setContent { Themed(night()) { EinspilaApp(backend()) } }
+        setContent { EinspilaApp(backend()) }
         waitUntil(timeoutMillis = 10_000) { runCatching { onNodeWithContentDescription("Play").assertExists() }.isSuccess }
         onRoot().performKeyInput { pressKey(Key.Spacebar) }
         waitUntil(timeoutMillis = 5_000) { runCatching { onNodeWithContentDescription("Pause").assertExists() }.isSuccess }
@@ -82,10 +82,28 @@ class EinspilaAppTest {
     }
 
     @Test
+    fun `settings keep the day theme, help closes on Esc, Ctrl+F opens the search`() = runComposeUiTest {
+        val backend = backend()
+        setContent { EinspilaApp(backend) }
+        onNodeWithContentDescription("Settings").performClick()
+        onNodeWithContentDescription("Day theme").performClick()
+        assertEquals("light", backend.prefs.string("theme", "night"))
+        onNodeWithContentDescription("Close settings").performClick()
+
+        onNodeWithContentDescription("Keyboard shortcuts").performClick()
+        onNodeWithText("Solo the selected stem").assertExists()
+        onNodeWithText("Solo the selected stem").performKeyInput { pressKey(Key.Escape) }
+        onNodeWithText("Solo the selected stem").assertDoesNotExist()
+
+        onRoot().performKeyInput { keyDown(Key.CtrlLeft); pressKey(Key.F); keyUp(Key.CtrlLeft) }
+        onNodeWithText("What shall we separate?").assertExists()
+    }
+
+    @Test
     fun `a typed line and a dropped file become queued projects, the new one opened`() = runComposeUiTest {
         val backend = backend()
         val dropped = mutableStateOf(emptyList<File>())
-        setContent { Themed(night()) { EinspilaApp(backend, pick = { emptyList() }, dropped = dropped.value) } }
+        setContent { EinspilaApp(backend, pick = { emptyList() }, dropped = dropped.value) }
         waitUntil(timeoutMillis = 10_000) { runCatching { onNodeWithContentDescription("Play").assertExists() }.isSuccess }
 
         onNodeWithText("Open an audio file or find a song…").performClick()

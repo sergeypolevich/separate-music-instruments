@@ -64,12 +64,19 @@ private val ACTIVE = setOf("queued", "searching", "downloading", "downloaded", "
  *  [pick] is the platform's file chooser; [dropped], files dropped into the window, open the add dialog to upload. */
 @Composable
 fun EinspilaApp(backend: Backend, pick: (() -> List<File>)? = null, dropped: List<File> = emptyList()) {
+    var look by remember { mutableStateOf(Look.read(backend.prefs)) }
+    Themed(look.palette) { Window(backend, pick, dropped, look) { look = it } }
+}
+
+@Composable
+private fun Window(backend: Backend, pick: (() -> List<File>)?, dropped: List<File>, look: Look, changeLook: (Look) -> Unit) {
     val palette = LocalPalette.current
     var projects by remember { mutableStateOf(emptyList<JSONObject>()) }
     var selected by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableStateOf(0) }
     var controls by remember { mutableStateOf<Controls?>(null) }
     var adding by remember { mutableStateOf(false) }
+    var dialog by remember { mutableStateOf<String?>(null) }  // "settings" or "help"
     var opening by remember { mutableStateOf<String?>(null) }  // the job of a project just added, to select once listed
     LaunchedEffect(dropped) { if (dropped.isNotEmpty()) adding = true }
     val focus = remember { FocusRequester() }
@@ -91,10 +98,16 @@ fun EinspilaApp(backend: Backend, pick: (() -> List<File>)? = null, dropped: Lis
         val target = index ?: if (current < 0) (if (step!! > 0) 0 else ids.size - 1) else (current + step!! + ids.size) % ids.size
         ids.getOrNull(target)?.let { selected = it }
     }
-    Box(Modifier.fillMaxSize().focusRequester(focus).focusable().onKeyEvent { !adding && hotkey(it, controls, ::open) }.background(palette.bg)
+    Box(Modifier.fillMaxSize().focusRequester(focus).focusable().onKeyEvent {
+        when {
+            adding || dialog != null -> false  // a window over the project takes the keys (the page's search-open)
+            it.type == KeyEventType.KeyDown && it.key == Key.F && (it.isCtrlPressed || it.isMetaPressed) -> { adding = true; true }
+            else -> hotkey(it, controls, ::open)
+        }
+    }.background(palette.bg)
         .background(Brush.radialGradient(listOf(palette.accent.copy(alpha = .16f), palette.bg.copy(alpha = 0f)), radius = 900f))) {
         Column(Modifier.fillMaxSize()) {
-            Header(search = { adding = true }) { Queue(backend, reload) { reload++ } }
+            Header(search = { adding = true }, help = { dialog = "help" }, settings = { dialog = "settings" }) { Queue(backend, reload) { reload++ } }
             Tabs(projects, selected) { selected = it }
             val project = projects.firstOrNull { it.getString("project_id") == selected }
             Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp)) {
@@ -105,6 +118,11 @@ fun EinspilaApp(backend: Backend, pick: (() -> List<File>)? = null, dropped: Lis
                     else -> Progress(project)
                 }
             }
+        }
+        val closeDialog: () -> Unit = { dialog = null; focus.requestFocus() }
+        when (dialog) {
+            "settings" -> SettingsDialog(backend, look, changeLook, closeDialog)
+            "help" -> HelpDialog(closeDialog)
         }
         if (adding) AddDialog(backend, pick, dropped, close = { adding = false; focus.requestFocus() }) { jobs ->
             adding = false; opening = jobs.first(); reload++; focus.requestFocus()
@@ -150,7 +168,7 @@ private fun hotkey(event: KeyEvent, controls: Controls?, open: (Int?, Int?) -> U
 }
 
 @Composable
-private fun Header(search: () -> Unit, queue: @Composable () -> Unit) {
+private fun Header(search: () -> Unit, help: () -> Unit, settings: () -> Unit, queue: @Composable () -> Unit) {
     val palette = LocalPalette.current
     Column {
         BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
@@ -167,8 +185,8 @@ private fun Header(search: () -> Unit, queue: @Composable () -> Unit) {
                         fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 queue()
-                TopIcon(Icons.help, "Keyboard shortcuts") {}
-                TopIcon(Icons.settings, "Settings") {}
+                TopIcon(Icons.help, "Keyboard shortcuts", help)
+                TopIcon(Icons.settings, "Settings", settings)
             }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(palette.lineSoft))

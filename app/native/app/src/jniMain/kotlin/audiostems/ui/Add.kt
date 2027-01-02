@@ -3,10 +3,16 @@ package audiostems.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -104,20 +110,7 @@ fun AddDialog(backend: Backend, pick: (() -> List<File>)?, files: List<File>, cl
     }
     LaunchedEffect(files) { upload(files) }
 
-    Box(Modifier.fillMaxSize().background(palette.overlay)
-        .clickable(remember { MutableInteractionSource() }, null) { if (!busy) close() }
-        .onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown && it.key == Key.Escape) { close(); true } else false }
-        .padding(horizontal = 18.dp, vertical = 48.dp), contentAlignment = Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = 820.dp).fillMaxWidth().heightIn(min = 420.dp).clip(RoundedCornerShape(18.dp))
-            .background(Brush.linearGradient(listOf(palette.panelSoft, palette.panel)))
-            .border(1.dp, palette.lineStrong, RoundedCornerShape(18.dp))
-            .clickable(remember { MutableInteractionSource() }, null) {}  // a click inside keeps the dialog open
-            .padding(30.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
-                Text("What shall we separate?", Modifier.weight(1f), color = palette.text, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
-                TopIcon(Icons.close, "Close search", close)
-            }
-            Spacer(Modifier.height(25.dp))
+    Sheet("What shall we separate?", "Close search", { if (!busy) close() }) {
             if (pick != null) {
                 Button("Open audio file", enabled = !busy) { upload(pick()) }
                 Text("Or drop files into the window.", Modifier.padding(top = 6.dp), color = palette.faint, fontSize = 10.sp)
@@ -140,6 +133,31 @@ fun AddDialog(backend: Backend, pick: (() -> List<File>)?, files: List<File>, cl
                 Text(message, Modifier.weight(1f), color = if (error) palette.danger else palette.muted, fontSize = 11.sp)
                 Button("Add songs", Icons.add, enabled = !busy, onClick = ::submit)
             }
+    }
+}
+
+/** The page's dialog (.search-overlay, .search-dialog): over a dimmed window, closed by ×, Esc or a click beside it. */
+@Composable
+fun Sheet(title: String, closeLabel: String, close: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val palette = LocalPalette.current
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }  // Esc reaches the dialog even with nothing in it to focus
+    // taps as gestures, not clickable: that would merge the dialog's contents into one node for screen readers
+    Box(Modifier.fillMaxSize().background(palette.overlay).focusRequester(focus).focusable()
+        .pointerInput(Unit) { detectTapGestures { close() } }
+        .onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown && it.key == Key.Escape) { close(); true } else false }
+        .padding(horizontal = 18.dp, vertical = 48.dp), contentAlignment = Alignment.TopCenter) {
+        Column(Modifier.widthIn(max = 820.dp).fillMaxWidth().heightIn(min = 420.dp).clip(RoundedCornerShape(18.dp))
+            .background(Brush.linearGradient(listOf(palette.panelSoft, palette.panel)))
+            .border(1.dp, palette.lineStrong, RoundedCornerShape(18.dp))
+            .pointerInput(Unit) { detectTapGestures {} }  // a click inside keeps the dialog open
+            .verticalScroll(rememberScrollState()).padding(30.dp)) {
+            Row(verticalAlignment = Alignment.Top) {
+                Text(title, Modifier.weight(1f), color = palette.text, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+                TopIcon(Icons.close, closeLabel, close)
+            }
+            Spacer(Modifier.height(25.dp))
+            content()
         }
     }
 }
@@ -148,7 +166,7 @@ private fun ids(created: JSONObject) = created.getJSONArray("job_ids").let { a -
 
 /** The page's .primary-button: the accent, 40 dp high. */
 @Composable
-private fun Button(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, enabled: Boolean = true, onClick: () -> Unit) {
+fun Button(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, enabled: Boolean = true, onClick: () -> Unit) {
     val palette = LocalPalette.current
     Row(Modifier.height(40.dp).clip(RoundedCornerShape(9.dp)).background(if (enabled) palette.accent else palette.accent.copy(alpha = .5f))
         .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 15.dp),

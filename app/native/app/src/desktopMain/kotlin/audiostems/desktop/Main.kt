@@ -60,7 +60,7 @@ fun main(args: Array<String>) {
                     }
                     onDispose { window.dropTarget = null }
                 }
-                Themed(night()) { EinspilaApp(backend, pick = { pickFiles(window) }, dropped = dropped) }
+                EinspilaApp(backend, pick = { pickFiles(window) }, dropped = dropped)
             } else {
                 val folder = File(args.firstOrNull { !it.startsWith("--") } ?: error("usage: --home <folder> | <stems folder> [--measure] [--mute]"))
                 App(stemFiles(folder), "--measure" in args, "--mute" in args, started, ::exitApplication)

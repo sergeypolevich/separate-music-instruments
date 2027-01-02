@@ -20,7 +20,8 @@ class ProjectStore(val root: File) {
 
     fun dir(id: String) = File(root, id).takeIf { UUID_TEXT.matches(id) }
 
-    fun read(id: String): JSONObject? = dir(id)?.resolve("project.json")?.takeIf { it.isFile }?.let { JSONObject(it.readText()) }
+    // under the writers' lock: on Windows a write replaces the file by delete and rename, and an open reader fails it
+    fun read(id: String): JSONObject? = synchronized(this) { dir(id)?.resolve("project.json")?.takeIf { it.isFile }?.let { JSONObject(it.readText()) } }
 
     fun all(): List<JSONObject> {
         val found = root.listFiles { f -> File(f, "project.json").isFile }.orEmpty().mapNotNull { read(it.name) }
