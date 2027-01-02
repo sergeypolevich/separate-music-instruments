@@ -58,6 +58,22 @@ Optional: the app works fully without it. Settings (last change wins per setting
 - Account deletion and a full export in the app (Apple 5.1.1(v), GDPR); `PRIVACY.md` updated in the same version.
 - No Sign in with Apple or Google (Apple's needs the paid program, and offering Google's requires Apple's).
 
+## Measurements
+
+The same project (one 4-minute six-stem song) and steps everywhere (tools/measure: open, 15 s idle, 60 s at 100 %, 75 %, 60 s, 30 s paused), sound muted. Memory: Windows private bytes, Mac and simulators USS (RSS where it cannot be read), Android PSS; CPU: 100 % is one core. Page numbers are the «before»; the native prototype (app/native) is one run on the same Windows PC.
+
+| | Windows page (3 runs) | Windows native prototype | macOS page, CI (3 runs, RSS) | Android page, emulator | iPhone SE 3 page, simulator | iPad 10 page, simulator |
+|---|---|---|---|---|---|---|
+| Start to ready | 28–29.5 s | 3.4–5.2 s | 3.5–14.8 s | 8.4 s | 5.9 s | 4.9 s |
+| Idle | 1020 MB, 20–23 % | 237 MB, 1 % | 906–1016 MB, 17–25 % | 179 MB, 33 % | 446 MB, 24 % | 918 MB, 81 % |
+| Playing at 100 % | 1145 MB, 11–13 % | 245 MB, 12 % | 1051–1207 MB, 31–45 % | 216 MB, 11 % | 516 MB, 74 % | 675 MB, 134 % |
+| Switch to 75 % | about 90 s | 0.03 s | 90–97 s | 4.9 s | 0.3 s | 0.2 s |
+| Playing at 75 % | 2150 MB, 34–38 % | 246 MB, 6 % | 1301–1901 MB, 56–61 % | 1134 MB, 26 % | 547 MB, 103 % | 626 MB, 113 % |
+| Paused | 1865 MB, 8–9 % | 244 MB, 0 % | 1159–1835 MB | 828 MB, 5 % | 352 MB, 37 % | 392 MB, 5 % |
+| Output latency | 48 ms (+11 base) | 30 ms | 16 ms (+5 base) | 144 ms (+99 base) | — | — |
+
+Separation on the Windows PC (Intel, 4 threads, CPU), 20 s of audio: PyTorch htdemucs 27.0 s (peak 1136 MB), PyTorch hdemucs_mmi with shifts 2 (the desktop's default) 20.3 s (peak 1790 MB), the phones' ONNX htdemucs on the JVM 33.3 s with ONNX Runtime 1.18 and 33.8 s with 1.32 (its phone options; ONNX Runtime's defaults: 36.7 s on 4 threads, 53.5 s on 8). Its stems match PyTorch's within 2e-3 (engine's SeparatorTest).
+
 ## Decisions (the user, 2027-01-01)
 
 1. Domain for e-mail sign-in: not now.
@@ -83,3 +99,4 @@ Questions that came up after the start, answered by the agent as agreed, newest 
 - 2027-01-02: The prototype moves the playhead 30 times a second and redraws only when it moves 1/4096 of the song (finer than a 4K screen's pixel); redrawing every frame cost 26 % CPU instead of 12 %.
 - 2027-01-02: The JVM keeps its default collector (G1): `-XX:+UseSerialGC -Xmx512m` raised the prototype's private memory from about 245 to 430 MB.
 - 2027-01-02: Android's WebView is driven through raw DevTools (tools/measure/android.py, CdpPage): Playwright's connect_over_cdp refuses a WebView.
+- 2027-01-02: The desktop keeps PyTorch for separation, in a process started for a job and closed after it, until an ONNX export is at least as fast: ONNX Runtime ran htdemucs 25 % slower than PyTorch on this PC. Idle memory is what the user sees most, and a closed process holds none.
