@@ -1,5 +1,5 @@
 # The page's resources on a Mac (app/tools/measure/page.py): memory, CPU, start and latency of the real app
-# in the installed Google Chrome on one generated project. Runs on a push to the throwaway branch measure-check.
+# in the installed Google Chrome on one generated project. Runs on a push to the throwaway branch measure-check; a job runs when the commit message names it: [mac], [android], [ios].
 name: Measure
 
 on:
@@ -8,6 +8,7 @@ on:
 
 jobs:
   page-macos:
+    if: contains(github.event.head_commit.message, '[mac]')
     runs-on: macos-15
     timeout-minutes: 60
     steps:
@@ -35,6 +36,7 @@ jobs:
 
   # The Android app (WebView) on an emulator with 4 GB, like the author's POCO: app/tools/measure/android.py
   page-android:
+    if: contains(github.event.head_commit.message, '[android]')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -71,6 +73,7 @@ jobs:
 
   # beat_this and the sections models for the app's assets, as in ios.yml (cached there under the same key)
   beats:
+    if: contains(github.event.head_commit.message, '[ios]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -136,17 +139,17 @@ jobs:
           TEST_RUNNER_SCREENSHOTS: ${{ runner.temp }}/screenshots
         run: |
           mkdir -p "$TEST_RUNNER_SCREENSHOTS"
-          python3 -m pip install -q psutil
+          python3 -m venv "$RUNNER_TEMP/venv" && "$RUNNER_TEMP/venv/bin/pip" install -q psutil
           for kind in iPhone iPad; do
             device=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS-26' in k for x in d[k] if x['name'].startswith('$kind')][-1])")
             name=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['name'] for k in d for x in d[k] if x['udid'] == '$device'][0])")
             rm -f "$RUNNER_TEMP/stop"
-            python3 ../tools/measure/ios_sampler.py sample "$RUNNER_TEMP/samples-$kind.jsonl" "$RUNNER_TEMP/stop" &
+            "$RUNNER_TEMP/venv/bin/python" ../tools/measure/ios_sampler.py sample "$RUNNER_TEMP/samples-$kind.jsonl" "$RUNNER_TEMP/stop" &
             xcodebuild test -project AudioStems.xcodeproj -scheme AudioStems -destination "id=$device" -derivedDataPath build/xcode \
               -only-testing:AudioStemsTests/AppTests/testMeasurePlayback > "$RUNNER_TEMP/test-$kind.log" 2>&1 || { tail -80 "$RUNNER_TEMP/test-$kind.log"; touch "$RUNNER_TEMP/stop"; exit 1; }
             touch "$RUNNER_TEMP/stop"
             wait
-            python3 ../tools/measure/ios_sampler.py summary "$RUNNER_TEMP/samples-$kind.jsonl" "$RUNNER_TEMP/test-$kind.log" "$RUNNER_TEMP/page-$kind.json" "$name"
+            "$RUNNER_TEMP/venv/bin/python" ../tools/measure/ios_sampler.py summary "$RUNNER_TEMP/samples-$kind.jsonl" "$RUNNER_TEMP/test-$kind.log" "$RUNNER_TEMP/page-$kind.json" "$name"
           done
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}

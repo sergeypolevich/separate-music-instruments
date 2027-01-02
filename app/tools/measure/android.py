@@ -116,7 +116,6 @@ def main(out: Path) -> None:
     # the stems were written by adb: hand them to the app's user
     owner = adb("shell", "stat", "-c", "%u:%g", f"/sdcard/Android/data/{PACKAGE}/files").strip()
     adb("shell", "chown", "-R", owner, f"{PROJECTS}/{project_id}")
-    adb("shell", "restorecon", "-R", f"{PROJECTS}/{project_id}")
     launched = adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/audiostems.app.MainActivity")
     results["activity_start_ms"] = int(re.search(r"TotalTime: (\d+)", launched)[1])
     pid = ""
