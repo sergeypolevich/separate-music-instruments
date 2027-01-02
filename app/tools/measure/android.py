@@ -87,6 +87,7 @@ class CdpPage:
             self.send("Input.dispatchKeyEvent", type=kind, key=" ", code="Space", windowsVirtualKeyCode=32, text=" " if kind == "keyDown" else "")
 
     def add_init_script(self, script: str) -> None:
+        self.send("Page.enable")
         self.send("Page.addScriptToEvaluateOnNewDocument", source=script)
 
     def reload(self) -> None:

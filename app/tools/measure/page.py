@@ -165,7 +165,7 @@ def scenario(page, results: dict, phase, opened: float) -> None:
     phase("play_75", 60)
     page.keyboard.press("Space")
     phase("paused", 30)
-    results["latency"] = page.evaluate("window.__contexts.map((c) => ({ rate: c.sampleRate,"
+    results["latency"] = page.evaluate("(window.__contexts || []).map((c) => ({ rate: c.sampleRate,"
                                        " base_ms: Math.round(c.baseLatency * 1000), output_ms: Math.round((c.outputLatency || 0) * 1000) }))")
 
 
