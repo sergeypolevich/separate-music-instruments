@@ -22,6 +22,10 @@ import java.io.File
 import java.nio.file.Files
 import java.util.UUID
 import kotlin.math.sin
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import kotlin.test.assertEquals
 import kotlin.test.Test
 
 /** The window over a temporary store (never the user's folders): hotkeys reach the player and the tabs. Plays
@@ -49,12 +53,13 @@ class EinspilaAppTest {
         return id
     }
 
+    private val home: File = Files.createTempDirectory("einspila-ui").toFile()
+
     private fun backend(): Backend {
-        val home = Files.createTempDirectory("einspila-ui").toFile()
         val root = File(home, "projects").apply { mkdirs() }
         project(root, "First song")
         project(root, "Second song")
-        return Backend(LocalApi(ProjectStore(root)), Prefs(File(home, "settings.json")))
+        return Backend(Prefs(File(home, "settings.json"))) { picked -> LocalApi(ProjectStore(root), picked = picked, sources = { "search_query" to it }) }
     }
 
     @Test
@@ -74,5 +79,24 @@ class EinspilaAppTest {
         // the title field of the opened project, not its tab
         waitUntil(timeoutMillis = 10_000) { runCatching { onNode(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("Second song"))).assertExists() }.isSuccess }
         onNodeWithContentDescription("Solo Drums").assert(SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, ToggleableState.Off))
+    }
+
+    @Test
+    fun `a typed line and a dropped file become queued projects, the new one opened`() = runComposeUiTest {
+        val backend = backend()
+        val dropped = mutableStateOf(emptyList<File>())
+        setContent { Themed(night()) { EinspilaApp(backend, pick = { emptyList() }, dropped = dropped.value) } }
+        waitUntil(timeoutMillis = 10_000) { runCatching { onNodeWithContentDescription("Play").assertExists() }.isSuccess }
+
+        onNodeWithText("Open an audio file or find a song…").performClick()
+        onNodeWithContentDescription("Song title or link").performTextInput("Artist — Song")
+        onNodeWithContentDescription("Song title or link").performKeyInput { pressKey(Key.Enter) }
+        waitUntil(timeoutMillis = 10_000) { runCatching { onNodeWithText("Queued", substring = true).assertExists() }.isSuccess }
+        assertEquals(3, backend.projects().size)
+
+        val file = File(home, "My take.wav").also { f -> WavWriter(f).use { it.write(FloatArray(4410), FloatArray(4410), 4410) } }
+        dropped.value = listOf(file)
+        waitUntil(timeoutMillis = 10_000) { backend.projects().any { it.optString("title") == "My take" } }
+        waitUntil(timeoutMillis = 10_000) { runCatching { onNodeWithText("What shall we separate?").assertDoesNotExist() }.isSuccess }
     }
 }

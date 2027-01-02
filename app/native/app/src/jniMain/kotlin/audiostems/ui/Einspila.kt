@@ -56,23 +56,29 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.io.File
 
 private val ACTIVE = setOf("queued", "searching", "downloading", "downloaded", "separating")
 
-/** The whole window, as app/web/index.html lays it out: the header, the project tabs and the open project. */
+/** The whole window, as app/web/index.html lays it out: the header, the project tabs and the open project.
+ *  [pick] is the platform's file chooser; [dropped], files dropped into the window, open the add dialog to upload. */
 @Composable
-fun EinspilaApp(backend: Backend) {
+fun EinspilaApp(backend: Backend, pick: (() -> List<File>)? = null, dropped: List<File> = emptyList()) {
     val palette = LocalPalette.current
     var projects by remember { mutableStateOf(emptyList<JSONObject>()) }
     var selected by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableStateOf(0) }
     var controls by remember { mutableStateOf<Controls?>(null) }
+    var adding by remember { mutableStateOf(false) }
+    var opening by remember { mutableStateOf<String?>(null) }  // the job of a project just added, to select once listed
+    LaunchedEffect(dropped) { if (dropped.isNotEmpty()) adding = true }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     LaunchedEffect(reload) {
         // as the page: poll every 2 s while a job runs, else once
         do {
             projects = withContext(Dispatchers.IO) { runCatching { backend.projects() }.getOrDefault(projects) }
+            projects.firstOrNull { it.getString("job_id") == opening }?.let { selected = it.getString("project_id"); opening = null }
             if (selected == null || projects.none { it.getString("project_id") == selected }) selected = projects.firstOrNull()?.getString("project_id")
             val busy = projects.any { it.getString("job_status") in ACTIVE }
             if (busy) delay(2000)
@@ -85,10 +91,10 @@ fun EinspilaApp(backend: Backend) {
         val target = index ?: if (current < 0) (if (step!! > 0) 0 else ids.size - 1) else (current + step!! + ids.size) % ids.size
         ids.getOrNull(target)?.let { selected = it }
     }
-    Box(Modifier.fillMaxSize().focusRequester(focus).focusable().onKeyEvent { hotkey(it, controls, ::open) }.background(palette.bg)
+    Box(Modifier.fillMaxSize().focusRequester(focus).focusable().onKeyEvent { !adding && hotkey(it, controls, ::open) }.background(palette.bg)
         .background(Brush.radialGradient(listOf(palette.accent.copy(alpha = .16f), palette.bg.copy(alpha = 0f)), radius = 900f))) {
         Column(Modifier.fillMaxSize()) {
-            Header()
+            Header { adding = true }
             Tabs(projects, selected) { selected = it }
             val project = projects.firstOrNull { it.getString("project_id") == selected }
             Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp)) {
@@ -99,6 +105,9 @@ fun EinspilaApp(backend: Backend) {
                     else -> Progress(project)
                 }
             }
+        }
+        if (adding) AddDialog(backend, pick, dropped, close = { adding = false; focus.requestFocus() }) { jobs ->
+            adding = false; opening = jobs.first(); reload++; focus.requestFocus()
         }
     }
 }
@@ -141,7 +150,7 @@ private fun hotkey(event: KeyEvent, controls: Controls?, open: (Int?, Int?) -> U
 }
 
 @Composable
-private fun Header() {
+private fun Header(search: () -> Unit) {
     val palette = LocalPalette.current
     Column {
         BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
@@ -150,7 +159,8 @@ private fun Header() {
                 horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Brand(showName = !narrow)
                 Row(Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(10.dp)).background(palette.input)
-                    .border(1.dp, palette.line, RoundedCornerShape(10.dp)).padding(horizontal = 13.dp),
+                    .border(1.dp, palette.line, RoundedCornerShape(10.dp)).clickable(onClickLabel = "Open an audio file or find a song", onClick = search)
+                    .padding(horizontal = 13.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     Icon(Icons.search, null, Modifier.size(16.dp), tint = palette.accent)
                     Text(if (narrow) "Open a file or find a song" else "Open an audio file or find a song…", color = palette.muted,
