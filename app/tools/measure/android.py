@@ -140,7 +140,7 @@ class Sampler(threading.Thread):
     """PSS (kB) and CPU ticks of the app's processes: the app and WebView's sandboxed renderer."""
 
     SCRIPT = ("for p in $(pidof " + PACKAGE + ") $(pgrep -f sandboxed_process); do echo PID $p; "
-              "grep -E '^Pss:' /proc/$p/smaps_rollup; cat /proc/$p/stat; done")
+              "grep -E '^Pss:' /proc/$p/smaps_rollup; cat /proc/$p/stat; done; true")  # a process gone meanwhile is no error
 
     def __init__(self):
         super().__init__(daemon=True)

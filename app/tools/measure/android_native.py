@@ -23,7 +23,7 @@ STEMS = f"/sdcard/Android/data/{PACKAGE}/files/stems"
 
 class AppSampler(Sampler):
     SCRIPT = (f"for p in $(pidof {PACKAGE}); do echo PID $p; "
-              "grep -E '^Pss:' /proc/$p/smaps_rollup; cat /proc/$p/stat; done")
+              "grep -E '^Pss:' /proc/$p/smaps_rollup; cat /proc/$p/stat; done; true")  # a process gone meanwhile is no error
 
 
 def main(out: Path) -> None:
