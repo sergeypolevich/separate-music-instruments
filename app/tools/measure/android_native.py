@@ -1,7 +1,7 @@
 """The native app's resources on an Android emulator («after», docs/NATIVE.md), as android.py measures the page:
 the same six stems go to the app's own folder, the app runs the steps itself (extra `measure`) and prints
 «MEASURE <name> <start> <end>» to logcat; memory is its process's PSS once a second, CPU its /proc times per phase.
-Needs `adb root` (a google_apis image) and app/native's debug APK installed.
+Needs app/native's debug APK installed; without `adb root` (a phone) it reads the app's /proc as the app (run-as).
 
 Usage: python tools/measure/android_native.py <out.json>"""
 import json
@@ -27,8 +27,11 @@ class AppSampler(Sampler):
 
 
 def main(out: Path) -> None:
-    adb("root")
+    answer = subprocess.run(["adb", "root"], capture_output=True, text=True)
+    rooted = "cannot" not in answer.stdout + answer.stderr
     time.sleep(3)
+    if not rooted:  # a phone: the debug app's own uid may read its /proc
+        AppSampler.SCRIPT = f"run-as {PACKAGE} sh -c '{AppSampler.SCRIPT}'"
     results = {"device": adb("shell", "getprop", "ro.product.model").strip(),
                "android": adb("shell", "getprop", "ro.build.version.release").strip()}
     adb("shell", "am", "force-stop", PACKAGE)
@@ -41,8 +44,9 @@ def main(out: Path) -> None:
         adb("shell", "mkdir", "-p", STEMS)
         for flac in sorted(Path(scratch).glob("*.flac")):
             adb("push", str(flac), f"{STEMS}/{flac.name}")
-    owner = adb("shell", "stat", "-c", "%u:%g", f"/sdcard/Android/data/{PACKAGE}/files").strip()
-    adb("shell", "chown", "-R", owner, STEMS)
+    if rooted:
+        owner = adb("shell", "stat", "-c", "%u:%g", f"/sdcard/Android/data/{PACKAGE}/files").strip()
+        adb("shell", "chown", "-R", owner, STEMS)
     adb("logcat", "-c")
     sampler = AppSampler()
     sampler.start()
@@ -64,7 +68,7 @@ def main(out: Path) -> None:
             def threads():
                 time.sleep(20)
                 pid = adb("shell", "pidof", PACKAGE).strip()
-                results["threads_play_100"] = adb("shell", "top", "-H", "-b", "-n", "2", "-d", "5", "-p", pid).split("Tasks:")[-1].splitlines()[:20]  # the second look, busiest first
+                results["threads_play_100"] = adb("shell", *([] if rooted else ["run-as", PACKAGE]), "top", "-H", "-b", "-n", "2", "-d", "5", "-p", pid).split("Tasks:")[-1].splitlines()[:20]  # the second look, busiest first
             threading.Thread(target=threads, daemon=True).start()
         if name == "open_ready":
             results["start_to_ready_s"] = round(end - start, 2)

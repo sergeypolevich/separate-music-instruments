@@ -1,5 +1,7 @@
 package audiostems.ui
 
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -79,9 +81,9 @@ fun App(files: List<File>, measure: Boolean, mute: Boolean, startedAt: Double, e
         ready = true
     }
     LaunchedEffect(playing) {
-        // 30 times a second, and a new value only when it moves 1/4096 of the song (finer than a 4K screen's pixel), so a frame is drawn only when the playhead visibly moves
+        // 30 times a second; a playhead redraws only when it moves a whole pixel (Playhead)
         while (playing && isActive) {
-            position.doubleValue = Math.floor(NativeAudio.position(player) / duration * 4096) / 4096 * duration
+            position.doubleValue = NativeAudio.position(player)
             delay(33)
         }
     }
@@ -133,10 +135,7 @@ fun App(files: List<File>, measure: Boolean, mute: Boolean, startedAt: Double, e
                             valueRange = 0f..2f, modifier = Modifier.width(120.dp))
                         Box(Modifier.weight(1f).height(96.dp).background(Color(0xFF1B1D22))) {
                             Waveform(peaks[i], Color(0xFF6FA8FF))
-                            Canvas(Modifier.fillMaxSize()) {  // the playhead: the only thing drawn every frame
-                                val x = (position.doubleValue / duration * size.width).toFloat()
-                                drawLine(Color.White, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1f)
-                            }
+                            Playhead(position, duration, Color.White, 1f)
                         }
                     }
                 }
@@ -158,4 +157,15 @@ private fun Waveform(peaks: FloatArray?, color: Color) {
         }
         onDrawBehind { drawPath(path, color) }
     }.fillMaxWidth())
+}
+
+/** The playhead over a lane: drawn again only when the position moves it a whole pixel (a 4-minute song across
+ *  1000 px: 4 frames a second, not one for each poll). */
+@Composable
+fun Playhead(position: androidx.compose.runtime.DoubleState, duration: Double, color: Color, stroke: Float) {
+    var width by remember { mutableIntStateOf(1) }
+    val pixel by remember(duration) { derivedStateOf { (position.doubleValue / duration * width).toInt() } }
+    Canvas(Modifier.fillMaxSize().onSizeChanged { width = it.width }) {
+        drawLine(color, Offset(pixel.toFloat(), 0f), Offset(pixel.toFloat(), size.height), strokeWidth = stroke)
+    }
 }

@@ -130,9 +130,9 @@ private fun Player(backend: Backend, project: JSONObject, stems: List<Stem>, reg
         stems.indices.forEach { i -> NativeAudio.setGain(player, i, if (heard(i)) volumes[i] * master else 0f) }
     }
     LaunchedEffect(playing) {
-        // 30 times a second, a new value only when the playhead moves 1/4096 of the song
+        // 30 times a second; a playhead redraws only when it moves a whole pixel (Playhead)
         while (isActive) {
-            position.doubleValue = Math.floor(NativeAudio.position(player) / duration * 4096) / 4096 * duration
+            position.doubleValue = NativeAudio.position(player)
             if (playing && NativeAudio.position(player) >= duration - 0.01) { NativeAudio.pause(player); playing = false }
             if (!playing) break
             delay(33)
@@ -338,9 +338,6 @@ private fun Lane(backend: Backend, assetId: String, position: androidx.compose.r
                 drawPath(path, palette.accent, alpha = alpha)  // a track silenced by S or M is 80 % more transparent
             }
         })
-        Canvas(Modifier.fillMaxSize()) {
-            val x = (position.doubleValue / duration * size.width).toFloat()
-            drawLine(Color.White, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.5f)
-        }
+        Playhead(position, duration, Color.White, 1.5f)
     }
 }
