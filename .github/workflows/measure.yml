@@ -54,7 +54,7 @@ jobs:
         working-directory: app/android
         run: sh ./gradlew -q :app:assembleDebug
       - name: Measuring tools
-        run: python3 -m pip install -q numpy soundfile playwright psutil
+        run: python3 -m pip install -q numpy soundfile websocket-client psutil
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34

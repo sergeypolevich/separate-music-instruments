@@ -6,7 +6,7 @@ Asked for on 2027-01-01: replace the page (a browser tab on computers, a WebView
 
 | What | The page now | Native | Expected |
 |---|---|---|---|
-| Memory while playing | every stem decoded to float32 in memory: a 4-minute song with six stems is about 510 MB of audio, plus the stretch buffers | FLAC streamed from disk through small ring buffers | 30–60 MB of audio |
+| Memory while playing | on the desktop at 100 % the stems stream through `<audio>` elements; at other speeds and always on Apple devices every stem is decoded to float32 in memory: a 4-minute song with six stems is about 510 MB of audio, plus the stretch buffers | FLAC streamed from disk through small ring buffers | 30–60 MB of audio |
 | CPU at another speed | Signalsmith Stretch in JS/WASM, one node per stem | the same Signalsmith Stretch in C++ with SIMD | 2–4× less, to be measured |
 | Audio latency (practice) | Web Audio, 40–100+ ms depending on the browser | AAudio, CoreAudio, WASAPI in low-latency mode | 10–25 ms |
 | Desktop install | Python and its libraries, 2–3 GB, downloaded in a terminal window on the first start | one app of about 150–250 MB; the models are downloaded as now | much faster, no Python |
@@ -78,3 +78,8 @@ Questions that came up after the start, answered by the agent as agreed, newest 
 - 2027-01-02: No signing for Apple and Windows yet: the same limits as the current builds.
 - 2027-01-02: Android is measured in a CI emulator, not on the POCO, until the POCO allows installs again; numbers from an emulator are compared only with numbers from the same emulator.
 - 2027-01-02: Latency is compared by what each audio stack reports (output and input latency) plus the practice tuner's measured offset; a hardware loopback is not available.
+- 2027-01-02: Signalsmith Stretch 1.4.0 (with signalsmith-linear 0.6.4), not 1.3.x: 1.3.0 does not compile with MSVC (C2397, a narrowing `size_t = -1`).
+- 2027-01-02: The desktop's default model, hdemucs_mmi, has no ONNX export yet (the phones run htdemucs); version 36 exports it and checks its stems against PyTorch's before the Python worker goes.
+- 2027-01-02: The prototype moves the playhead 30 times a second and redraws only when it moves 1/4096 of the song (finer than a 4K screen's pixel); redrawing every frame cost 26 % CPU instead of 12 %.
+- 2027-01-02: The JVM keeps its default collector (G1): `-XX:+UseSerialGC -Xmx512m` raised the prototype's private memory from about 245 to 430 MB.
+- 2027-01-02: Android's WebView is driven through raw DevTools (tools/measure/android.py, CdpPage): Playwright's connect_over_cdp refuses a WebView.

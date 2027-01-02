@@ -25,7 +25,6 @@ from uuid import uuid4
 import numpy as np
 import psutil
 import soundfile
-from playwright.sync_api import sync_playwright
 
 APP = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(APP))
@@ -171,6 +170,7 @@ def scenario(page, results: dict, phase, opened: float) -> None:
 
 
 def main(out: Path) -> None:
+    from playwright.sync_api import sync_playwright  # here: android.py and native.py import this file without Playwright
     scratch = Path(tempfile.mkdtemp(prefix="einspila-measure-"))
     results = {"memory": "private" if sys.platform == "win32" else "uss or rss", "system": f"{platform.system()} {platform.release()}", "machine": platform.machine(),
                "cpu": platform.processor(), "cores": psutil.cpu_count(), "ram_gb": round(psutil.virtual_memory().total / 2**30, 1)}

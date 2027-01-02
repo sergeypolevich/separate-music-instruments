@@ -1,7 +1,8 @@
 """The page's resources in the Android app (WebView) on an emulator: the same project and steps as page.py.
 
 A finished six-stem project is put straight into the app's project folder (no separation), the app is started,
-its WebView is driven through DevTools (debug builds allow it). Memory: PSS of the app's process and the WebView's
+its WebView is driven through DevTools (debug builds allow it) by CdpPage: Playwright's connect_over_cdp fails on a
+WebView («Browser context management is not supported»). Memory: PSS of the app's process and the WebView's
 renderer (Android 8+ runs it apart), summed, once a second; CPU: their /proc times per phase. Needs `adb root`
 (a google_apis emulator image) and the debug APK installed.
 
@@ -13,18 +14,84 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.request
 import uuid
 from pathlib import Path
 
 import numpy as np
 import soundfile
-from playwright.sync_api import sync_playwright
+import websocket  # websocket-client
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from page import HOOK, SIX, TITLE, scenario, stems  # noqa: E402
 
 PACKAGE = "com.einspila.app"
 PROJECTS = f"/sdcard/Android/data/{PACKAGE}/files/projects"
+
+
+class CdpPage:
+    """The part of Playwright's Page that page.scenario uses, over the WebView's DevTools socket."""
+
+    def __init__(self, port: int):
+        target = next(t for t in json.loads(urllib.request.urlopen(f"http://127.0.0.1:{port}/json").read()) if t["type"] == "page")
+        self.socket = websocket.create_connection(target["webSocketDebuggerUrl"], suppress_origin=True)
+        self.next_id = 0
+        self.keyboard = self
+
+    def send(self, method: str, **params):
+        self.next_id += 1
+        self.socket.send(json.dumps({"id": self.next_id, "method": method, "params": params}))
+        while True:
+            reply = json.loads(self.socket.recv())
+            if reply.get("id") == self.next_id:
+                if "error" in reply:
+                    raise RuntimeError(f"{method}: {reply['error']}")
+                return reply["result"]
+
+    def evaluate(self, expression: str):
+        result = self.send("Runtime.evaluate", expression=expression, returnByValue=True, awaitPromise=True)
+        if "exceptionDetails" in result:
+            raise RuntimeError(result["exceptionDetails"])
+        return result["result"].get("value")
+
+    def wait_for_function(self, expression: str, timeout: int = 30000) -> None:
+        deadline = time.time() + timeout / 1000
+        while not self.evaluate(f"!!({expression})"):
+            if time.time() > deadline:
+                raise TimeoutError(expression)
+            time.sleep(0.1)
+
+    def wait_for_selector(self, selector: str, timeout: int = 30000) -> None:
+        self.wait_for_function(f"document.querySelector({json.dumps(selector)})", timeout)
+
+    def query_selector_all(self, selector: str) -> list:
+        return [None] * self.evaluate(f"document.querySelectorAll({json.dumps(selector)}).length")
+
+    def click(self, selector: str) -> None:
+        self.evaluate(f"document.querySelector({json.dumps(selector)}).click()")
+
+    def locator(self, selector: str, has_text: str):
+        find = (f"[...document.querySelectorAll({json.dumps(selector)})].find((e) => e.offsetParent"
+                f" && e.textContent.includes({json.dumps(has_text)}))")
+        page = self
+
+        class Locator:
+            def click(self, timeout: int = 30000) -> None:
+                page.wait_for_function(find, timeout)
+                page.evaluate(f"{find}.click()")
+        return Locator()
+
+    def press(self, key: str) -> None:  # keyboard.press; scenario presses only Space
+        assert key == "Space", key
+        for kind in ("keyDown", "keyUp"):
+            self.send("Input.dispatchKeyEvent", type=kind, key=" ", code="Space", windowsVirtualKeyCode=32, text=" " if kind == "keyDown" else "")
+
+    def add_init_script(self, script: str) -> None:
+        self.send("Page.addScriptToEvaluateOnNewDocument", source=script)
+
+    def reload(self) -> None:
+        self.send("Page.reload")
+        self.wait_for_function("document.readyState === 'complete'", 60000)
 
 
 def adb(*arguments: str) -> str:
@@ -127,23 +194,21 @@ def main(out: Path) -> None:
     adb("forward", "tcp:9222", f"localabstract:webview_devtools_remote_{pid}")
     sampler = Sampler()
     sampler.start()
-    with sync_playwright() as playwright:
-        browser = playwright.chromium.connect_over_cdp("http://127.0.0.1:9222")
-        page = browser.contexts[0].pages[0]
-        results["webview"] = browser.version
-        page.add_init_script(HOOK)
-        opened = time.time()
-        page.reload()
+    page = CdpPage(9222)
+    results["webview"] = json.loads(urllib.request.urlopen("http://127.0.0.1:9222/json/version").read()).get("Browser")
+    page.add_init_script(HOOK)
+    opened = time.time()
+    page.reload()
 
-        def phase(name, seconds):
-            _memory, ticks = sampler.read()
-            start = time.time()
-            time.sleep(seconds)
-            end = time.time()
-            _memory, after = sampler.read()
-            results[name] = {**sampler.window(start, end), "cpu_percent": round((after - ticks) / (end - start))}  # 100 ticks a second
+    def phase(name, seconds):
+        _memory, ticks = sampler.read()
+        start = time.time()
+        time.sleep(seconds)
+        end = time.time()
+        _memory, after = sampler.read()
+        results[name] = {**sampler.window(start, end), "cpu_percent": round((after - ticks) / (end - start))}  # 100 ticks a second
 
-        scenario(page, results, phase, opened)
+    scenario(page, results, phase, opened)
     sampler.stop = True
     adb("shell", "am", "force-stop", PACKAGE)
     out.write_text(json.dumps(results, indent=2), encoding="utf-8")
