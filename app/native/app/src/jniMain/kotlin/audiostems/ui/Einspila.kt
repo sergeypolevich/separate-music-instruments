@@ -1,0 +1,184 @@
+package audiostems.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+
+private val ACTIVE = setOf("queued", "searching", "downloading", "downloaded", "separating")
+
+/** The whole window, as app/web/index.html lays it out: the header, the project tabs and the open project. */
+@Composable
+fun EinspilaApp(backend: Backend) {
+    val palette = LocalPalette.current
+    var projects by remember { mutableStateOf(emptyList<JSONObject>()) }
+    var selected by remember { mutableStateOf<String?>(null) }
+    var reload by remember { mutableStateOf(0) }
+    LaunchedEffect(reload) {
+        // as the page: poll every 2 s while a job runs, else once
+        do {
+            projects = withContext(Dispatchers.IO) { runCatching { backend.projects() }.getOrDefault(projects) }
+            if (selected == null || projects.none { it.getString("project_id") == selected }) selected = projects.firstOrNull()?.getString("project_id")
+            val busy = projects.any { it.getString("job_status") in ACTIVE }
+            if (busy) delay(2000)
+        } while (busy)
+    }
+    Box(Modifier.fillMaxSize().background(palette.bg)
+        .background(Brush.radialGradient(listOf(palette.accent.copy(alpha = .16f), palette.bg.copy(alpha = 0f)), radius = 900f))) {
+        Column(Modifier.fillMaxSize()) {
+            Header()
+            Tabs(projects, selected) { selected = it }
+            val project = projects.firstOrNull { it.getString("project_id") == selected }
+            Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp)) {
+                when {
+                    project == null -> Empty()
+                    project.getString("job_status") == "completed" -> Mixer(backend, project.getString("project_id")) { reload++ }
+                    else -> Progress(project)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Header() {
+    val palette = LocalPalette.current
+    Column {
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
+            val narrow = maxWidth < 560.dp
+            Row(Modifier.widthIn(max = 760.dp).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Brand(showName = !narrow)
+                Row(Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(10.dp)).background(palette.input)
+                    .border(1.dp, palette.line, RoundedCornerShape(10.dp)).padding(horizontal = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Icon(Icons.search, null, Modifier.size(16.dp), tint = palette.accent)
+                    Text(if (narrow) "Open a file or find a song" else "Open an audio file or find a song…", color = palette.muted,
+                        fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                TopIcon(Icons.help, "Keyboard shortcuts") {}
+                TopIcon(Icons.settings, "Settings") {}
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(palette.lineSoft))
+    }
+}
+
+@Composable
+private fun Brand(showName: Boolean) {
+    val palette = LocalPalette.current
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        Row(Modifier.height(22.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            for (h in listOf(10, 21, 15, 10)) Box(Modifier.width(3.dp).height(h.dp).clip(RoundedCornerShape(4.dp)).background(palette.accent))
+        }
+        if (showName) Text("einspila", color = palette.text, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, letterSpacing = (-.7).sp)
+    }
+}
+
+@Composable
+fun TopIcon(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Icon(icon, label, Modifier.size(34.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(8.dp), tint = LocalPalette.current.muted)
+}
+
+/** A square button of the page (.icon-button): a quiet border, the icon in the middle. */
+@Composable
+fun SquareButton(icon: ImageVector, label: String, size: Int = 36, active: Boolean = false, onClick: () -> Unit) {
+    val palette = LocalPalette.current
+    Box(Modifier.size(size.dp).clip(RoundedCornerShape(10.dp)).background(if (active) palette.accent.copy(alpha = .18f) else palette.panel)
+        .border(1.dp, if (active) palette.accent else palette.line, RoundedCornerShape(10.dp)).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center) {
+        Icon(icon, label, Modifier.size((size * .5f).dp), tint = palette.text)
+    }
+}
+
+/** The name the user gave, else the source's title, else what was typed (app.js projectName). */
+fun projectName(p: JSONObject): String = p.optString("name").takeIf { !p.isNull("name") && it.isNotBlank() }
+    ?: p.optString("title").takeIf { it.isNotBlank() } ?: p.optString("input_value")
+
+@Composable
+private fun Tabs(projects: List<JSONObject>, selected: String?, select: (String) -> Unit) {
+    val palette = LocalPalette.current
+    Row(Modifier.fillMaxWidth().padding(16.dp, 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        SquareButton(Icons.sets, "Song sets") {}
+        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (p in projects) {
+                val id = p.getString("project_id")
+                val on = id == selected
+                val active = p.getString("job_status") in ACTIVE
+                Box(Modifier.height(36.dp).widthIn(max = 220.dp).clip(RoundedCornerShape(10.dp))
+                    .background(if (on) palette.accent.copy(alpha = .12f) else palette.panel.copy(alpha = .82f))
+                    .border(BorderStroke(1.dp, if (on) palette.accent else palette.line), RoundedCornerShape(10.dp))
+                    .clickable { select(id) }) {
+                    if (active) Box(Modifier.fillMaxWidth(p.optDouble("progress", 0.0).toFloat().coerceIn(0f, 1f)).height(36.dp).background(palette.accent.copy(alpha = .14f)))
+                    Text(projectName(p), Modifier.align(Alignment.CenterStart).padding(horizontal = 12.dp), color = if (on) palette.text else palette.textSoft,
+                        fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        textDecoration = null)
+                }
+            }
+        }
+        SquareButton(Icons.menu, "All projects") {}
+    }
+}
+
+@Composable
+private fun Empty() {
+    val palette = LocalPalette.current
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Icon(Icons.music, null, Modifier.size(40.dp), tint = palette.faint)
+        Spacer(Modifier.height(12.dp))
+        Text("Open an audio file or drop it into the window to start.", color = palette.muted, fontSize = 14.sp)
+    }
+}
+
+private val STATUS = mapOf("queued" to "Queued", "searching" to "Searching", "downloading" to "Downloading",
+    "downloaded" to "Downloaded", "separating" to "Separating", "failed" to "Failed", "cancelled" to "Cancelled")
+
+@Composable
+private fun Progress(p: JSONObject) {
+    val palette = LocalPalette.current
+    Column(Modifier.fillMaxWidth().padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(projectName(p), color = palette.text, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        val status = p.getString("job_status")
+        Text(STATUS[status] ?: status, color = if (status == "failed") palette.danger else palette.muted, fontSize = 14.sp)
+        if (status in ACTIVE) LinearProgressIndicator(progress = { p.optDouble("progress", 0.0).toFloat() }, Modifier.fillMaxWidth(),
+            color = palette.accent, trackColor = palette.line)
+    }
+}
