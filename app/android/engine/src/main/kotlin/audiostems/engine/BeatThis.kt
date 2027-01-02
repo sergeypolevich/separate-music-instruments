@@ -1,7 +1,6 @@
 package audiostems.engine
 
 import ai.onnxruntime.OnnxTensor
-import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
 import java.nio.FloatBuffer
 import kotlin.math.PI
@@ -19,7 +18,7 @@ import kotlin.math.sqrt
  * the network on each chunk.
  */
 class BeatThis(model: ByteArray) : AutoCloseable {
-    private val environment = OrtEnvironment.getEnvironment()
+    private val environment = ortEnvironment()
     private val session = environment.createSession(model, OrtSession.SessionOptions().apply {
         // as OrtCore's: without the arena and planned buffers a chunk's activations are freed as they go
         setCPUArenaAllocator(false)

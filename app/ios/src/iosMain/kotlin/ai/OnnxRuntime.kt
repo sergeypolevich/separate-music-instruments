@@ -32,6 +32,7 @@ interface NativeRuntime {
 class OrtException(message: String) : Exception(message)
 
 class OrtEnvironment private constructor() {
+    fun setTelemetry(on: Boolean) {} // iOS: ORT_DISABLE_TELEMETRY is set before ONNX Runtime loads
     fun createSession(path: String, options: OrtSession.SessionOptions) = OrtSession(open(path, 0, 0, options), options)
     fun createSession(model: ByteArray, options: OrtSession.SessionOptions) =
         model.usePinned { OrtSession(open(null, it.addressOf(0).toLong(), model.size.toLong(), options), options) }

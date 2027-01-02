@@ -1,7 +1,6 @@
 package audiostems.engine
 
 import ai.onnxruntime.OnnxTensor
-import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
 import java.nio.FloatBuffer
 import kotlin.math.PI
@@ -83,7 +82,7 @@ object AllInOne {
     /** The models' mean logits (frames x 13) for bass, drums, other and vocals' spectrograms, one after another in
      *  [spect]; each model is read by [models] just before it runs and freed after; [progress] after each, 0 to 1. */
     fun logits(spect: FloatArray, frames: Int, models: List<() -> ByteArray>, progress: (Double) -> Unit = {}): FloatArray {
-        val environment = OrtEnvironment.getEnvironment()
+        val environment = ortEnvironment()
         val total = FloatArray(frames * OUTPUTS)
         for ((done, model) in models.withIndex()) {
             val session = environment.createSession(model(), OrtSession.SessionOptions().apply {

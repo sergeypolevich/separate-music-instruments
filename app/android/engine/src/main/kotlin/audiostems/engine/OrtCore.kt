@@ -9,6 +9,10 @@ import audiostems.engine.Spectrogram.SEGMENT
 import java.io.File
 import java.nio.FloatBuffer
 
+/** ONNX Runtime's one environment, its usage events off: Windows builds hand them to Windows, where
+ *  ORT_DISABLE_TELEMETRY does not reach (audio_stems/separator.py does the same from Python). */
+fun ortEnvironment(): OrtEnvironment = OrtEnvironment.getEnvironment().also { it.setTelemetry(false) }
+
 /**
  * The exported network (tools/android_models/export_htdemucs.py) in ONNX Runtime; [nanos] sums its run times.
  * Either the whole model file, or the network without its weights (split_weights.py) and its [weights] built from the
@@ -17,7 +21,7 @@ import java.nio.FloatBuffer
 class OrtCore private constructor(open: (OrtEnvironment) -> OrtSession, private val tensors: List<OnnxTensor>) : Core, AutoCloseable {
     constructor(model: File, options: OrtSession.SessionOptions = options()) : this({ it.createSession(model.path, options) }, emptyList())
 
-    private val environment = OrtEnvironment.getEnvironment()
+    private val environment = ortEnvironment()
     private val session = open(environment)
     var nanos = 0L
         private set
@@ -41,7 +45,7 @@ class OrtCore private constructor(open: (OrtEnvironment) -> OrtSession, private 
 
     companion object {
         fun withWeights(graph: ByteArray, weights: Map<String, Weights.Constant>, options: OrtSession.SessionOptions = options()): OrtCore {
-            val environment = OrtEnvironment.getEnvironment()
+            val environment = ortEnvironment()
             val tensors = weights.mapValues { (_, c) -> OnnxTensor.createTensor(environment, c.values, c.shape) }
             options.addExternalInitializers(tensors)
             return OrtCore({ it.createSession(graph, options) }, tensors.values.toList())
@@ -61,7 +65,7 @@ class OrtCore private constructor(open: (OrtEnvironment) -> OrtSession, private 
  *  six stems' masks, as [Roformer] takes them; its weights built from the checkpoint as [OrtCore.withWeights] does. */
 class OrtMasks(graph: ByteArray, weights: Map<String, Weights.Constant>, options: OrtSession.SessionOptions = OrtCore.options()) :
     (FloatArray) -> FloatArray, AutoCloseable {
-    private val environment = OrtEnvironment.getEnvironment()
+    private val environment = ortEnvironment()
     private val tensors = weights.mapValues { (_, c) -> OnnxTensor.createTensor(environment, c.values, c.shape) }
     private val session = environment.createSession(graph, options.apply { addExternalInitializers(tensors) })
 
