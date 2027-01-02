@@ -105,7 +105,7 @@ private fun Window(backend: Backend, pick: (() -> List<File>)?, dropped: List<Fi
             else -> hotkey(it, controls, ::open)
         }
     }.background(palette.bg)
-        .background(Brush.radialGradient(listOf(palette.accent.copy(alpha = .16f), palette.bg.copy(alpha = 0f)), radius = 900f))) {
+        .background(Brush.radialGradient(listOf(palette.accent.copy(alpha = if (look.night) .16f else 0f /* the day theme has no glow */), palette.bg.copy(alpha = 0f)), radius = 900f))) {
         Column(Modifier.fillMaxSize()) {
             Header(search = { adding = true }, help = { dialog = "help" }, settings = { dialog = "settings" }) { Queue(backend, reload) { reload++ } }
             Tabs(projects, selected) { selected = it }
