@@ -27,6 +27,7 @@ import kotlin.math.pow
  * between chunks, with `paused` in the project, and still stops when cancelled.
  * «Improve quality» (the desktop's upgrade_project) runs once no separation waits: the source separated again by
  * BS-RoFormer SW ([masks], its checkpoint [upgradeModel] fetched first) into six stems that replace the project's.
+ * [external] separates in another process instead of [decode] and [core] (the desktop's PyTorch models).
  */
 /** A YouTube song's audio: the project, its folder and a progress callback (which throws when the user cancels). */
 typealias Fetch = (project: JSONObject, folder: File, progress: (Double) -> Unit) -> Worker.Fetched
@@ -45,7 +46,12 @@ class Worker(
     private val retryDelays: List<Long> = listOf(3_000, 6_000),
     private val upgradeModel: ModelFile? = null,
     private val masks: (() -> (FloatArray) -> FloatArray)? = null,
+    private val external: Separate? = null,
 ) {
+    /** A separation of [source] into float WAV stems in [work], by stem name, and the level its input was scaled to
+     *  (storage divides it back out); [progress] throws when the user cancels. [Failed] carries the user's message. */
+    fun interface Separate { fun run(source: File, work: File, progress: (Double) -> Unit): Pair<Map<String, File>, Float> }
+
     /** A YouTube song's audio, from [fetch]: its video id, title and file (source.<ext> in the project's folder). */
     class Fetched(val sourceId: String, val title: String, val file: File)
 
@@ -60,7 +66,7 @@ class Worker(
         (network as? AutoCloseable)?.close()
         network = null
     }
-    private class Failed(message: String) : Exception(message)
+    class Failed(message: String) : Exception(message)
 
     /** After the app was stopped mid-run: a separation that was going on starts again, or ends cancelled when asked. */
     fun recover() {
@@ -93,9 +99,12 @@ class Worker(
             "batch_id" to project.getString("batch_id"), "source_format" to source.extension, "source_bytes" to source.length())
         log?.write("separation_started", stats)
         try {
-            val stems = separate(id, source, work, stats)
+            val (stems, level) = external?.run(source, work) { done ->
+                if (store.read(id)?.optBoolean("cancel_requested") != false) throw Cancelled()
+                store.update(id) { it.put("progress", done) }
+            } ?: (separate(id, source, work, stats) to 1f)
             val storing = System.nanoTime()
-            store(id, dir, stems, stats)
+            store(id, dir, stems, stats, level = level)
             stats["store_seconds"] = seconds(storing)
             log?.write("separation_completed", done(stats, started))
         } catch (_: Cancelled) {
@@ -288,11 +297,11 @@ class Worker(
 
     /** As the desktop's save_stems, music_start and waveform_data; the stems end as 16-bit FLAC. An upgrade's
      *  stems ([order] of six) replace the project's, whose files go after. */
-    private fun store(id: String, dir: File, floats: Map<String, File>, stats: MutableMap<String, Any?>, order: List<String> = PAGE_ORDER) {
+    private fun store(id: String, dir: File, floats: Map<String, File>, stats: MutableMap<String, Any?>, order: List<String> = PAGE_ORDER, level: Float = 1f) {
         var at = System.nanoTime()
         fun lap(key: String) { stats[key] = seconds(at); at = System.nanoTime() } // the parts of store_seconds
         val peak = floats.values.maxOf { peak(it) }
-        val gain = if (peak > 0) minOf(1f, 0.999f / peak) else 1f
+        val gain = if (peak > 0) minOf(1f / level, 0.999f / peak) else 1f / level  // storage.save_stems
         lap("store_gain_seconds")
         val assets = order.map { name ->
             val asset = UUID.randomUUID().toString()

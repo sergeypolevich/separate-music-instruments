@@ -383,3 +383,24 @@ class StemSeparator:
             raise AdapterError("Unsupported separation model", FailureCategory.INVALID_INPUT)
         if options.device != "auto" and options.device not in detect_compute_devices():
             raise AdapterError("Unsupported compute device", FailureCategory.INVALID_INPUT)
+
+
+def main(argv: list[str]) -> int:
+    """`python -m audio_stems.separator <audio> <work dir> <model>`: one separation for the native desktop app.
+    Prints «progress <0..1>» lines, then one JSON line {"stems": {name: float WAV}, "level": input level}; on a
+    failure «error <message>» (the worker's message, which the app translates) and status 1."""
+    audio, work, model_name = Path(argv[0]), Path(argv[1]), argv[2]
+    separator = StemSeparator()
+    try:
+        device = separator.resolve_device(os.environ.get("AUDIO_STEMS_MODEL_DEVICE", "auto"))
+        result = separator.separate(audio, work, SeparationOptions(model_name, device),
+                                    lambda value: print(f"progress {value:.4f}", flush=True))
+    except AdapterError as error:
+        print(f"error {error}", flush=True)
+        return 1
+    print(json.dumps({"stems": {s.name: str(s.path) for s in result.stems}, "level": result.level}), flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -13,7 +13,7 @@ import pytest
 import soundfile
 
 import audio_stems.separator as separator_module
-from audio_stems.models import AdapterError, FailureCategory, SeparationOptions
+from audio_stems.models import AdapterError, FailureCategory, SeparationOptions, SeparationResult, StemArtifact
 from audio_stems.models import OperationCancelled
 from audio_stems.separator import StemSeparator, audio_duration, decode_to_wav, detect_compute_devices, run_with_progress
 
@@ -535,3 +535,29 @@ def test_onnx_runtime_sends_nothing_to_microsoft() -> None:
     assert result.stdout.strip() == "1 1"
     script = separator_module._AUDIO_SEPARATOR  # Windows: before anything else uses the library
     assert script.index("onnxruntime.disable_telemetry_events()") < script.index("import Separator")
+
+
+def test_main_prints_progress_then_the_stems_and_level(tmp_path, monkeypatch, capsys):
+    from audio_stems import separator as module
+
+    def fake(self, audio_path, output_dir, options, progress=None):
+        assert (audio_path, output_dir, options.model_name) == (tmp_path / "song.wav", tmp_path / "work", "hdemucs_mmi")
+        progress(0.5)
+        return SeparationResult((StemArtifact("vocals", output_dir / "vocals.wav"),), level=0.25)
+
+    monkeypatch.setattr(module.StemSeparator, "separate", fake)
+    assert module.main([str(tmp_path / "song.wav"), str(tmp_path / "work"), "hdemucs_mmi"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0] == "progress 0.5000"
+    assert json.loads(lines[1]) == {"stems": {"vocals": str(tmp_path / "work" / "vocals.wav")}, "level": 0.25}
+
+
+def test_main_prints_the_workers_message_on_a_failure(tmp_path, monkeypatch, capsys):
+    from audio_stems import separator as module
+
+    def fail(self, *args, **kwargs):
+        raise AdapterError("Audio could not be decoded for separation", FailureCategory.PERMANENT)
+
+    monkeypatch.setattr(module.StemSeparator, "separate", fail)
+    assert module.main([str(tmp_path / "x.mp3"), str(tmp_path / "work"), "hdemucs_mmi"]) == 1
+    assert capsys.readouterr().out == "error Audio could not be decoded for separation\n"

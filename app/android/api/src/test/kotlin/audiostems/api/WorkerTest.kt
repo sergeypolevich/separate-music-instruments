@@ -126,6 +126,32 @@ class WorkerTest {
     }
 
     @Test
+    fun `an external separation's level is divided back out as far as nothing clips, and its failure or a cancel ends the project`() {
+        val id = queued()
+        val quiet = Worker.Separate { _, work, progress ->
+            progress(0.5)
+            // the input at a quarter of its level: 0.1 comes back as 0.4; 0.3 would clip at 1.2, so the gain stops at 0.999
+            listOf("vocals", "drums", "bass", "other").associateWith { name ->
+                File(work, "$name.wav").also { f -> WavWriter(f).use { val v = FloatArray(4410) { if (name == "other") 0.3f else 0.1f }; it.write(v, v, v.size) } }
+            } to 0.25f
+        }
+        assertTrue(Worker(store, decode, core, external = quiet).runNext())
+        val project = store.read(id)!!
+        assertEquals("completed", project.getJSONObject("job").getString("status"))
+        val files = (1 until 5).associate { project.getJSONArray("assets").getJSONObject(it).let { a -> a.getString("stem_name") to File(store.dir(id), "${a.getString("asset_id")}.wav") } }
+        assertEquals(0.999f, peak(files.getValue("other")), 2e-4f)
+        assertEquals(0.333f, peak(files.getValue("vocals")), 2e-4f)
+
+        val failing = queued()
+        assertTrue(Worker(store, decode, core, external = { _, _, _ -> throw Worker.Failed("Audio could not be decoded for separation") }).runNext())
+        assertEquals("Audio could not be decoded for separation", store.read(failing)!!.getJSONObject("job").getString("error_summary"))
+
+        val cancelled = queued()
+        assertTrue(Worker(store, decode, core, external = { _, _, progress -> store.update(cancelled) { it.put("cancel_requested", true) }; progress(0.1); error("not reached") }).runNext())
+        assertEquals("cancelled", store.read(cancelled)!!.getJSONObject("job").getString("status"))
+    }
+
+    @Test
     fun `the stems are stored as FLAC, and one the encoder fails on stays WAV`() {
         val id = queued()
         val errors = mutableListOf<Throwable>()

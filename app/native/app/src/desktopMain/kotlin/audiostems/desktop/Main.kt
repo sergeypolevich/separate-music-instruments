@@ -42,7 +42,12 @@ fun main(args: Array<String>) {
     application {
         Window(onCloseRequest = ::exitApplication, title = "Einspila", state = rememberWindowState(width = 1400.dp, height = 900.dp)) {
             if (home != null) {
-                val backend = remember { Backend(Prefs(File(home, "settings.json"))) { picked -> LocalApi(ProjectStore(File(home, "projects")), picked = picked, sources = Sources.read) } }
+                val backend = remember {
+                    val store = ProjectStore(File(home, "projects"))
+                    // shortcut: without the Python app (audio_stems and its .venv) projects wait queued; an installer brings it (version 41)
+                    val worker = DesktopWorker.find(File(System.getProperty("user.dir")))?.let { DesktopWorker(store, it).also(DesktopWorker::start) }
+                    Backend(Prefs(File(home, "settings.json"))) { picked -> LocalApi(store, picked = picked, sources = Sources.read, queued = { worker?.wake() }) }
+                }
                 var dropped by remember { mutableStateOf(emptyList<File>()) }
                 DisposableEffect(window) {
                     window.dropTarget = object : DropTarget() {
