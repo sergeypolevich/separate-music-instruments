@@ -1,0 +1,34 @@
+# The page's resources on a Mac (app/tools/measure/page.py): memory, CPU, start and latency of the real app
+# in the installed Google Chrome on one generated project. Runs on a push to the throwaway branch measure-check.
+name: Measure
+
+on:
+  push:
+    branches: [measure-check]
+
+jobs:
+  page-macos:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: The app's environment (first start)
+        run: |
+          export AUDIO_STEMS_OPEN_BROWSER=0 AUDIO_STEMS_STOP_FILE="$RUNNER_TEMP/stop"
+          export AUDIO_STEMS_STORAGE_ROOT="$RUNNER_TEMP/data/Music"
+          export AUDIO_STEMS_DATABASE_URL="sqlite:///$RUNNER_TEMP/data/audio_stems.db"
+          export AUDIO_STEMS_LOG_FILE="$RUNNER_TEMP/data/logs/app.jsonl"
+          sh "./Start MacOS.command" > "$RUNNER_TEMP/start.log" 2>&1 &
+          for attempt in $(seq 1 1200); do curl -sf http://127.0.0.1:8000/api/v1/health && break; sleep 2; done
+          touch "$RUNNER_TEMP/stop"
+          wait
+      - name: Measure, three runs
+        working-directory: app
+        run: |
+          .venv/bin/python -m pip install -q -r requirements-test.txt psutil
+          for n in 1 2 3; do .venv/bin/python tools/measure/page.py "$RUNNER_TEMP/page-macos-$n.json"; done
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: page-macos
+          path: ${{ runner.temp }}/page-macos-*.json

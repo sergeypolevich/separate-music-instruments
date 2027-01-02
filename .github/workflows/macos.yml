@@ -5,7 +5,7 @@ name: macOS
 
 on:
   push:
-    branches-ignore: [ios-check]
+    branches-ignore: [ios-check, measure-check]
   workflow_dispatch:
 
 jobs:

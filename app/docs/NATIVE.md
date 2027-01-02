@@ -1,0 +1,80 @@
+# Native apps — plan, decisions and assumptions
+
+Asked for on 2027-01-01: replace the page (a browser tab on computers, a WebView on phones) with native apps for Windows, macOS, Android, iPhone and iPad that use less memory and CPU and respond faster; add an account that keeps settings, progress and projects (as their sources, never the stems); add project files. The page is removed only after the native apps are compared with it (the interface side by side and measured resources) and the user accepts the comparison.
+
+## Why native, and what it changes
+
+| What | The page now | Native | Expected |
+|---|---|---|---|
+| Memory while playing | every stem decoded to float32 in memory: a 4-minute song with six stems is about 510 MB of audio, plus the stretch buffers | FLAC streamed from disk through small ring buffers | 30–60 MB of audio |
+| CPU at another speed | Signalsmith Stretch in JS/WASM, one node per stem | the same Signalsmith Stretch in C++ with SIMD | 2–4× less, to be measured |
+| Audio latency (practice) | Web Audio, 40–100+ ms depending on the browser | AAudio, CoreAudio, WASAPI in low-latency mode | 10–25 ms |
+| Desktop install | Python and its libraries, 2–3 GB, downloaded in a terminal window on the first start | one app of about 150–250 MB; the models are downloaded as now | much faster, no Python |
+| Start | launcher, Python API and worker, browser: 5–15 s | 1–3 s | faster |
+| Separation on a computer | PyTorch (on the author's PC: CPU, Intel UHD) | ONNX Runtime (CPU; OpenVINO on Intel, CoreML on a Mac where faster) | to be measured; must not be slower |
+| Separation on phones | ONNX Runtime already | the same | unchanged |
+
+Separation quality does not change: the same models and settings, the stems compared with PyTorch's within a tolerance, as for Android.
+
+## Stack
+
+Kotlin Multiplatform and Compose Multiplatform: one interface for all five forms over the Kotlin core the phones already use (`android/{engine,api,youtube}`: separation, queue, chords, beats, sections, YouTube). Audio in one C++ core shared by all platforms (miniaudio for output and input, dr_flac, Signalsmith Stretch's C++ original), called through JNI and cinterop. ONNX Runtime everywhere. All libraries MIT, BSD, ISC or public domain (no GPL: Rubber Band is left out).
+
+```
+shared/   Kotlin: projects, queue, separation, chords, beats, YouTube, i18n, account, sync (android, ios, jvm targets)
+audio/    C++: output and input, FLAC, stretch, mixer, metronome, count-in, takes, latency
+ui/       Compose Multiplatform: screens, the built-in modules (former plugins), phone / tablet / window layouts
+apps/     thin shells: Android, iOS (iPhone and iPad), desktop (Windows, macOS)
+```
+
+The risk is the JVM under Compose Desktop (150–250 MB by itself): version 35 is a prototype measured against the page before the real work; if it is not better, the desktop stack changes (the fallback: SwiftUI on Apple, Compose elsewhere) before anything else is built.
+
+## Versions
+
+| Version | What | Done when |
+|---|---|---|
+| 34 | a measurement tool (`tools/measure`) and the page's numbers («before») on Windows (this PC), macOS (CI runner), Android (CI emulator), iPhone and iPad (CI simulators) | the table in `DEVELOPMENT_STATUS.md` |
+| 35 | prototype, not released: a Compose Desktop window playing six stems through the C++ core with a speed change, separation through ONNX Runtime on the CPU; the same core on Android | **go / no-go**: memory, CPU and latency better than the page, separation not slower than PyTorch, stems equal within the tolerance |
+| 36 | the core: `android/{engine,api,youtube}` into one KMP module with a JVM target; the Python behaviour tests (two phases, retries, naming, reuse) ported to Kotlin | Kotlin tests green on every target; the page unchanged |
+| 37 | the C++ audio core complete: mixer, stretch, metronome, count-in, loops, takes, latency | identical output at 100 %, within a tolerance when stretched |
+| 38–40 | the Compose interface: projects, adding (file, link, search), queue, mixer with waveforms, the modules (Practice first), Settings, the store, updates, reports, 25 languages from the same JSON | every item of `docs/FUNCTIONALITY.md`; screenshot tests; native betas in `einspila` from 38 |
+| 41 | computers: installers with their runtime, updates from `einspila`, `.einspila` opens the app, the Python-era data read in place | install and work on the author's PC without Python |
+| 42 | iPad layouts (Split View, Stage Manager, keyboard, pointer, drag and drop) and iPhone | checks in the iPad and iPhone simulators |
+| 43 | project files | a project moves between a PC, a Mac and a phone |
+| 44 | the account | two devices share settings, progress and project sources |
+| 45 | the comparison: measurements before and after on every platform and screenshots side by side | every number no worse, memory, latency and start better; the user's yes |
+| 46 | the page removed: `app/web`, the Python API and worker, the launchers; `AGENTS.md`, READMEs, `THIRD_PARTY.md` updated | only after the yes in 45 |
+
+## Project files
+
+The music stays where it is now: the source audio in `~/Einspila/Music/`, the stems in `Music/Stems/<title>/` (`<title> (<model>)/` for other models), the takes in `Music/Plugins/practice/<project>/`, exports in `Music/Exports/`. The project file goes in a new folder, `~/Einspila/Projects/<title>.einspila`: JSON with a format version — the source (a YouTube link or the user's file with its size and SHA-256), the model, the mixer, loops, marks, sections, chords, practice progress, and the relative paths of its audio, stems and takes under `Music/`. Opening the file opens the project; a missing stems folder shows the project with «Separate again». The `audiostems-set` format stays readable.
+
+## Account
+
+Optional: the app works fully without it. Settings (last change wins per setting), practice progress (an event log merged without loss) and projects as sources (a YouTube link, or a file's name, size, length and SHA-256; never audio) are kept on the author's Cloudflare Worker with D1 in the EU, **end-to-end encrypted**: the server stores only encrypted blobs and can read none of them.
+
+- No domain yet, so no e-mail can be sent: sign-in with an e-mail address (as the login name, not verified) and a password, and a recovery code shown once at registration. A domain later adds e-mail codes without changing the encryption.
+- Keys: the password is stretched on the device (Argon2id) into a sign-in key (sent; the server keeps only its hash) and an encryption key (never leaves the device). A random data key encrypts the data (XChaCha20-Poly1305); it is stored on the server wrapped twice, by the encryption key and by the recovery code. A new password rewraps the data key; a lost password and a lost recovery code mean the data is gone, and the app says so at registration.
+- Account deletion and a full export in the app (Apple 5.1.1(v), GDPR); `PRIVACY.md` updated in the same version.
+- No Sign in with Apple or Google (Apple's needs the paid program, and offering Google's requires Apple's).
+
+## Decisions (the user, 2027-01-01)
+
+1. Domain for e-mail sign-in: not now.
+2. Account data: on Cloudflare, encrypted.
+3. Music files stay where they are; the project file goes in a new folder.
+4. Plugins become built-in modules switched on in the store (Apple forbids downloading code).
+5. Apple platforms are measured in simulators.
+6. The interface first keeps today's look, adapted to windows, phones and tablets; a new design after the comparison.
+
+## Assumptions
+
+Questions that came up after the start, answered by the agent as agreed, newest last.
+
+- 2027-01-02: «Encrypted» means end-to-end, not only at rest: at rest D1 is encrypted anyway, so the answer adds something only if the server cannot read the data.
+- 2027-01-02: Without a domain the login name is an e-mail address kept for a later e-mail sign-in; it is not verified, and the server stores it only as a salted hash so a database leak does not list addresses.
+- 2027-01-02: Minimum systems: Windows 10/11 x64 (ARM64 later), macOS 13 or later on Apple Silicon and Intel, Android 10 or later, iOS and iPadOS 16 or later.
+- 2027-01-02: YouTube stays in the GitHub builds and out of store builds, as now.
+- 2027-01-02: No signing for Apple and Windows yet: the same limits as the current builds.
+- 2027-01-02: Android is measured in a CI emulator, not on the POCO, until the POCO allows installs again; numbers from an emulator are compared only with numbers from the same emulator.
+- 2027-01-02: Latency is compared by what each audio stack reports (output and input latency) plus the practice tuner's measured offset; a hardware loopback is not available.
