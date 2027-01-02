@@ -1,4 +1,4 @@
-// The desktop app (docs/NATIVE.md). A build of its own for now; version 36 joins it with the phones' Kotlin core.
+// The native apps (docs/NATIVE.md): one Kotlin Multiplatform module for the desktop and Android (iOS next).
 pluginManagement {
     repositories {
         gradlePluginPortal()
@@ -14,4 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "einspila-desktop"
+rootProject.name = "einspila-native"
+include(":app")

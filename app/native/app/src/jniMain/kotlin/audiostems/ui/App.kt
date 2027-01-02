@@ -1,4 +1,4 @@
-package audiostems.desktop
+package audiostems.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -35,9 +35,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Window
-import androidx.compose.ui.window.application
-import androidx.compose.ui.window.rememberWindowState
 import audiostems.audio.NativeAudio
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -48,26 +45,20 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
-private val STEMS = listOf("vocals", "drums", "bass", "guitar", "piano", "other")
+val STEMS = listOf("vocals", "drums", "bass", "guitar", "piano", "other")
 
-/** Prototype (version 35): one project's stems from a folder, played by the audio core. `--measure` runs
- *  tools/measure's steps by itself and prints «MEASURE <name> <start> <end>» for tools/measure/native.py. */
-fun main(args: Array<String>) {
-    val folder = File(args.firstOrNull { !it.startsWith("--") } ?: error("usage: <stems folder> [--measure] [--mute]"))
-    val names = STEMS.filter { File(folder, "$it.flac").isFile }
-    application {
-        Window(onCloseRequest = ::exitApplication, title = "Einspila — ${folder.name}",
-            state = rememberWindowState(width = 1400.dp, height = 900.dp)) {
-            App(names.map { File(folder, "$it.flac") }, names, "--measure" in args, "--mute" in args, ::exitApplication)
-        }
-    }
-}
+/** The stems of [folder] in the usual order, the ones that are there. */
+fun stemFiles(folder: File) = STEMS.map { File(folder, "$it.flac") }.filter { it.isFile }
 
 private fun mark(name: String, start: Double, end: Double = System.currentTimeMillis() / 1000.0) =
     println("MEASURE $name $start $end")
 
+/** Prototype (version 35): one project's stems played by the audio core, the same on the desktop and Android.
+ *  [measure] runs tools/measure's steps by itself and prints «MEASURE <name> <start> <end>» (seconds since 1970;
+ *  [startedAt] is when the process started) for tools/measure/native.py and android_native.py. */
 @Composable
-private fun App(files: List<File>, names: List<String>, measure: Boolean, mute: Boolean, exit: () -> Unit) {
+fun App(files: List<File>, measure: Boolean, mute: Boolean, startedAt: Double, exit: () -> Unit) {
+    val names = files.map { it.nameWithoutExtension }
     val player = remember { NativeAudio.open(files.map { it.absolutePath }.toTypedArray()) }
     DisposableEffect(player) { onDispose { NativeAudio.close(player) } }
     val peaks = remember { mutableStateListOf<FloatArray?>(*arrayOfNulls(files.size)) }
@@ -104,7 +95,7 @@ private fun App(files: List<File>, names: List<String>, measure: Boolean, mute: 
     }
     if (measure) LaunchedEffect(ready) {
         if (!ready) return@LaunchedEffect
-        mark("open_ready", ProcessHandle.current().info().startInstant().get().toEpochMilli() / 1000.0)
+        mark("open_ready", startedAt)
         suspend fun phase(name: String, seconds: Long) {
             val start = System.currentTimeMillis() / 1000.0
             delay(seconds * 1000)
@@ -133,13 +124,13 @@ private fun App(files: List<File>, names: List<String>, measure: Boolean, mute: 
                     Button(onClick = ::toggle, enabled = ready) { Text(if (playing) "Pause" else "Play") }
                     Text("%d:%02d / %d:%02d".format(seconds / 60, seconds % 60, duration.toInt() / 60, duration.toInt() % 60))
                     Text("Speed ${speed.toInt()} %")
-                    Slider(value = speed, onValueChange = { rate((it / 5).toInt() * 5f) }, valueRange = 25f..150f, modifier = Modifier.width(320.dp))
+                    Slider(value = speed, onValueChange = { rate((it / 5).toInt() * 5f) }, valueRange = 25f..150f, modifier = Modifier.weight(1f))
                 }
                 names.forEachIndexed { i, name ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(name, Modifier.width(72.dp))
                         Slider(value = gains[i], onValueChange = { gains[i] = it; NativeAudio.setGain(player, i, it) },
-                            valueRange = 0f..2f, modifier = Modifier.width(160.dp))
+                            valueRange = 0f..2f, modifier = Modifier.width(120.dp))
                         Box(Modifier.weight(1f).height(96.dp).background(Color(0xFF1B1D22))) {
                             Waveform(peaks[i], Color(0xFF6FA8FF))
                             Canvas(Modifier.fillMaxSize()) {  // the playhead: the only thing drawn every frame

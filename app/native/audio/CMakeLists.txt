@@ -2,7 +2,9 @@
 # The libraries come as pinned release archives, checked by SHA-256, and are used as headers only.
 cmake_minimum_required(VERSION 3.22)
 project(einspila_audio CXX C)
-cmake_policy(SET CMP0135 NEW)  # extracted files get the extraction time
+if(POLICY CMP0135)  # 3.24+: extracted files get the extraction time (the NDK build uses 3.22)
+    cmake_policy(SET CMP0135 NEW)
+endif()
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 

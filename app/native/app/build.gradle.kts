@@ -1,0 +1,62 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    kotlin("multiplatform") version "2.2.20"
+    id("org.jetbrains.kotlin.plugin.compose") version "2.2.20"
+    id("org.jetbrains.compose") version "1.9.3"
+    id("com.android.application") version "8.13.1"
+}
+
+kotlin {
+    jvm("desktop")
+    androidTarget { compilerOptions { jvmTarget = JvmTarget.JVM_17 } }
+
+    sourceSets {
+        commonMain.dependencies {
+            implementation(compose.runtime)
+            implementation(compose.foundation)
+            implementation(compose.material3)
+        }
+        // the desktop and Android reach the audio core the same way, through JNI
+        val jniMain by creating { dependsOn(commonMain.get()) }
+        named("desktopMain") {
+            dependsOn(jniMain)
+            dependencies { implementation(compose.desktop.currentOs) }
+        }
+        androidMain {
+            dependsOn(jniMain)
+            dependencies { implementation("androidx.activity:activity-compose:1.10.1") }
+        }
+    }
+}
+
+android {
+    namespace = "audiostems.android"
+    compileSdk = 36
+    ndkVersion = "28.2.13676358"
+    defaultConfig {
+        applicationId = "com.einspila.preview"  // next to the current app, not over it
+        minSdk = 29
+        targetSdk = 36
+        versionCode = 35
+        versionName = "35"
+        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+    }
+    externalNativeBuild { cmake { path = file("../audio/CMakeLists.txt") } }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+compose.desktop {
+    application {
+        mainClass = "audiostems.desktop.MainKt"
+        // the audio core's library (app/native/audio, built by CMake) goes in resources/<os>-<arch>/ (not in git)
+        nativeDistributions {
+            packageName = "Einspila"
+            packageVersion = "35.0.0"
+            appResourcesRootDir.set(layout.projectDirectory.dir("resources"))
+        }
+    }
+}
