@@ -94,7 +94,7 @@ fun EinspilaApp(backend: Backend, pick: (() -> List<File>)? = null, dropped: Lis
     Box(Modifier.fillMaxSize().focusRequester(focus).focusable().onKeyEvent { !adding && hotkey(it, controls, ::open) }.background(palette.bg)
         .background(Brush.radialGradient(listOf(palette.accent.copy(alpha = .16f), palette.bg.copy(alpha = 0f)), radius = 900f))) {
         Column(Modifier.fillMaxSize()) {
-            Header { adding = true }
+            Header(search = { adding = true }) { Queue(backend, reload) { reload++ } }
             Tabs(projects, selected) { selected = it }
             val project = projects.firstOrNull { it.getString("project_id") == selected }
             Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp)) {
@@ -150,7 +150,7 @@ private fun hotkey(event: KeyEvent, controls: Controls?, open: (Int?, Int?) -> U
 }
 
 @Composable
-private fun Header(search: () -> Unit) {
+private fun Header(search: () -> Unit, queue: @Composable () -> Unit) {
     val palette = LocalPalette.current
     Column {
         BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
@@ -166,6 +166,7 @@ private fun Header(search: () -> Unit) {
                     Text(if (narrow) "Open a file or find a song" else "Open an audio file or find a song…", color = palette.muted,
                         fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
+                queue()
                 TopIcon(Icons.help, "Keyboard shortcuts") {}
                 TopIcon(Icons.settings, "Settings") {}
             }
@@ -240,8 +241,6 @@ private fun Empty() {
     }
 }
 
-private val STATUS = mapOf("queued" to "Queued", "searching" to "Searching", "downloading" to "Downloading",
-    "downloaded" to "Downloaded", "separating" to "Separating", "failed" to "Failed", "cancelled" to "Cancelled")
 
 @Composable
 private fun Progress(p: JSONObject) {
@@ -249,7 +248,7 @@ private fun Progress(p: JSONObject) {
     Column(Modifier.fillMaxWidth().padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(projectName(p), color = palette.text, fontSize = 26.sp, fontWeight = FontWeight.Bold)
         val status = p.getString("job_status")
-        Text(STATUS[status] ?: status, color = if (status == "failed") palette.danger else palette.muted, fontSize = 14.sp)
+        Text(STATES[status] ?: status, color = if (status == "failed") palette.danger else palette.muted, fontSize = 14.sp)
         if (status in ACTIVE) LinearProgressIndicator(progress = { p.optDouble("progress", 0.0).toFloat() }, Modifier.fillMaxWidth(),
             color = palette.accent, trackColor = palette.line)
     }

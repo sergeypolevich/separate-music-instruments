@@ -63,6 +63,9 @@ android {
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
     externalNativeBuild { cmake { path = file("../audio/CMakeLists.txt") } }
+    // measured as users get it: not debuggable (ART compiles it; Compose's debug helpers off); signed with the debug key
+    // shortcut: a preview only; the finished app signs with com.einspila.app's key
+    buildTypes { release { signingConfig = signingConfigs.getByName("debug") } }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

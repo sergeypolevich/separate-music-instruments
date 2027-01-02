@@ -1,7 +1,7 @@
 """The native app's resources on an Android emulator («after», docs/NATIVE.md), as android.py measures the page:
 the same six stems go to the app's own folder, the app runs the steps itself (extra `measure`) and prints
 «MEASURE <name> <start> <end>» to logcat; memory is its process's PSS once a second, CPU its /proc times per phase.
-Needs app/native's debug APK installed; without `adb root` (a phone) it reads the app's /proc as the app (run-as).
+Needs app/native's APK installed (CI measures the release one); without `adb root` (a phone) it reads the app's /proc as the app (run-as), which needs the debug APK.
 
 Usage: python tools/measure/android_native.py <out.json>"""
 import json

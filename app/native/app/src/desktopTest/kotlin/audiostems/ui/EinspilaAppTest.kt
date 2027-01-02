@@ -98,5 +98,12 @@ class EinspilaAppTest {
         dropped.value = listOf(file)
         waitUntil(timeoutMillis = 10_000) { backend.projects().any { it.optString("title") == "My take" } }
         waitUntil(timeoutMillis = 10_000) { runCatching { onNodeWithText("What shall we separate?").assertDoesNotExist() }.isSuccess }
+
+        // the queue: both wait; a waiting one is cancelled without asking
+        waitUntil(timeoutMillis = 10_000) { runCatching { onNodeWithContentDescription("Queue: 2 tasks").assertExists() }.isSuccess }
+        onNodeWithContentDescription("Queue: 2 tasks").performClick()
+        onNodeWithContentDescription("Cancel: Artist — Song").performClick()
+        waitUntil(timeoutMillis = 10_000) { backend.projects().none { it.getString("title") == "Artist — Song" && it.getString("job_status") != "cancelled" } }
+        waitUntil(timeoutMillis = 10_000) { runCatching { onNodeWithContentDescription("Queue: 1 task").assertExists() }.isSuccess }
     }
 }

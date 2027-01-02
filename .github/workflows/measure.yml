@@ -53,8 +53,8 @@ jobs:
       - name: The debug app
         working-directory: app/android
         run: sh ./gradlew -q :app:assembleDebug
-      - name: The native app's debug build
-        run: sh app/android/gradlew -q -p app/native :app:assembleDebug
+      - name: The native app's release build
+        run: sh app/android/gradlew -q -p app/native :app:assembleRelease
       - name: Measuring tools
         run: python3 -m pip install -q numpy soundfile websocket-client psutil
       - uses: reactivecircus/android-emulator-runner@v2
@@ -67,7 +67,7 @@ jobs:
           script: |
             adb install -r app/android/app/build/outputs/apk/debug/app-debug.apk
             python3 app/tools/measure/android.py "$RUNNER_TEMP/page-android.json"
-            adb install -r app/native/app/build/outputs/apk/debug/app-debug.apk
+            adb install -r app/native/app/build/outputs/apk/release/app-release.apk
             python3 app/tools/measure/android_native.py "$RUNNER_TEMP/native-android.json"
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
