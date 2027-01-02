@@ -9,6 +9,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -59,6 +60,12 @@ def main(out: Path) -> None:
         if not line.startswith("MEASURE "):
             continue
         name, start, end = parts[1], float(parts[2]), float(parts[3])
+        if name == "first_sound":  # which threads take the CPU, 20 s into playing at 100 %
+            def threads():
+                time.sleep(20)
+                pid = adb("shell", "pidof", PACKAGE).strip()
+                results["threads_play_100"] = adb("shell", "top", "-H", "-b", "-n", "2", "-d", "5", "-p", pid).splitlines()[-25:]
+            threading.Thread(target=threads, daemon=True).start()
         if name == "open_ready":
             results["start_to_ready_s"] = round(end - start, 2)
         elif name in ("first_sound", "speed_ready"):
