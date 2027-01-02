@@ -147,8 +147,11 @@ object Weights {
             var offset = 0
             return shapes.mapValues { (_, shape) ->
                 val size = shape.fold(4L) { a, b -> a * b }.toInt()
-                // slice() resets the byte order: set it again before the float view
-                val values = mapped.position(offset).limit(offset + size).slice().order(ByteOrder.nativeOrder()).asFloatBuffer()
+                // slice() resets the byte order: set it again before the float view; position and limit apart, as
+                // android.jar's return a Buffer, not a ByteBuffer
+                mapped.position(offset)
+                mapped.limit(offset + size)
+                val values = mapped.slice().order(ByteOrder.nativeOrder()).asFloatBuffer()
                 mapped.clear()
                 offset += size
                 Constant(values, shape)

@@ -7,6 +7,9 @@ plugins {
     id("com.android.application") version "8.13.1"
 }
 
+val youtube = findProperty("youtube") != "false" // as the phones: a build for the store leaves YouTube out
+val core = "../../android" // the phones' Kotlin core, the same files (docs/NATIVE.md, version 36)
+
 kotlin {
     jvm("desktop")
     androidTarget { compilerOptions { jvmTarget = JvmTarget.JVM_17 } }
@@ -18,14 +21,26 @@ kotlin {
             implementation(compose.material3)
         }
         // the desktop and Android reach the audio core the same way, through JNI
-        val jniMain by creating { dependsOn(commonMain.get()) }
+        val jniMain by creating {
+            dependsOn(commonMain.get())
+            kotlin.srcDirs("$core/engine/src/main/kotlin", "$core/api/src/main/kotlin")
+            kotlin.srcDir("$core/app/src/${if (youtube) "youtube" else "noyoutube"}/kotlin") // Sources.kt
+            if (youtube) kotlin.srcDir("$core/youtube/src/main/kotlin")
+        }
         named("desktopMain") {
             dependsOn(jniMain)
-            dependencies { implementation(compose.desktop.currentOs) }
+            dependencies {
+                implementation(compose.desktop.currentOs)
+                implementation("com.microsoft.onnxruntime:onnxruntime:1.32.0")
+                implementation("org.json:json:20250517") // Android has it built in
+            }
         }
         androidMain {
             dependsOn(jniMain)
-            dependencies { implementation("androidx.activity:activity-compose:1.10.1") }
+            dependencies {
+                implementation("androidx.activity:activity-compose:1.10.1")
+                implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
+            }
         }
     }
 }
